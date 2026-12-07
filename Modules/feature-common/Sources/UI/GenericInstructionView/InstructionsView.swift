@@ -11,6 +11,7 @@ public struct InstructionsView<Router: RouterHost>: View {
   @ObservedObject var viewModel: InstructionsViewModel<Router>
 
   @State private var isCancelDialogPresented = false
+  @State private var isHelpPresented = false
 
   public init(viewModel: InstructionsViewModel<Router>) {
     self.viewModel = viewModel
@@ -25,6 +26,9 @@ public struct InstructionsView<Router: RouterHost>: View {
         isPresented: $isCancelDialogPresented,
         onConfirm: viewModel.confirmClose
       )
+      .sheet(isPresented: $isHelpPresented) {
+        viewModel.viewState.config.helpURL.map { SafariView(url: $0).ignoresSafeArea() }
+      }
   }
 
   /// Renders the intro layout selected by the config, driven by `introConfig`.
@@ -57,6 +61,7 @@ public struct InstructionsView<Router: RouterHost>: View {
         IntroConfig.Action(title: title.toString, handler: viewModel.secondaryButtonTapped)
       },
       onBack: viewModel.backButtonTapped,
+      onHelp: config.helpURL == nil ? nil : { isHelpPresented = true },
       onClose: { isCancelDialogPresented = true }
     )
   }
@@ -81,7 +86,6 @@ public struct InstructionsView<Router: RouterHost>: View {
         buttonTitle: LocalizableStringKey.setupPinSheetButtonText.toString,
         action: {}
       )
-      .presentationDetents([.medium])
     }
   }
 }

@@ -10,17 +10,20 @@ public struct FinishAuthorizationResponse: Equatable, Sendable {
   public let nonce: String
   public let code: String
   public let state: String?
+  public let iss: String?
   public let location: String
   
   public init(
     nonce: String,
     code: String,
     state: String?,
+    iss: String? = nil,
     location: String
   ) {
     self.nonce = nonce
     self.code = code
     self.state = state
+    self.iss = iss
     self.location = location
   }
 }

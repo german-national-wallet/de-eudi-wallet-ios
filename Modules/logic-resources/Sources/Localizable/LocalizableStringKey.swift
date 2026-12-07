@@ -174,7 +174,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case online
   case fromDevice
   case autodashboardAuthenticateDialogMessage
-  case deleteButton
   case savedToFavorites
   case succesfullyAddedFollowingToWallet
   case removedFromFavorites
@@ -269,6 +268,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case validInUntil
   case createdOn
   case deletePID([String])
+  case deleteEAA
   case createWithPersonalAusweis([String])
   case name
   case firstName
@@ -296,8 +296,11 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case next
   case back
   case showDetails
-  case hideDetails
-  case consentViewHeader(Int, Int, String)
+  case presentationPreparingVerification
+  case presentationLoadingPid
+  case presentationLoadingEaa
+  case eaaDataConsentShareButton
+  case pidCredentialSubline
   case whyIsThisDataNeededTitle
   case whyIsThisDataNeededDescription
   case appName
@@ -423,6 +426,8 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case pidEidFunctionInfoParagraph2
   case globalCloseHintButton
   case globalCloseButton
+  case noCameraAccessParagraph
+  case noCameraAccessPrimaryButton
   case kartenPinCorrect
   case walletPinSetupTitle
   case walletPinSetupWarning
@@ -462,6 +467,12 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case email
   case privacyPolicy
   case certificateValidUntil
+  case issuerTradeName
+  case issuerLegalName
+  case issuerIdentifier
+  case issuerCountry
+  case issuerPrivacyPolicy
+  case issuerSupport
   case issuedBy
   case canCorrect
   case canCorrectDescription
@@ -472,6 +483,9 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case pidIssuanceWalletPinSetupPrimButton // Next
   case pidIssuanceWalletPinReenterPrimButton // Set
   case pidIssuanceDataConsentIssuerTitle
+  case pidIssuanceDataConsentIssuerCertificateIssuerTitle
+  case pidIssuanceDataConsentIssuerProviderInformationTitle
+  case pidIssuanceDataConsentIssuerWebsite
   case pidPresentationWalletPinEntryPrimButton
   case eidSetupCardPinReenterPrimButton
   case cardPinSetSuccesfully
@@ -507,6 +521,11 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case eIDAttributeCommunityId
   case eIDAttributeAuxiliaryConditions
   case eIDAttributeResidentCountry
+  case eIDAttributeResidencePermitI
+  case eIDAttributeResidencePermitII
+  case eIDAttributeAddressVerification
+  case eIDAttributeAgeVerification
+  case eIDAttributePseudonym
   
   // MARK: - Backend Error cases
   case walletRegistrationServiceUnavailableTitle
@@ -540,13 +559,21 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case globalErrorTitle
   case globalErrorParagraph
   case globalErrorPrimaryButtonTitle
-  case globalErrorWalletRevoked
-  case globalErrorWalletRevokedBody
-  case globalErrorWalletRevokedPrimButton
-  
+  case globalErrorParagraphLogs
+  case globalErrorDropdownTitle
+  case globalErrorSecondaryButtonTitle
+  case globalErrorTertiaryButtonTitle
+  case globalErrorTertiaryButtonSuccessTitle
+  case globalCopyCodeIdButtonTitle
+  case appOnboardingAccountRevokedTitle
+  case appOnboardingWalletRevokedParagraph
+  case appOnboardingWalletRevokedPrimButton
+
   case pidPresentationRetryCounterResetOverlayTitle
   case pidPresentationRetryCounterResetOverlayParagraph
   case pidPresentationRetryCounterResetOverlayButton
+  case pidInspectionDialogDeletePidTitle
+  case pidInspectionDialogDeletePidSecButton
 
   case globalMenu
   case globalNext
@@ -585,6 +612,18 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case pidPresentationDialogCancelSubTitle
   case pidPresentationDialogCancelPrimButton
   case pidPresentationDialogCancelSecButton
+  case pidInspectionDialogDeleteTitle
+  case pidInspectionDialogDeleteParagraph
+  case pidInspectionDialogDeletePrimButton
+  case pidInspectionDialogDeleteSecButton
+  case eaaInspectionDialogDeleteTitle
+  case eaaInspectionDialogDeleteParagraph
+  case eaaInspectionDialogDeletePrimButton
+  case eaaInspectionDialogDeleteSecButton
+  case pidPersonalDataTitle
+  case pidPersonalDataBanner
+  case eaaDetailedDataTitle
+  case eaaDetailedDataBanner
   case eaaIssuanceTransactionCodeEntryPrimButton
   case eaaIssuanceLoadingTitle
   case eaaIssuanceSuccessTitle
@@ -593,6 +632,8 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case buttonViewData
 
   case pidPresentationRetryCounterRouteToOverview
+
+  case pidPresentationRPInfoPrimButton
 
   case globalTraceIdTitle
   case globalErrorCodeTitle
@@ -755,7 +796,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case settingsRevocationKeyHeadlineKey
   case settingsRevocationKeyCopyButton
   case settingsRevocationKeyCopiedButton
-  case menuRevocationKeyShareButton
+  case settingsRevocationKeySecondaryButton
 
   case eaaIssuerInfoTitle
   
@@ -768,7 +809,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
 
   // MARK: Activities
 
-  case globalPaUsageParagraphActivities
+  case globalNativeBioConsentParagraphIos
   case activitiesOverviewTitle
   case activitiesOverviewEmptyHeadline
   case activitiesOverviewEmptyParagraph

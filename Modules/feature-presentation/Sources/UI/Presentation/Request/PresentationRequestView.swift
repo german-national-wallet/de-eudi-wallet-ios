@@ -32,7 +32,7 @@ struct PresentationRequestView<Router: RouterHost>: View {
     )
     .overlay {
       if let dialog = viewModel.errorDialog {
-        PresentationErrorDialogView(config: dialog, onAction: viewModel.onErrorDialogAction)
+        PresentationErrorDialogView(config: dialog, onAction: viewModel.onErrorDialogAction, onLogConsent: viewModel.sendRecentLogs)
       }
     }
     .noInternetDialog(

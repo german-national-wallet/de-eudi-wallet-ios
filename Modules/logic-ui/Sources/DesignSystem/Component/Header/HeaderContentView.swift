@@ -8,6 +8,7 @@ import logic_resources
 
 public struct HeaderContentView: View {
   let onBack: (() -> Void)?
+  let onHelp: (() -> Void)?
   let onClose: (() -> Void)?
   let progress: (current: Int, total: Int)?
 
@@ -25,10 +26,12 @@ public struct HeaderContentView: View {
 
   public init(
     onBack: (() -> Void)? = nil,
+    onHelp: (() -> Void)? = nil,
     onClose: (() -> Void)? = nil,
     progress: (current: Int, total: Int)? = nil
   ) {
     self.onBack = onBack
+    self.onHelp = onHelp
     self.onClose = onClose
     self.progress = progress
   }
@@ -46,6 +49,19 @@ public struct HeaderContentView: View {
         }
 
         Spacer()
+
+        if let onHelp {
+          Button(action: onHelp) {
+            Theme.shared.image.help
+              .resizable()
+              .scaledToFit()
+              .frame(width: DSStyle.Sizes.Icons.large, height: DSStyle.Sizes.Icons.large)
+              .foregroundColor(DSColor.onBackground)
+              .iconButtonSlot()
+          }
+          .accessibilityLabel(Text(LocalizableStringKey.headerAccessibilityHelp.toLocalizedStringKey))
+          .accessibilityIdentifier("headerHelpButton")
+        }
 
         if let onClose = onClose {
           Button(action: { onClose() }, label: {

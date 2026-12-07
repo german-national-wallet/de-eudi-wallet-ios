@@ -24,6 +24,7 @@ struct RWSCAInteractorTests {
   private var secureEnclaveController: MockSecureEnclaveController!
   private var prefsController: MockPrefsController
   private var walletPinRepository: MockWalletPinRepository
+  private let walletRevocationInteractor = WalletRevocationInteractorSpy()
 
   init() {
     rwscaRepository = MockRWSCARepository()
@@ -37,7 +38,8 @@ struct RWSCAInteractorTests {
       mdvmInteractor: mdvmInteractor,
       secureEnclaveController: secureEnclaveController,
       prefsController: prefsController,
-      walletPinRepository: walletPinRepository
+      walletPinRepository: walletPinRepository,
+      walletRevocationInteractor: walletRevocationInteractor
     )
   }
 
@@ -747,6 +749,84 @@ struct RWSCAInteractorTests {
     )
   }
 
+  @Test func signData_WhenAccountRevoked_ConfirmsRevocationAndRethrows() async throws {
+    let revokedError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.accountRevoked, description: "", traceID: ""
+    )
+    stubSignData(throwing: revokedError)
+
+    await #expect(throws: revokedError) {
+      try await sut.signData(
+        wrappedPrivateKey: "wrapped-prvk",
+        keyBindingData: Data("binding-data".utf8),
+        pinSessionToken: "pin-session-token"
+      )
+    }
+
+    #expect(walletRevocationInteractor.confirmRevocationCallCount == 1)
+  }
+
+  @Test func signData_WhenAccountRevokedAndWalletAlreadyLocked_DoesNotConfirmAgain() async throws {
+    let revokedError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.accountRevoked, description: "", traceID: ""
+    )
+    walletRevocationInteractor.isWalletRevoked = true
+    stubSignData(throwing: revokedError)
+
+    await #expect(throws: revokedError) {
+      try await sut.signData(
+        wrappedPrivateKey: "wrapped-prvk",
+        keyBindingData: Data("binding-data".utf8),
+        pinSessionToken: "pin-session-token"
+      )
+    }
+
+    #expect(walletRevocationInteractor.confirmRevocationCallCount == 0)
+  }
+
+  @Test func signData_WhenOtherServerError_DoesNotConfirmRevocation() async throws {
+    let otherError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.accountLocked, description: "", traceID: ""
+    )
+    stubSignData(throwing: otherError)
+
+    await #expect(throws: otherError) {
+      try await sut.signData(
+        wrappedPrivateKey: "wrapped-prvk",
+        keyBindingData: Data("binding-data".utf8),
+        pinSessionToken: "pin-session-token"
+      )
+    }
+
+    #expect(walletRevocationInteractor.confirmRevocationCallCount == 0)
+  }
+
+  @Test func createKeys_WhenAccountRevoked_ConfirmsRevocationAndRethrows() async throws {
+    let revokedError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.accountRevoked, description: "", traceID: ""
+    )
+    stub(mdvmInteractor) { mock in
+      when(mock.ensureFreshMDVMToken())
+        .thenReturn(MDVMStoredRegistration(mdvmWIID: "mock_wiid", mdvmToken: "mock_token"))
+    }
+    stub(rwscaRepository) { mock in
+      when(mock.getRWSCAID()).thenReturn("mock_rwscaID")
+      when(mock.fetchChallenge()).thenReturn("mock_challenge")
+      when(mock.createKeys(
+        mdvmToken: any(), challenge: any(), rwscaID: any(), mdvmPrivateKey: any(), payload: any()
+      )).thenThrow(revokedError)
+    }
+    stub(secureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: any())).thenReturn(makePrivateKey())
+    }
+
+    await #expect(throws: revokedError) {
+      try await sut.createKeys(numberOfKeys: 1, ppCNonce: "nonce")
+    }
+
+    #expect(walletRevocationInteractor.confirmRevocationCallCount == 1)
+  }
+
   @Test func startPinSession_UsesTokenReturnedByEnsureFreshMDVMToken() async throws {
     stub(mdvmInteractor) { mock in
       when(mock.ensureFreshMDVMToken())
@@ -860,6 +940,24 @@ struct RWSCAInteractorTests {
     )
   }
 
+  private func stubSignData(throwing error: Error) {
+    stub(mdvmInteractor) { mock in
+      when(mock.ensureFreshMDVMToken())
+        .thenReturn(MDVMStoredRegistration(mdvmWIID: "mock_wiid", mdvmToken: "mock_token"))
+    }
+    stub(rwscaRepository) { mock in
+      when(mock.getRWSCAID()).thenReturn("mock_rwscaID")
+      when(mock.fetchChallenge()).thenReturn("mock_challenge")
+      when(mock.signData(
+        mdvmToken: any(), challenge: any(), rwscaID: any(),
+        pinSessionToken: any(), mdvmPrivateKey: any(), payload: any()
+      )).thenThrow(error)
+    }
+    stub(secureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: any())).thenReturn(makePrivateKey())
+    }
+  }
+
   private func makePinEncryptionKey() -> ECPublicKey {
     ECPublicKey(crv: .P256, x: "qQNMuzMT08YiDVgoayr6glNk_uaIQ2DAJli7ybBOJJA", y: "kehDTJKvD16PZ4QRE7Te-Ecm99y8plrLaINnqabvjj8")
   }
@@ -875,4 +973,15 @@ struct RWSCAInteractorTests {
     }
     return key
   }
+}
+
+private final class WalletRevocationInteractorSpy: WalletRevocationInteractor, @unchecked Sendable {
+  var isWalletRevoked = false
+  private(set) var confirmRevocationCallCount = 0
+
+  func confirmRevocation() async {
+    confirmRevocationCallCount += 1
+  }
+
+  func resetAfterRevocation() {}
 }

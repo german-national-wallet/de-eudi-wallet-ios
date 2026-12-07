@@ -59,10 +59,6 @@ final class ActivitiesTabViewModel<Router: RouterHost>: ViewModel<Router, Activi
     await onAppear()
   }
 
-  func onHowToUseTapped() {
-    // Intentionally empty: the how-to page doesn't exist yet
-  }
-
   func onActivitySelected(_ item: ActivityListItemUIModel) {
     router.push(with: .featureDashboardModule(.activityDetail(id: item.id)))
   }

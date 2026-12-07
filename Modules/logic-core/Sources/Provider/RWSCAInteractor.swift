@@ -24,19 +24,22 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
   private let secureEnclaveController: SecureEnclaveController
   private let prefsController: PrefsController
   private let walletPinRepository: WalletPinRepository
+  private let walletRevocationInteractor: WalletRevocationInteractor
 
   init(
     rwscaRepository: RWSCARepository,
     mdvmInteractor: MDVMInteractor,
     secureEnclaveController: SecureEnclaveController,
     prefsController: PrefsController,
-    walletPinRepository: WalletPinRepository
+    walletPinRepository: WalletPinRepository,
+    walletRevocationInteractor: WalletRevocationInteractor
   ) {
     self.rwscaRepository = rwscaRepository
     self.mdvmInteractor = mdvmInteractor
     self.secureEnclaveController = secureEnclaveController
     self.prefsController = prefsController
     self.walletPinRepository = walletPinRepository
+    self.walletRevocationInteractor = walletRevocationInteractor
   }
 
   public func register(mdvmStoredRegistration: MDVMStoredRegistration) async throws {
@@ -71,6 +74,12 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
   }
 
   public func startPinSession(pin: String) async throws -> RWSCAPinSessionResponse {
+    try await confirmingRevocation {
+      try await startOrResumePinSession(pin: pin)
+    }
+  }
+
+  private func startOrResumePinSession(pin: String) async throws -> RWSCAPinSessionResponse {
     if prefsController.getBool(forKey: .isPinInitialized) {
       do {
         return try await resumePinSession(pin: pin)
@@ -115,6 +124,12 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
   }
 
   public func createKeys(numberOfKeys: Int, ppCNonce: String) async throws -> RWSCACreateKeysResponse {
+    try await confirmingRevocation {
+      try await requestKeys(numberOfKeys: numberOfKeys, ppCNonce: ppCNonce)
+    }
+  }
+
+  private func requestKeys(numberOfKeys: Int, ppCNonce: String) async throws -> RWSCACreateKeysResponse {
     return try await rwscaRepository.createKeys(
       mdvmToken: try getMDVMStoredRegistration().mdvmToken,
       challenge: try await rwscaRepository.fetchChallenge(),
@@ -126,6 +141,16 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
   }
 
   public func signData(wrappedPrivateKey: String, keyBindingData: Data, pinSessionToken: String) async throws -> RWSCASignDataResponse {
+    try await confirmingRevocation {
+      try await requestSignature(
+        wrappedPrivateKey: wrappedPrivateKey,
+        keyBindingData: keyBindingData,
+        pinSessionToken: pinSessionToken
+      )
+    }
+  }
+
+  private func requestSignature(wrappedPrivateKey: String, keyBindingData: Data, pinSessionToken: String) async throws -> RWSCASignDataResponse {
     return try await rwscaRepository.signData(
       mdvmToken: try getMDVMStoredRegistration().mdvmToken,
       challenge: try await rwscaRepository.fetchChallenge(),
@@ -139,6 +164,13 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
         // The backend expects the hash of the actual wi_key_binding_data, so the caller passes the raw data here.
         wiKeyBindingDataHash: Data(SHA256.hash(data: keyBindingData)).base64EncodedString()
       )
+    )
+  }
+
+  private func confirmingRevocation<T>(_ operation: () async throws -> T) async throws -> T {
+    try await walletRevocationInteractor.confirmingRevocation(
+      whenFailingWith: RWSCAServerErrorCode.accountRevoked,
+      operation
     )
   }
 

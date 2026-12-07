@@ -9,6 +9,7 @@ import XCTest
 import Cuckoo
 import logic_core
 import logic_api
+import logic_ui
 @testable import feature_dashboard
 @testable import feature_test
 
@@ -20,6 +21,7 @@ final class TestCredentialDetailViewModel: XCTestCase {
   private var mockRouter: MockRouterHost!
   private var mockPidRevokeInteractor: MockPIDRevokeInteractor!
   private var connectivityMonitor: MockNetworkConnectivityMonitor!
+  private var mockWalletKitController: MockWalletKitController!
 
   override func setUp() {
     super.setUp()
@@ -28,6 +30,14 @@ final class TestCredentialDetailViewModel: XCTestCase {
     mockDeepLinkController = MockDeepLinkController()
     mockPidRevokeInteractor = MockPIDRevokeInteractor()
     connectivityMonitor = .stubbed()
+    mockWalletKitController = MockWalletKitController()
+
+    stub(mockWalletKitController) { mock in
+      when(mock.refreshTokenExpiryDate(documentId: any())).thenReturn(nil)
+    }
+    stub(mockInteractor) { mock in
+      when(mock.getWalletKitController()).thenReturn(mockWalletKitController)
+    }
 
     stub(mockRouter) { mock in
       when(mock.pop()).thenDoNothing()
@@ -41,6 +51,7 @@ final class TestCredentialDetailViewModel: XCTestCase {
     mockDeepLinkController = nil
     mockPidRevokeInteractor = nil
     connectivityMonitor = nil
+    mockWalletKitController = nil
     super.tearDown()
   }
 
@@ -51,8 +62,118 @@ final class TestCredentialDetailViewModel: XCTestCase {
       document: document,
       deepLinkController: mockDeepLinkController,
       pidRevokeInteractor: mockPidRevokeInteractor,
-      connectivityMonitor: connectivityMonitor
+      connectivityMonitor: connectivityMonitor,
+      analyticsController: MockAnalyticsController()
     )
+  }
+
+  func testSetRefreshTokenExpiryDate_WhenStored_ThenShowsItAsValidityDate() async {
+    let expiry = Date(timeIntervalSince1970: 1_798_718_400)
+    stub(mockWalletKitController) { mock in
+      when(mock.refreshTokenExpiryDate(documentId: any())).thenReturn(expiry)
+    }
+    let viewModel = makeViewModel(document: Constants.euPidModel)
+
+    await viewModel.setRefreshTokenExpiryDate(documentId: Constants.euPidModel.id)
+
+    XCTAssertEqual(viewModel.validityDate, "31.12.2026")
+  }
+
+  func testSetRefreshTokenExpiryDate_WhenNoneStored_ThenKeepsCredentialExpiry() async {
+    let viewModel = makeViewModel(document: Constants.euPidModel)
+    let credentialExpiry = viewModel.validityDate
+
+    await viewModel.setRefreshTokenExpiryDate(documentId: Constants.euPidModel.id)
+
+    XCTAssertEqual(viewModel.validityDate, credentialExpiry)
+  }
+
+  func testViewIssuerDetailTapped_WhenCredentialIsPID_ThenPushesPIDIssuerDetails() {
+    stub(mockRouter) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+    let viewModel = makeViewModel(document: Constants.euPidModel)
+
+    viewModel.viewIssuerDetailTapped()
+
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(mockRouter).push(with: captor.capture())
+    guard case .featureIssuanceModule(.pidIssuerDetailsView) = captor.value else {
+      return XCTFail("Expected the PID issuer details to be pushed")
+    }
+  }
+
+  func testViewIssuerDetailTapped_WhenCredentialIsEAA_ThenPushesDocumentIssuerDetails() {
+    stub(mockRouter) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+    var document = Constants.isoMdlModel
+    document.credentialIssuerIdentifier = "https://issuer.example"
+    document.configurationIdentifier = "mdl"
+    let viewModel = makeViewModel(document: document)
+
+    viewModel.viewIssuerDetailTapped()
+
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(mockRouter).push(with: captor.capture())
+    guard case let .featureIssuanceModule(
+      .documentIssuerDetailsView(issuerURL, credentialConfigurationId, _, _)
+    ) = captor.value else {
+      return XCTFail("Expected the document issuer details to be pushed")
+    }
+    XCTAssertEqual(issuerURL, "https://issuer.example")
+    XCTAssertEqual(credentialConfigurationId, "mdl")
+  }
+
+  func testViewIssuerDetailTapped_WhenEAAHasNoIssuerDisplay_ThenFallsBackToIssuerHost() {
+    stub(mockRouter) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+    var document = Constants.isoMdlModel
+    document.credentialIssuerIdentifier = "https://issuer.example/path"
+    document.issuerDisplay = nil
+    let viewModel = makeViewModel(document: document)
+
+    viewModel.viewIssuerDetailTapped()
+
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(mockRouter).push(with: captor.capture())
+    guard case let .featureIssuanceModule(
+      .documentIssuerDetailsView(_, _, issuerName, _)
+    ) = captor.value else {
+      return XCTFail("Expected the document issuer details to be pushed")
+    }
+    XCTAssertEqual(issuerName, "issuer.example")
+  }
+
+  func testSetData_WhenEAAHasNoExpiryClaim_ThenShowsValidUntil() {
+    var document = Constants.isoMdlModel
+    document.docClaims = document.docClaims.filter { $0.name != DocumentJsonKeys.EXPIRY_DATE }
+    document.validUntil = Date(timeIntervalSince1970: 1_798_718_400)
+
+    let viewModel = makeViewModel(document: document)
+
+    XCTAssertEqual(viewModel.validityDate, "31.12.2026")
+  }
+
+  func testDeleteButtonTapped_WhenCredentialIsEAA_ThenAsksForConfirmationWithoutDeleting() {
+    let viewModel = makeViewModel(document: Constants.isoMdlModel)
+
+    viewModel.deleteButtonTapped()
+
+    XCTAssertTrue(viewModel.isDeleteConfirmationVisible)
+    verify(mockInteractor, times(0)).deleteDocument(with: any())
+    verify(mockPidRevokeInteractor, times(0)).deletePIDFromWallet()
+  }
+
+  func testDeleteButtonTapped_WhenCredentialIsPID_ThenAsksForConfirmationWithoutDeleting() {
+    let viewModel = makeViewModel(document: Constants.euPidModel)
+
+    viewModel.deleteButtonTapped()
+
+    XCTAssertTrue(viewModel.isDeleteConfirmationVisible)
+    verify(mockPidRevokeInteractor, times(0)).deletePIDFromWallet()
+    verify(mockInteractor, times(0)).deleteDocument(with: any())
   }
 
   func testDeleteCredential_WhenCredentialIsPIDAndWalletBecomesEmpty_ThenRevokesPIDAndResetsToStartup() async throws {

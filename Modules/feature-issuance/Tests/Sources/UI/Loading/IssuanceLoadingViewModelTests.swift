@@ -14,6 +14,7 @@ import feature_test
 import logic_analytics
 import logic_resources
 import logic_ui
+import OpenID4VCI
 @testable import feature_issuance
 
 @MainActor
@@ -273,6 +274,30 @@ final class IssuanceLoadingViewModelTests: XCTestCase {
     sut.errorPopupViewModel.onConfirm()
 
     verify(router).popTo(with: equal(to: .featureIssuanceModule(.issuanceOnboardingCardView)))
+  }
+
+  func testPerformWalletRegistration_WhenSessionExpired_ThenShowsIssuanceRestartPopup() async {
+    // HTTP 400 for issuance session expired when the user takes too long after PAR
+    let sessionExpired = CredentialIssuanceError.requestFailed(
+      code: 400,
+      error: "invalid_grant",
+      errorDescription: "Session is expired"
+    )
+    let (sut, mocks) = makeFailingSUT(throwing: sessionExpired)
+
+    await sut.issueCredentials()
+
+    verify(mocks.pinSessionInteractor).clear()
+    verify(mocks.analyticsController).endTrace(finalAttributes: any(), errorDescription: equal(to: "PAR expired"))
+    XCTAssertTrue(sut.isErrorPopupVisible)
+    XCTAssertEqual(
+      sut.errorPopupViewModel.title,
+      LocalizableStringKey.pidIssuanceTimeoutParRequestExpiredTitle.toString
+    )
+    XCTAssertEqual(
+      sut.errorPopupViewModel.secondaryButtontitle,
+      LocalizableStringKey.pidIssuanceTimeoutParRequestExpiredSecButton.toString
+    )
   }
 
   private typealias FailingMocks = (

@@ -43,6 +43,7 @@ final class StartupViewModelTests: XCTestCase {
       deepLinkController: MockDeepLinkController(),
       connectivityMonitor: MockNetworkConnectivityMonitor.stubbed(),
       logger: nil,
+      analyticsController: MockAnalyticsController(),
       splashDuration: 0
     )
   }

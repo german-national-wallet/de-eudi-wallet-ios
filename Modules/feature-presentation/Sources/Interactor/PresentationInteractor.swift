@@ -21,6 +21,13 @@ import logic_api
 import JOSESwift
 import feature_issuance
 
+public struct PresentationCredentialSummary: Sendable {
+  public let issuerName: String
+  public let display: [DisplayMetadata]?
+  public let isPID: Bool
+  public let claimCount: Int
+}
+
 public struct OnlineAuthenticationRequestSuccessModel: Sendable {
   var requestDataCells: [RequestDataUiModel]
   var relyingParty: String
@@ -84,7 +91,7 @@ public protocol PresentationInteractor: Sendable {
     func declinePresentation() async
     func stopPresentation()
     func isPIDPresentation(documentIDs: [String]) -> Bool
-    func getClaimCount(documentID: String) -> Int
+    func getCredentialSummary(documentID: String) -> PresentationCredentialSummary?
 }
 
 final class PresentationInteractorImpl: PresentationInteractor {
@@ -117,18 +124,28 @@ final class PresentationInteractorImpl: PresentationInteractor {
     self.logger = logger
     self.sessionCoordinatorHolder.setActiveRemoteCoordinator(presentationCoordinator)
   }
+
+    private static let pidDocTypes: Set<String> = [
+      DocumentTypeIdentifier.mDocPid.rawValue,
+      DocumentTypeIdentifier.sdJwtPid.rawValue
+    ]
+
     public func isPIDPresentation(documentIDs: [String]) -> Bool {
-      let pidDocTypes: Set<String> = [
-        DocumentTypeIdentifier.mDocPid.rawValue,
-        DocumentTypeIdentifier.sdJwtPid.rawValue
-      ]
-      return walletKitController.fetchDocuments(with: documentIDs).contains { doc in
-        pidDocTypes.contains(doc.docType)
+      walletKitController.fetchDocuments(with: documentIDs).contains { doc in
+        Self.pidDocTypes.contains(doc.docType)
       }
     }
   
-    public func getClaimCount(documentID: String) -> Int {
-      return walletKitController.fetchDocument(with: documentID)?.docClaims.leafCount ?? 0
+    public func getCredentialSummary(documentID: String) -> PresentationCredentialSummary? {
+      guard let document = walletKitController.fetchDocument(with: documentID) else {
+        return nil
+      }
+      return PresentationCredentialSummary(
+        issuerName: document.issuerName,
+        display: document.display,
+        isPID: Self.pidDocTypes.contains(document.docType),
+        claimCount: document.docClaims.leafCount
+      )
     }
 
     public func getSessionStatePublisher() -> RemotePublisherPartialState {

@@ -170,6 +170,42 @@ struct WPBInteractorTests {
     }
   }
 
+  @Test
+  func issueAttestation_WhenAccountRevoked_ConfirmsRevocationAndRethrows() async {
+    let revokedError = WPBRepositoryError.serverError(
+      code: WPBServerErrorCode.accountRevoked, description: "", traceID: ""
+    )
+    let walletRevocationInteractor = WalletRevocationInteractorSpy()
+    let sut = makeSUT(
+      repository: makeRepository(issueAttestationThrowing: revokedError),
+      mdvmInteractor: FakeMDVMInteractor(token: MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: "mdvm-token")),
+      walletRevocationInteractor: walletRevocationInteractor
+    )
+
+    await #expect(throws: revokedError) {
+      _ = try await sut.issueAttestation(wiaPrivateKey: wiaPrivateKey)
+    }
+
+    #expect(walletRevocationInteractor.confirmRevocationCallCount == 1)
+  }
+
+  @Test
+  func issueAttestation_WhenOtherServerError_DoesNotConfirmRevocation() async {
+    let otherError = WPBRepositoryError.serverError(code: "OTHER", description: "", traceID: "")
+    let walletRevocationInteractor = WalletRevocationInteractorSpy()
+    let sut = makeSUT(
+      repository: makeRepository(issueAttestationThrowing: otherError),
+      mdvmInteractor: FakeMDVMInteractor(token: MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: "mdvm-token")),
+      walletRevocationInteractor: walletRevocationInteractor
+    )
+
+    await #expect(throws: otherError) {
+      _ = try await sut.issueAttestation(wiaPrivateKey: wiaPrivateKey)
+    }
+
+    #expect(walletRevocationInteractor.confirmRevocationCallCount == 0)
+  }
+
   // MARK: - deleteAccount
 
   @Test
@@ -286,9 +322,26 @@ struct WPBInteractorTests {
 
   private func makeSUT(
     repository: WPBRepository = MockWPBRepository(),
-    mdvmInteractor: MDVMInteractor = FakeMDVMInteractor()
+    mdvmInteractor: MDVMInteractor = FakeMDVMInteractor(),
+    walletRevocationInteractor: WalletRevocationInteractor = WalletRevocationInteractorSpy()
   ) -> WPBInteractorImpl {
-    WPBInteractorImpl(repository: repository, mdvmInteractor: mdvmInteractor)
+    WPBInteractorImpl(
+      repository: repository,
+      mdvmInteractor: mdvmInteractor,
+      walletRevocationInteractor: walletRevocationInteractor
+    )
+  }
+
+  private func makeRepository(issueAttestationThrowing error: Error) -> MockWPBRepository {
+    let repository = MockWPBRepository()
+    stub(repository) { mock in
+      when(mock.getStoredWIID()).thenReturn("wi-id-123")
+      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.issueAttestation(
+        mdvmToken: any(), authChallenge: any(), wbWIID: any(), wiaPrivateKey: any()
+      )).thenThrow(error)
+    }
+    return repository
   }
 
   private static func makePrivateKey() -> SecKey {
@@ -319,3 +372,14 @@ private final class FakeMDVMInteractor: MDVMInteractor {
 }
 
 private struct StubError: Error, Equatable {}
+
+private final class WalletRevocationInteractorSpy: WalletRevocationInteractor, @unchecked Sendable {
+  var isWalletRevoked = false
+  private(set) var confirmRevocationCallCount = 0
+
+  func confirmRevocation() async {
+    confirmRevocationCallCount += 1
+  }
+
+  func resetAfterRevocation() {}
+}

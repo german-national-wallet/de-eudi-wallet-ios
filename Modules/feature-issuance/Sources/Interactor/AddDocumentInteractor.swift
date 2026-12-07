@@ -133,7 +133,7 @@ final class AddDocumentInteractorImpl: AddDocumentInteractor {
 
 extension AddDocumentInteractorImpl {
   public func getCredentials(docTypeIdentifier: [DocumentTypeIdentifier], _ finishAuthorization: FinishAuthorizationResponse, privateKey: SecKey) async throws -> Bool {
-    try await walletController.issuePendingDocument(documentTypeIdentifiers: docTypeIdentifier, authorizationCode: finishAuthorization.code, nonce: finishAuthorization.nonce) != nil
+    try await walletController.issuePendingDocument(documentTypeIdentifiers: docTypeIdentifier, authorizationCode: finishAuthorization.code, iss: finishAuthorization.iss, nonce: finishAuthorization.nonce) != nil
  }
 }
 

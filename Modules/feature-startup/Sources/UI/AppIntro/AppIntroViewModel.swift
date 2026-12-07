@@ -44,14 +44,20 @@ final class AppIntroViewModel<Router: RouterHost>: ViewModel<Router, AppIntroSta
 
   func onPrimaryTapped() {
     if let next = viewState.page.next {
-      router.push(
-        with: .featureStartupModule(
-          .appIntro(config: AppIntroUiConfig(page: next, continueRoute: continueRoute))
-        )
-      )
+      showPage(next)
     } else {
       completeIntro()
     }
+  }
+
+  func onSwipedToNextPage() {
+    guard let next = viewState.page.next else { return }
+    showPage(next)
+  }
+
+  func onSwipedToPreviousPage() {
+    guard viewState.page.showsBackButton else { return }
+    router.pop()
   }
 
   func onSkipTapped() {
@@ -69,6 +75,14 @@ final class AppIntroViewModel<Router: RouterHost>: ViewModel<Router, AppIntroSta
   func pauseAnimation() {
     guard !viewState.isAnimationPaused else { return }
     setState { $0.copy(isAnimationPaused: true) }
+  }
+
+  private func showPage(_ page: AppIntroPage) {
+    router.push(
+      with: .featureStartupModule(
+        .appIntro(config: AppIntroUiConfig(page: page, continueRoute: continueRoute))
+      )
+    )
   }
 
   private func completeIntro() {

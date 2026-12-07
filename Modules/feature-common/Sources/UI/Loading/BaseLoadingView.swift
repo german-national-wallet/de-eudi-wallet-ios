@@ -31,7 +31,8 @@ public struct BaseLoadingView<Router: RouterHost, RequestItem: Sendable>: View {
       toolbarContent: viewModel.toolbarContent()
     ) {
       content(
-        contentHeaderConfig: viewModel.viewState.contentHeaderConfig
+        contentHeaderConfig: viewModel.viewState.contentHeaderConfig,
+        loadingText: viewModel.getLoadingText()?.toString ?? LocalizableStringKey.appName.toString
       )
     }
     .task {
@@ -43,10 +44,11 @@ public struct BaseLoadingView<Router: RouterHost, RequestItem: Sendable>: View {
 @MainActor
 @ViewBuilder
 private func content(
-  contentHeaderConfig: ContentHeaderConfig
+  contentHeaderConfig: ContentHeaderConfig,
+  loadingText: String = LocalizableStringKey.appName.toString
 ) -> some View {
   VStack(alignment: .center, spacing: SPACING_LARGE_MEDIUM) {
-    ContentLoaderView()
+    ContentLoaderView(loadingText: loadingText)
 
     Spacer()
   }

@@ -25,7 +25,8 @@ public final class LogicAnalyticsAssembly: Assembly {
     let openTelemetry = OpenTelemetryAnalyticsProvider(
       configLogic: container.resolve(ConfigLogic.self),
       debugConfigController: container.resolve(DebugConfigController.self),
-      logger: container.resolve(Logging.self)
+      logger: container.resolve(Logging.self),
+      recentLogs: container.resolve(RecentLogsBuffer.self)
     )
 
     container.register(AnalyticsConfig.self) { _ in

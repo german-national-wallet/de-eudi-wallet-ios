@@ -144,14 +144,12 @@ struct WalletRevocationInteractorTests {
   @Test
   func resetAfterRevocation_ClearsTheLocalTracesAFreshInstallWouldNotHave() async {
     let prefs = FakePrefsController()
-    prefs.setValue("installation-id", forKey: .mdvmInstallationIdentifier)
     prefs.setValue(true, forKey: .biometryEnabled)
     prefs.setValue(true, forKey: .hasSeenRevocationCode)
     let sut = makeSUT(renewal: FakeRenewalService(error: nil), prefs: prefs)
 
     sut.resetAfterRevocation()
 
-    #expect(prefs.getString(forKey: .mdvmInstallationIdentifier) == nil)
     #expect(prefs.getBool(forKey: .biometryEnabled) == false)
     /// Re-shown for the new Wallet Instance, which gets its own revocation code.
     #expect(prefs.getBool(forKey: .hasSeenRevocationCode) == false)

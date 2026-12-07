@@ -96,6 +96,7 @@ final class PlayerContainerView: UIView {
   private var foregroundObserver: NSObjectProtocol?
   private var completedPlays = 0
   private var isUserPaused = false
+  private var hasLeftWindow = false
 
   var videoGravity: AVLayerVideoGravity {
     get { playerLayer.videoGravity }
@@ -117,6 +118,26 @@ final class PlayerContainerView: UIView {
   override func layoutSubviews() {
     super.layoutSubviews()
     playerLayer.frame = bounds
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    guard window != nil else {
+      hasLeftWindow = true
+      return
+    }
+    guard hasLeftWindow else { return }
+    hasLeftWindow = false
+    restartFromBeginning()
+  }
+
+  private func restartFromBeginning() {
+    guard let player else { return }
+    completedPlays = 0
+    player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+    if !isUserPaused {
+      player.play()
+    }
   }
 
   func play(url: URL, playCount: Int?, onFinished: (() -> Void)?) {

@@ -7,6 +7,7 @@ import SwiftUI
 import logic_ui
 import logic_resources
 import feature_common
+import logic_core
 
 struct IssuanceCardView<Router: RouterHost>: View {
   @ObservedObject var viewModel: IssuanceCardViewModel<Router>
@@ -36,22 +37,27 @@ struct IssuanceCardView<Router: RouterHost>: View {
         progress: progressSteps
       )
 
-      VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_SMALL) {
-        DSTitleLabel(viewModel.viewState.navigationTitle)
-          .frame(maxWidth: .infinity, alignment: .leading)
+      ScrollView {
+        VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_SMALL) {
+          DSTitleLabel(viewModel.viewState.navigationTitle)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
+
+          VideoAnimationView(
+            asset: .nfcTappingTop,
+            size: Constants.scanAnimationSize,
+            playCount: Constants.scanAnimationPlayCount
+          )
           .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
 
-        VideoAnimationView(
-          asset: .nfcTappingTop,
-          size: Constants.scanAnimationSize,
-          playCount: Constants.scanAnimationPlayCount
-        )
-        .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
+          scanningHintBanner
+        }
+        .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+        .padding(.vertical, DSStyle.Spacers.SPACING_MEDIUM)
+        .shimmer(isLoading: viewModel.viewState.isLoading)
+      }
 
-        scanningHintBanner
-
-        Spacer()
-
+      VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_SMALL) {
         DSPrimaryButton(title: LocalizableStringKey.restartScanning.toString, action: viewModel.startAusweisReadFlow)
           .shimmer(isLoading: viewModel.viewState.isLoading)
           .accessibilityIdentifier("issuanceCardStartScanningButton")
@@ -60,15 +66,12 @@ struct IssuanceCardView<Router: RouterHost>: View {
           .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
       }
       .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
-      .padding(.top, DSStyle.Spacers.SPACING_MEDIUM)
       .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
       .shimmer(isLoading: viewModel.viewState.isLoading)
       .sheet(isPresented: $viewModel.showHelpAndTipsActionSheet, content: {
         CardScanningTipsPopupView(
-          contactCustomerCareAction: viewModel.contactCustomerCareTapped,
           onClose: { viewModel.showHelpAndTipsActionSheet = false }
         )
-        .presentationDetents([.medium])
       })
     }
     .ignoresSafeArea(edges: .bottom)
@@ -79,10 +82,12 @@ struct IssuanceCardView<Router: RouterHost>: View {
     }
     .cancelConfirmationDialog(isPresented: $isCancelDialogPresented) {
       viewModel.abandonIssuance()
-      viewModel.closeButtonTapped()
+      viewModel.cancelToDashboard()
     }
     .noInternetDialog($viewModel.noInternetDialog)
-
+    .onAppear {
+      viewModel.onViewAppeared()
+    }
     .background(EnableSwipeBackGesture())
   }
 
@@ -115,14 +120,13 @@ struct IssuanceCardView<Router: RouterHost>: View {
 }
 
 struct CardScanningTipsPopupView: View {
-  let contactCustomerCareAction: () -> Void
   let onClose: () -> Void
 
+  @State private var isHelpCenterPresented = false
+
   init(
-    contactCustomerCareAction: @escaping () -> Void,
     onClose: @escaping () -> Void
   ) {
-    self.contactCustomerCareAction = contactCustomerCareAction
     self.onClose = onClose
   }
 
@@ -143,22 +147,20 @@ struct CardScanningTipsPopupView: View {
       }
       .frame(maxWidth: .infinity)
 
-      ScrollView {
-        VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_EXTRA_SMALL) {
-          BulletPointText(text: LocalizableStringKey.scanningHelpPopupDetailPara1.toString)
-          BulletPointText(text: LocalizableStringKey.scanningHelpPopupDetailPara2.toString)
-          BulletPointText(text: LocalizableStringKey.scanningHelpPopupDetailPara3.toString)
-        }
-        .font(DSTypography.Body.large)
-        .foregroundColor(DSColor.onSurface)
-        .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_EXTRA_SMALL) {
+        BulletPointText(text: LocalizableStringKey.scanningHelpPopupDetailPara1.toString)
+        BulletPointText(text: LocalizableStringKey.scanningHelpPopupDetailPara2.toString)
+        BulletPointText(text: LocalizableStringKey.scanningHelpPopupDetailPara3.toString)
       }
+      .font(DSTypography.Body.large)
+      .foregroundColor(DSColor.onSurface)
+      .frame(maxWidth: .infinity, alignment: .leading)
 
       VStack(spacing: DSStyle.Spacers.SPACING_SMALL) {
         DSPrimaryButton(
           title: LocalizableStringKey.scanningHelpCustomerServiceCalling.toString,
-          leadingIcon: Theme.shared.image.phone,
-          action: contactCustomerCareAction
+          trailingIcon: Theme.shared.image.externalLink,
+          action: { isHelpCenterPresented = true }
         )
 
         DSSecondaryButton(
@@ -170,7 +172,10 @@ struct CardScanningTipsPopupView: View {
     .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM_LARGE)
     .padding(.top, DSStyle.Spacers.SPACING_LARGE)
     .padding(.bottom, DSStyle.Spacers.SPACING_LARGE_MEDIUM)
-    .background(DSColor.background)
+    .dsSheet()
+    .sheet(isPresented: $isHelpCenterPresented) {
+      AppEnvironment.firstStepsLink.map { SafariView(url: $0).ignoresSafeArea() }
+    }
   }
 }
 

@@ -191,14 +191,12 @@ final class CredentialOfferConsentViewModel<Router: RouterHost>: ViewModel<Route
   }
 
   func showIssuerDetails() {
+    let offer = viewState.documentOfferUiModel
     router.push(with: .featureIssuanceModule(.issuerDetailsView(config: UIConfig.IssuerDetailsViewConfig(issuerDetails: .init(
-      name: viewState.documentOfferUiModel.issuerName,
-      address: "",
+      registration: offer.registration,
+      fallbackTradeName: offer.issuerName,
       logo: Theme.shared.image.bdrLogo,
-      email: "",
-      dataProtectionURL: "",
-      certificateExpirationDate: "",
-      logoURL: viewState.documentOfferUiModel.issuerLogo?.absoluteString
+      logoURL: offer.issuerLogo?.absoluteString
     )))))
   }
 

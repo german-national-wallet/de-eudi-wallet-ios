@@ -56,6 +56,7 @@ public struct PINView<Router: RouterHost>: View {
         self.addBottomButtons()
       }
     }
+    .keyboardOverlapPadding()
     .background(DSColor.background.ignoresSafeArea())
     .overlay {
       if viewModel.isErrorPopupVisible {
@@ -111,13 +112,11 @@ public struct PINView<Router: RouterHost>: View {
           buttonTitle: LocalizableStringKey.setupPinSheetButtonText.toString,
           action: {}
         )
-        .presentationDetents([.fraction(0.9)])
       default:
         BottomSheetView(
           title: LocalizableStringKey.whatIsSecurityPassword.toString,
           message: LocalizableStringKey.whatIsSecurityPasswordMessage.toString
         )
-        .presentationDetents([.fraction(0.9)])
       }
     })
     .cancelConfirmationDialog(

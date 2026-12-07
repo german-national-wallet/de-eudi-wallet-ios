@@ -37,10 +37,6 @@ public enum AppBuildVariant: String, @unchecked Sendable {
   public var offersSimulatedEIDCard: Bool {
     [.DEV, .SANDBOX, .STAGING].contains(self)
   }
-
-  public var redactsSensitiveLogs: Bool {
-    !emitsDebugLogs
-  }
 }
 
 public protocol ConfigLogic: Sendable {
@@ -65,6 +61,8 @@ public protocol ConfigLogic: Sendable {
    */
   var appVersion: String { get }
 
+  var appBuild: String { get }
+
   /**
    * Changelog URL
    */
@@ -87,6 +85,9 @@ public protocol ConfigLogic: Sendable {
   var pidSdJwtConfigId: String { get }
 
   var keyChainConfig: KeyChainConfig { get }
+
+  /// App Attestation key id that CI writes into the bundled `.env` as `RASP_KEY_ID`, nil when the build has none
+  var raspKeyID: String? { get }
 }
 
 public struct ConfigLogicImpl: ConfigLogic {
@@ -114,11 +115,11 @@ public struct ConfigLogicImpl: ConfigLogic {
   }
 
   public var pidMsoMdocConfigId: String {
-    getBundleNullableValue(key: "PID_MSO_MDOC_CONFIG_ID") ?? "pid-mso-mdoc"
+    getBundleNullableValue(key: "PID_MSO_MDOC_CONFIG_ID") ?? "pid-mso-mdoc_3"
   }
 
   public var pidSdJwtConfigId: String {
-    getBundleNullableValue(key: "PID_SD_JWT_CONFIG_ID") ?? "pid-sd-jwt"
+    getBundleNullableValue(key: "PID_SD_JWT_CONFIG_ID") ?? "pid-sd-jwt_3"
   }
 
   public var appBuildType: AppBuildType {
@@ -127,6 +128,10 @@ public struct ConfigLogicImpl: ConfigLogic {
 
   public var appVersion: String {
     getBundleValue(key: "CFBundleShortVersionString")
+  }
+
+  public var appBuild: String {
+    getBundleValue(key: "CFBundleVersion")
   }
 
   public var appBuildVariant: AppBuildVariant {
@@ -145,6 +150,15 @@ public struct ConfigLogicImpl: ConfigLogic {
 
   public var keyChainConfig: KeyChainConfig {
     KeyChainConfig(documentStorageServiceName: Bundle.getDocumentStorageServiceName())
+  }
+
+  /// Only reads the process environment. The bundled `.env` is loaded into it at launch by the telemetry provider
+  /// that `AppDelegate.initializeReporting()` starts, before any MDVM request.
+  public var raspKeyID: String? {
+    guard let value = ProcessInfo.processInfo.environment["RASP_KEY_ID"], !value.isEmpty else {
+      return nil
+    }
+    return value
   }
 
   public init(debugConfigController: DebugConfigController) {

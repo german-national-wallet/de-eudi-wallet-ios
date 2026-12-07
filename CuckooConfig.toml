@@ -166,12 +166,14 @@ output = "Modules/logic-core/Tests/Mock/GeneratedMocks.swift"
 testableImports = [
 	"logic_core", 
 	"logic_business",
-	"logic_api"
+	"logic_api",
+	"logic_rasp"
 ]
 sources = [
 	"Modules/logic-core/Sources/**/*.swift",
 	"Modules/logic-business/Sources/**/*.swift",
-	"Modules/logic-api/Sources/**/*.swift"
+	"Modules/logic-api/Sources/**/*.swift",
+	"Modules/logic-rasp/Sources/RASPManager.swift"
 ]
 
 [modules.LogicFeatureFlags]

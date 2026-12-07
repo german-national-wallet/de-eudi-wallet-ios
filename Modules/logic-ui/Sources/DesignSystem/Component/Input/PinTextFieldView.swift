@@ -23,6 +23,9 @@ public struct PinTextFieldView: View {
     case alphanumeric
   }
 
+  // MARK: - Environment
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   // MARK: - Properties
   private let maxDigits: Int
   private let isSecureEntry: Binding<Bool>
@@ -42,6 +45,7 @@ public struct PinTextFieldView: View {
 
   private let borderWidth: CGFloat = 1
   private let focusedBorderWidth: CGFloat = 2
+  private let fillDuration: TimeInterval = 0.17
 
   /// Inline-error metrics taken from the Figma pin-entry component.
   private enum Constants {
@@ -239,16 +243,24 @@ public struct PinTextFieldView: View {
   }
 
   private func digitBox(isFilled: Bool, isFocusedBox: Bool) -> some View {
-    RoundedRectangle(cornerRadius: DSStyle.Sizes.CornerRadius.small)
-      .fill(isFilled ? DSColor.primaryContainer : DSColor.tertiaryContainer)
+    let shape = RoundedRectangle(cornerRadius: DSStyle.Sizes.CornerRadius.small)
+
+    return shape
+      .fill(DSColor.tertiaryContainer)
       .overlay(
-        RoundedRectangle(cornerRadius: DSStyle.Sizes.CornerRadius.small)
+        shape
+          .fill(DSColor.primaryContainer)
+          .scaleEffect(isFilled ? 1 : 0)
+      )
+      .overlay(
+        shape
           .strokeBorder(
             isFocusedBox ? DSColor.primaryOutline : DSColor.tertiaryOutline,
             lineWidth: isFocusedBox ? focusedBorderWidth : borderWidth
           )
           .opacity(isFilled ? 0 : 1)
       )
+      .animation(reduceMotion ? nil : DSStyle.MotionTiming.standard(duration: fillDuration), value: isFilled)
   }
 
   @ViewBuilder

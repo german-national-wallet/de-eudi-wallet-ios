@@ -5,6 +5,7 @@
 import Foundation
 import AusweisApp2SDKWrapper
 import logic_ui
+import logic_resources
 
 enum EIDAttribute: String, Equatable, Identifiable {
   case documentType // DG1
@@ -35,32 +36,28 @@ enum EIDAttribute: String, Equatable, Identifiable {
   
   var id: String { rawValue }
   
-  var localizedTitle: String {
+  var displayKey: LocalizableStringKey? {
     switch self {
-    case .documentType: return "Document type"
-    case .issuingCountry: return "Issuing country"
-    case .validUntil: return "Valid until"
-    case .givenNames: return "Given name"
-    case .familyName: return "Family name"
-    case .artisticName: return "Artistic name"
-    case .doctoralDegree: return "Doctor degree"
-    case .dateOfBirth: return "Date of birth"
-    case .placeOfBirth: return "Place of birth"
-    case .nationality: return "Nationality"
-    case .birthName: return "Birth name"
-    case .address: return "Address"
-    case .communityID: return "Community ID"
-    case .residencePermitI: return "Residence permit ID I"
-    case .residencePermitII: return "Residence permit ID II"
-    case .addressVerification: return "Address Verification"
-    case .ageVerification: return "Age Verification"
-    case .pseudonym: return "Pseudonym"
-    case .writeAddress: return "Address"
-    case .writeCommunityID: return "Community ID"
-    case .writeResidencePermitI: return "Residence permit ID I"
-    case .writeResidencePermitII: return "Residence permit ID II"
-    case .canAllowed: return "CAN Allowed"
-    case .pinManagement: return "PIN management"
+    case .documentType: return .eIDAttributeDocumentType
+    case .issuingCountry: return .eIDAttributeIssuingCountry
+    case .validUntil: return .eIDAttributeExpireDate
+    case .givenNames: return .eIDAttributeFirstNames
+    case .familyName: return .eIDAttributeName
+    case .artisticName: return .eIDAttributeArtistName
+    case .doctoralDegree: return .eIDAttributeTitle
+    case .dateOfBirth: return .eIDAttributeBirthDate
+    case .placeOfBirth: return .eIDAttributePlaceOfBirth
+    case .nationality: return .eIDAttributeNationality
+    case .birthName: return .eIDAttributeBirthName
+    case .address: return .eIDAttributeAddress
+    case .communityID: return .eIDAttributeCommunityId
+    case .residencePermitI: return .eIDAttributeResidencePermitI
+    case .residencePermitII: return .eIDAttributeResidencePermitII
+    case .addressVerification: return .eIDAttributeAddressVerification
+    case .ageVerification: return .eIDAttributeAgeVerification
+    case .pseudonym: return .eIDAttributePseudonym
+    case .writeAddress, .writeCommunityID, .writeResidencePermitI, .writeResidencePermitII, .canAllowed, .pinManagement:
+      return nil
     }
   }
   

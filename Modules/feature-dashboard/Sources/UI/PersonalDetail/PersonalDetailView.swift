@@ -10,75 +10,70 @@ import logic_core
 
 struct PersonalDetailView<Router: RouterHost>: View {
   @ObservedObject private var viewModel: PersonalDetailViewModel<Router>
-  var headerHeightFactor = 0.2
-  var headerBackgroundColor: Color? {
-    switch viewModel.viewState.documentType {
-      case .other:
-      return DSColor.getBackgroundColorForCredential(document: viewModel.viewState.document)
-      default:
-          return nil
-      }
-  }
-  
+
   public init(with viewModel: PersonalDetailViewModel<Router>) {
     self.viewModel = viewModel
   }
-    var body: some View {
-      GeometryReader { geometry in
-        
-        ContentScreenView(padding: 0, background: DSColor.background) {
-          VStack {
-            let headerHeight = (geometry.size.height * headerHeightFactor) + geometry.safeAreaInsets.top
-            
-            CredentialDetailsHeader(
-              title: LocalizableStringKey.personalData.toString,
-              backgroundColor: headerBackgroundColor,
-              onBack: viewModel.backButtonTapped
-            )
-            .frame(height: headerHeight)
-            
-            ScrollView {
-              VStack(alignment: .leading, spacing: 0) {
-                ForEach(viewModel.credentialDetailItems, id: \.title) { item in
-                  VStack(alignment: .leading, spacing: 0) {
-                    PersonalDetailItemView(title: item.title, detail: item.detail)
-                      .padding(EdgeInsets(top: 0, leading: DSStyle.Spacers.SPACING_MEDIUM, bottom: DSStyle.Spacers.SPACING_MEDIUM, trailing: DSStyle.Spacers.SPACING_MEDIUM))
-                    if item.showDivider {
-                      Divider()
-                        .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
-                    }
-                  }
-                }
+
+  var body: some View {
+    ContentScreenView(padding: 0, background: DSColor.background) {
+      HeaderContentView(onBack: viewModel.backButtonTapped)
+
+      ScrollView {
+        VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_SMALL) {
+          DSTitleLabel(viewModel.title)
+            .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+
+          DSBannerView(style: .info, message: viewModel.banner)
+            .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+            .padding(.vertical, DSStyle.Spacers.SPACING_SMALL)
+
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(viewModel.credentialDetailItems.enumerated()), id: \.offset) { _, item in
+              if item.isSectionHeader {
+                SectionHeaderView(title: item.title)
+              } else {
+                PersonalDetailItemView(title: item.title, detail: item.detail)
               }
             }
-            .padding(.top, DSStyle.Spacers.SPACING_MEDIUM)
-            Spacer()
           }
         }
+        .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
       }
     }
-  
+  }
+
+  private struct SectionHeaderView: View {
+    let title: String
+
+    var body: some View {
+      Text(title)
+        .font(DSTypography.Title.medium)
+        .foregroundColor(DSColor.onBackground)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+        .padding(.top, DSStyle.Spacers.SPACING_MEDIUM)
+        .padding(.bottom, DSStyle.Spacers.SPACING_EXTRA_SMALL)
+        .accessibilityAddTraits(.isHeader)
+    }
+  }
+
   private struct PersonalDetailItemView: View {
     let title: String
     let detail: String
-    let showDivider: Bool = false
-    
+
     var body: some View {
-      VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM_SMALL) {
-        HStack {
-          VStack {
-              Text(title)
-                .font(DSTypography.Label.large)
-                .foregroundColor(DSColor.onBackgroundVariant)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(detail)
-              .font(DSTypography.Body.large)
-              .foregroundColor(DSColor.onBackground)
-              .frame(maxWidth: .infinity, alignment: .leading)
-          }
-          Spacer()
-        }
+      VStack(alignment: .leading, spacing: 0) {
+        Text(title)
+          .font(DSTypography.Label.large)
+          .foregroundColor(DSColor.onBackgroundVariant)
+        Text(detail)
+          .font(DSTypography.Body.large)
+          .foregroundColor(DSColor.onBackground)
       }
+      .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+      .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+      .accessibilityElement(children: .combine)
     }
   }
 }

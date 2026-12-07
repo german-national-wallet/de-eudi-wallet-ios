@@ -84,7 +84,11 @@ final class IssuanceLoadingViewModel<Router: RouterHost>: ViewModel<Router, Issu
   }
 
   func configureErrorPopupViewModel(error: BackendError, fallbackTraceID: String = "") {
-    errorPopupViewModel.configure(backendError: error, analyticsTraceId: fallbackTraceID) {
+    errorPopupViewModel.configure(
+      backendError: error,
+      analyticsTraceId: fallbackTraceID,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) {
       self.isErrorPopupVisible = false
       self.cancelToDashboard()
     }

@@ -55,16 +55,16 @@ final class IssuanceCardViewModelTests: XCTestCase {
     super.tearDown()
   }
 
-  func testStartAusweisReadFlow_WhenAuthenticationFlow_ThenStartsEIDScanning() throws {
+  func testStartAusweisReadFlow_WhenAuthenticationFlow_ThenConfirmsPreparedAuthenticationWithPin() {
     let sut = makeSUT(eidFlow: .authentication)
-    let url = try XCTUnwrap(URL(string: "https://issuer.example/authorize"))
     stub(issuanceVerificationInteractor) { mock in
-      when(mock.start(tokenURL: equal(to: url), pin: equal(to: "123456"))).thenDoNothing()
+      when(mock.confirmAuthentication(pin: equal(to: "123456"))).thenDoNothing()
     }
 
     sut.startAusweisReadFlow()
 
-    verify(issuanceVerificationInteractor).start(tokenURL: equal(to: url), pin: equal(to: "123456"))
+    verify(issuanceVerificationInteractor).confirmAuthentication(pin: equal(to: "123456"))
+    verify(issuanceVerificationInteractor, never()).prepareAuthentication(tokenURL: any())
   }
 
   func testStartAusweisReadFlow_WhenSetEIDPINFlow_ThenStartsPINChangeFlow() throws {
@@ -77,6 +77,41 @@ final class IssuanceCardViewModelTests: XCTestCase {
     sut.startAusweisReadFlow()
 
     verify(issuanceVerificationInteractor).startChangePinFlow(tokenURL: equal(to: url), transportPin: equal(to: "123456"))
+  }
+
+  func testOnViewAppeared_WhenCalled_ThenTakesBackTheInteractorDelegate() {
+    let sut = makeSUT(eidFlow: .setEidPin)
+    clearInvocations(issuanceVerificationInteractor)
+
+    sut.onViewAppeared()
+
+    verify(issuanceVerificationInteractor).setDelegate(any())
+  }
+
+  func testOnChangePinCompleted_WhenSucceeded_ThenStopsLoadingAndForwardsToDelegate() {
+    let sut = makeSUT(eidFlow: .setEidPin)
+    stub(delegate) { mock in
+      when(mock.onChangePinCompleted(success: any())).thenDoNothing()
+    }
+    sut.setState { $0.copy(isLoading: true) }
+
+    sut.onChangePinCompleted(success: true)
+
+    XCTAssertFalse(sut.viewState.isLoading)
+    verify(delegate).onChangePinCompleted(success: equal(to: true))
+  }
+
+  func testOnChangePinCompleted_WhenFailed_ThenStopsLoadingAndForwardsToDelegate() {
+    let sut = makeSUT(eidFlow: .setEidPin)
+    stub(delegate) { mock in
+      when(mock.onChangePinCompleted(success: any())).thenDoNothing()
+    }
+    sut.setState { $0.copy(isLoading: true) }
+
+    sut.onChangePinCompleted(success: false)
+
+    XCTAssertFalse(sut.viewState.isLoading)
+    verify(delegate).onChangePinCompleted(success: equal(to: false))
   }
 
   func testOnCANSubmission_WhenCANIsEntered_ThenDelegatesToVerificationInteractor() {
@@ -132,10 +167,9 @@ final class IssuanceCardViewModelTests: XCTestCase {
 
   func testEidPinRetryRoute_WhenPinEntered_ThenResumesScanWithoutNewPARAndReturnsToScan() async throws {
     let sut = makeSUT(eidFlow: .authentication)
-    let url = try XCTUnwrap(URL(string: "https://issuer.example/authorize"))
     let returned = expectation(description: "Wait for the scan screen to be shown again")
     stub(issuanceVerificationInteractor) { mock in
-      when(mock.start(tokenURL: any(), pin: any())).thenDoNothing()
+      when(mock.confirmAuthentication(pin: any())).thenDoNothing()
     }
     stub(router) { mock in
       when(mock.popTo(with: any())).then { _ in returned.fulfill() }
@@ -148,7 +182,7 @@ final class IssuanceCardViewModelTests: XCTestCase {
     onPinEntered?.onEntered("654321")
 
     await fulfillment(of: [returned], timeout: 1)
-    verify(issuanceVerificationInteractor).start(tokenURL: equal(to: url), pin: equal(to: "654321"))
+    verify(issuanceVerificationInteractor).confirmAuthentication(pin: equal(to: "654321"))
     verifyNoMoreInteractions(parInteractor)
     XCTAssertEqual(sut.enteredPin, "654321")
     XCTAssertTrue(sut.viewState.isLoading)

@@ -35,6 +35,10 @@ class PresentationRequestBaseViewModel<Router: RouterHost>: BaseRequestViewModel
     super.init(router: router, originator: originator)
   }
 
+  var isPIDRequest: Bool {
+    interactor.isPIDPresentation(documentIDs: viewState.items.map(\.section.id))
+  }
+
   func getPinRoute() -> AppRoute? {
     nil
   }
@@ -42,8 +46,7 @@ class PresentationRequestBaseViewModel<Router: RouterHost>: BaseRequestViewModel
   override func onShare() {
     Task {
       let items = self.viewState.items
-      let documentIDs = items.map(\.section.id)
-      let isPIDRequest = interactor.isPIDPresentation(documentIDs: documentIDs)
+      let isPIDRequest = self.isPIDRequest
 
       let result = await Task.detached { () -> Result<RequestItemConvertible, Error> in
         return await self.interactor.onResponsePrepare(requestItems: items)
@@ -69,6 +72,10 @@ class PresentationRequestBaseViewModel<Router: RouterHost>: BaseRequestViewModel
         )
       }
     }
+  }
+
+  func sendRecentLogs(traceID: String) {
+    analyticsController.sendRecentLogs(traceID: traceID)
   }
 
   func onErrorDialogAction(_ action: PresentationErrorDialogConfig.Action) {

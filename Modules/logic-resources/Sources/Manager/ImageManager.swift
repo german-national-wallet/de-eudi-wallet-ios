@@ -43,6 +43,7 @@ public protocol ImageManagerProtocol: Sendable {
   var clock: Image { get }
   var clockIndicator: Image { get }
   var errorIndicator: Image { get }
+  var camera: Image { get }
   var errorIndicatorIcon: Image { get }
   var signDocument: Image { get }
   var euditext: Image { get }
@@ -83,6 +84,8 @@ public protocol ImageManagerProtocol: Sendable {
   var arrowBackIcon: Image { get }
   var backButtonIcon: Image { get }
   var arrowForward: Image { get }
+  var arrowsHorizontal: Image { get }
+  var trashCan: Image { get }
   var burgerMenu: Image { get }
   var infoCircleImage: Image { get }
   var deEagleWingImage: Image { get }
@@ -112,6 +115,7 @@ public protocol ImageManagerProtocol: Sendable {
   var warningIndicator: Image { get }
   var warning: Image { get }
   var redWarningIndicator: Image { get }
+  var warningCircle: Image { get }
   var backgroundPID: Image { get }
   var backgroundSplash: Image { get }
   var bdrLogo: Image { get }
@@ -135,6 +139,7 @@ public protocol ImageManagerProtocol: Sendable {
   var help: Image { get }
   var dYouWordmark: Image { get }
   var buildingBlocks: Image { get }
+  var building: Image { get }
   var externalLink: Image { get }
   var activitySupport: Image { get }
   var activityDataPolicy: Image { get }
@@ -171,6 +176,8 @@ final class ImageManager: ImageManagerProtocol {
     case arrowBackIcon = "arrow-back"
     case backButton = "back-button"
     case arrowForward = "arrow-forward"
+    case arrowsHorizontal = "arrows-horizontal"
+    case trashCan = "trash-can"
     case chevronUp = "chevron.up"
     case chevronDown = "chevron.down"
     case chevronRight = "chevron.right"
@@ -191,6 +198,7 @@ final class ImageManager: ImageManagerProtocol {
     case errorIndicatorIcon = "ic-error-indicator"
     case clockIndicator = "clock.fill"
     case errorIndicator = "exclamationmark.circle.fill"
+    case camera = "camera"
     case signDocument = "doc"
     case euditext = "EUDI-text"
     case walletVerified = "wallet-verified"
@@ -256,6 +264,7 @@ final class ImageManager: ImageManagerProtocol {
     case warningIndicator = "warning-indicator"
     case warning = "warning"
     case redWarningIndicator = "red_warning"
+    case warningCircle = "warning-circle"
     case backgroundPID = "dashboard_background"
     case backgroundSplash = "bg_splash"
     case bdrLogo = "logo_bdr"
@@ -278,6 +287,7 @@ final class ImageManager: ImageManagerProtocol {
     case help = "question_icon"
     case dYouWordmark = "d_you_wordmark"
     case buildingBlocks = "building_blocks"
+    case building = "building"
     case externalLink = "external_link"
     case activitySupport = "activity_support"
     case activityDataPolicy = "activity_data_policy"
@@ -388,6 +398,9 @@ final class ImageManager: ImageManagerProtocol {
   }
   var errorIndicator: Image {
     Image(systemName: ImageEnum.errorIndicator.rawValue)
+  }
+  var camera: Image {
+    Image(systemName: ImageEnum.camera.rawValue)
   }
   var signDocument: Image {
     Image(systemName: ImageEnum.signDocument.rawValue)
@@ -506,6 +519,12 @@ final class ImageManager: ImageManagerProtocol {
   var arrowForward: Image {
     Image(ImageEnum.arrowForward.rawValue, bundle: bundle)
   }
+  var arrowsHorizontal: Image {
+    Image(ImageEnum.arrowsHorizontal.rawValue, bundle: bundle)
+  }
+  var trashCan: Image {
+    Image(ImageEnum.trashCan.rawValue, bundle: bundle)
+  }
   var burgerMenu: Image {
     Image(ImageEnum.burgerMenu.rawValue, bundle: bundle)
   }
@@ -593,6 +612,9 @@ final class ImageManager: ImageManagerProtocol {
   var redWarningIndicator: Image {
     Image(ImageEnum.redWarningIndicator.rawValue, bundle: bundle)
   }
+  var warningCircle: Image {
+    Image(ImageEnum.warningCircle.rawValue, bundle: bundle)
+  }
   var backgroundPID: Image {
     Image(ImageEnum.backgroundPID.rawValue, bundle: bundle)
   }
@@ -664,6 +686,9 @@ final class ImageManager: ImageManagerProtocol {
   }
   var buildingBlocks: Image {
     Image(ImageEnum.buildingBlocks.rawValue, bundle: bundle)
+  }
+  var building: Image {
+    Image(ImageEnum.building.rawValue, bundle: bundle)
   }
   var presentationAccessDenied: Image {
     Image(ImageEnum.presentationAccessDenied.rawValue, bundle: bundle)

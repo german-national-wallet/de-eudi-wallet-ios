@@ -103,6 +103,8 @@ private final class AppBlockingConfigLogicStub: ConfigLogic, @unchecked Sendable
     self.appVersion = appVersion
   }
 
+  var appBuild: String { "" }
+
   var walletHostUrl: String { "" }
   var appBuildType: AppBuildType { .DEBUG }
   var appBuildVariant: AppBuildVariant { .DEV }
@@ -110,11 +112,12 @@ private final class AppBlockingConfigLogicStub: ConfigLogic, @unchecked Sendable
   var vciIssuerName: String? { nil }
   var vciIssuerURL: String? { nil }
   var walletOTLPURL: String { "" }
-  var pidMsoMdocConfigId: String { "pid-mso-mdoc" }
-  var pidSdJwtConfigId: String { "pid-sd-jwt" }
+  var pidMsoMdocConfigId: String { "pid-mso-mdoc_3" }
+  var pidSdJwtConfigId: String { "pid-sd-jwt_3" }
   var keyChainConfig: KeyChainConfig {
     KeyChainConfig(documentStorageServiceName: "")
   }
+  var raspKeyID: String? { nil }
 }
 
 private final class AppBlockingFeatureFlagRepositorySpy: FeatureFlagRepository, @unchecked Sendable {

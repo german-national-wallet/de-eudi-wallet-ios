@@ -9,7 +9,7 @@ import logic_ui
 final class IssuanceVerificationInteractorImpl: IssuanceVerificationInteractor {
   public weak var delegate: IssuanceVerificationInteractorDelegate?
   private var issuanceWorkflowInteractor: IssuanceWorkflowInteractor
-  private var tokenURL: URL?
+  private(set) var authenticationTokenURL: URL?
   
   init(
     issuenceWorkflowInteractor: IssuanceWorkflowInteractor
@@ -18,10 +18,14 @@ final class IssuanceVerificationInteractorImpl: IssuanceVerificationInteractor {
     self.issuanceWorkflowInteractor.delegate = self
   }
   
-  func start(tokenURL: URL, pin: String?) {
-    self.tokenURL = tokenURL
+  func prepareAuthentication(tokenURL: URL) {
+    authenticationTokenURL = tokenURL
     issuanceWorkflowInteractor.changeWorkFlowType(.authentication)
-    issuanceWorkflowInteractor.start(tokenURL: tokenURL.absoluteString, pin: pin)
+    issuanceWorkflowInteractor.prepare(tokenURL: tokenURL)
+  }
+
+  func confirmAuthentication(pin: String) {
+    issuanceWorkflowInteractor.confirm(pin: pin)
   }
   
   func startChangePinFlow(tokenURL: URL, transportPin: String) {
@@ -30,6 +34,7 @@ final class IssuanceVerificationInteractorImpl: IssuanceVerificationInteractor {
   }
   
   func stop() {
+    authenticationTokenURL = nil
     issuanceWorkflowInteractor.stop()
   }
   
@@ -90,5 +95,8 @@ extension IssuanceVerificationInteractorImpl: IssuanceWorkflowInteractorDelegate
   }
   func onBadState(error: String) {
     delegate?.onBadState(error: error)
+  }
+  func didReceiveConsentData(_ consentData: EIDConsentData) {
+    delegate?.didReceiveConsentData(consentData)
   }
 }

@@ -22,8 +22,13 @@ final class IssuanceCancellationInteractorImpl: IssuanceCancellationInteractor {
   }
 
   func cancelIssuance(verificationInteractor: IssuanceVerificationInteractor?) async {
-    verificationInteractor?.stop()
+    await stopOnMainActor(verificationInteractor)
     pinSessionInteractor.clear()
     await parInteractor.removeAllPendingDocs()
+  }
+
+  @MainActor
+  private func stopOnMainActor(_ verificationInteractor: IssuanceVerificationInteractor?) {
+    verificationInteractor?.stop()
   }
 }

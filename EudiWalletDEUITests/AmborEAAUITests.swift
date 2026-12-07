@@ -102,8 +102,7 @@ final class AmborEAAUITests: BaseUITest {
   // MARK: - Helpers
 
   private func launchOnboarded(scenario: String) throws {
-    // Ambor's local EUDIPLO verifier has no registrar, so its requests carry no registration certificate.
-    openApp(webURL: amborPageURL(scenario: scenario), skipRegistrationCertificateValidation: true)
+    openApp(webURL: amborPageURL(scenario: scenario))
     try passAppIntro()
     try passRevocationOnboarding()
     try exists("dashboardPrimaryButton", timeout: 30)

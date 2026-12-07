@@ -10,6 +10,8 @@ import feature_common
 import logic_analytics
 import logic_core
 import logic_ui
+import logic_resources
+import MdocDataModel18013
 @testable import feature_presentation
 @testable import feature_test
 
@@ -75,6 +77,76 @@ final class TestConsentViewModel: XCTestCase {
     XCTAssertTrue(viewModel.viewState.initialized)
     XCTAssertTrue(viewModel.viewState.isTrusted)
     XCTAssertEqual(viewModel.viewState.items.count, 1)
+  }
+
+  func testDoWork_WhenSummaryAvailable_ThenGroupCarriesCardData() async {
+    let docId = "doc-pid-1"
+    stubInteractor.deviceEngagementResult = .success(Self.makeSuccess(docId: docId))
+    stubInteractor.credentialSummary = PresentationCredentialSummary(
+      issuerName: "Bundesdruckerei GmbH",
+      display: nil,
+      isPID: true,
+      claimCount: 14
+    )
+    stubInteractor.pidPresentation = true
+
+    let viewModel = makeViewModel()
+    await viewModel.doWork()
+
+    let group = viewModel.consentItemGroups.first
+    XCTAssertEqual(group?.issuerName, LocalizableStringKey.pidCredentialSubline.toString)
+    XCTAssertEqual(group?.isPID, true)
+    XCTAssertEqual(group?.totalClaimCount, 14)
+    XCTAssertTrue(viewModel.isPIDRequest)
+  }
+
+  func testDoWork_WhenEAASummary_ThenKeepsIssuerBrandingAndSkipsPin() async {
+    stubInteractor.deviceEngagementResult = .success(Self.makeSuccess(docId: "doc-eaa-1"))
+    stubInteractor.credentialSummary = PresentationCredentialSummary(
+      issuerName: "VERS",
+      display: [DisplayMetadata(name: "VERS", logo: LogoMetadata(urlString: "https://issuer.example/logo.png"))],
+      isPID: false,
+      claimCount: 8
+    )
+    stubInteractor.pidPresentation = false
+
+    let viewModel = makeViewModel()
+    await viewModel.doWork()
+
+    let group = viewModel.consentItemGroups.first
+    XCTAssertEqual(group?.issuerName, "VERS")
+    XCTAssertEqual(group?.logoURL, "https://issuer.example/logo.png")
+    XCTAssertFalse(viewModel.isPIDRequest)
+  }
+
+  func testDoWork_WhenNoSummaryAndNotPID_ThenUsesDefaults() async {
+    stubInteractor.deviceEngagementResult = .success(Self.makeSuccess(docId: "doc-eaa-1"))
+    stubInteractor.credentialSummary = nil
+
+    let viewModel = makeViewModel()
+    await viewModel.doWork()
+
+    let group = viewModel.consentItemGroups.first
+    XCTAssertEqual(group?.issuerName, "")
+    XCTAssertEqual(group?.isPID, false)
+    XCTAssertNil(group?.totalClaimCount)
+  }
+
+  private static func makeSuccess(docId: String) -> OnlineAuthenticationRequestSuccessModel {
+    OnlineAuthenticationRequestSuccessModel(
+      requestDataCells: [
+        makeRequestDataUiModel(
+          sectionId: docId,
+          credentialTitle: "Credential",
+          fieldKey: "first_name",
+          value: "Jane",
+          docId: docId
+        )
+      ],
+      relyingParty: "Test RP",
+      dataRequestInfo: "info",
+      isTrusted: true
+    )
   }
 
   func testDoWork_WhenNestedNationalities_ThenUsesLeafValueInsteadOfGroupTitle() async {
@@ -567,8 +639,10 @@ private final class ConsentPresentationInteractorStub: PresentationInteractor, @
     pidPresentation
   }
 
-  func getClaimCount(documentID: String) -> Int {
-    0
+  var credentialSummary: PresentationCredentialSummary?
+
+  func getCredentialSummary(documentID: String) -> PresentationCredentialSummary? {
+    credentialSummary
   }
 
   func onRejectRequest() async -> URL? {

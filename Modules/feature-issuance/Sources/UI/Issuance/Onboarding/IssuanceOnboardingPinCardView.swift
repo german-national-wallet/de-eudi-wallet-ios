@@ -20,11 +20,13 @@ struct IssuanceOnboardingPinCardView<Router: RouterHost>: View {
 
   @State private var isPinInfoSheetPresented = false
   @State private var isCancelDialogPresented = false
+  @State private var isHelpPresented = false
 
   var body: some View {
     ContentScreenView(padding: .zero) {
       HeaderContentView(
         onBack: onBack,
+        onHelp: { isHelpPresented = true },
         onClose: { isCancelDialogPresented = true }
       )
 
@@ -88,6 +90,9 @@ struct IssuanceOnboardingPinCardView<Router: RouterHost>: View {
         onClose: { isPinInfoSheetPresented = false }
       )
       .presentationDetents([.fraction(0.9)])
+    }
+    .sheet(isPresented: $isHelpPresented) {
+      AppEnvironment.faqSetupLink.map { SafariView(url: $0).ignoresSafeArea() }
     }
     .cancelConfirmationDialog(
       isPresented: $isCancelDialogPresented,

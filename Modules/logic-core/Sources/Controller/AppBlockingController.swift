@@ -86,6 +86,9 @@ public struct AppBlockingControllerImpl: AppBlockingController {
   }
 
   private func isMinimumAppVersionBlocked() async -> Bool {
+    if await MainActor.run(body: { AppState.shared.isAppVersionOutdated }) {
+      return true
+    }
     let minimumAppVersion = await featureFlagRepository.getFlagValue(.minimumAppVersion)
     guard
       let currentVersion = SemanticVersion(configLogic.appVersion),

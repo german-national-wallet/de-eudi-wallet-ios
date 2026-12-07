@@ -68,6 +68,16 @@ final class WalletKitConfigTests: XCTestCase {
     XCTAssertEqual(encryption.supportedEncryptionMethods.map(\.name), Self.approvedMethods)
   }
 
+  func testVciConfig_WhenBuilt_ThenValidatesIssuerRegistrationCertificate() throws {
+    let configLogic = MockConfigLogic()
+    stub(configLogic) { mock in
+      when(mock.vciIssuerURL.get).thenReturn("https://issuer.example.com")
+    }
+    let config = try XCTUnwrap(makeSUT(configLogic: configLogic).vciConfig?["issuer.example.com"])
+
+    XCTAssertTrue(config.validateRegistrationCertificate)
+  }
+
   func testResponseEncryptionConfig_WhenRequested_ThenDefersEncryptionRequirementToIssuerMetadata() {
     XCTAssertEqual(WalletKitConfigImpl.responseEncryptionConfig.credentialResponseEncryptionPolicy, .supported)
   }

@@ -19,21 +19,31 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
   }
 
   public func onChangePinCompleted(success: Bool) {
+    let originRoute = changePinOriginRoute()
     if success {
       let config = UIConfig.Success(
         title: UIConfig.Success.Title(value: .cardPinSetSuccesfully),
         buttons: [],
         visualKind: .defaultIcon,
-        nextRoute: .popTo(
-          .featureIssuanceModule(
-            .issuanceAddDocument(config: NoConfig())
-          )))
+        nextRoute: .popTo(originRoute))
       DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
         self.router.push(with: .featureIssuanceCardModule(.issuanceSuccessView(config: config)))
       }
     } else {
-      router.popTo(with: .featureIssuanceModule(.issuanceAddDocument(config: NoConfig())))
+      router.popTo(with: originRoute)
     }
+  }
+
+  func changePinOriginRoute() -> AppRoute {
+    let consentRoute = AppRoute.featureIssuanceModule(.consentView(issuanceVerificationInteractor: nil))
+    let pinKnowledgeRoute = AppRoute.featureIssuanceModule(.issuanceOnboardingInstructionView(issuanceVerificationInteractor: nil))
+    if router.isScreenOnBackStack(with: consentRoute) {
+      return consentRoute
+    }
+    if router.isScreenOnBackStack(with: pinKnowledgeRoute) {
+      return pinKnowledgeRoute
+    }
+    return .featureIssuanceModule(.issuanceAddDocument(config: NoConfig()))
   }
 
   public func didSuccess(result: String) {
@@ -145,49 +155,28 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
   }
   
   func issueEidPinFlow() {
-    if pin.count == viewState.config.quickPinSize {
-      // Capture the entered PIN synchronously: the view clears `pin` right after onSendData(),
-      // so reading `pinString` after the await below would yield an empty string.
-      let enteredPin = pinString
-      Task {
-        await startEidPinIssuance(with: enteredPin)
-      }
+    guard pin.count == viewState.config.quickPinSize else {
+      return
     }
-  }
-
-  private func startEidPinIssuance(with enteredPin: String) async {
-    do {
-      setState { $0.copy(isLoading: true) }
-
-      let pendingDoc = try await parInteractor.fetchPushAuthorisationRequest()
-
-      guard let parURI = pendingDoc?.authorizePresentationUrl else {
-        throw PARGenerationError.wiaParCreationFailed
-      }
-      router.push(
-        with: .featureIssuanceCardModule(
-          .issuanceCard(
-            config: IssuanceFlowUiConfig(
-              flow: .noDocument,
-            ),
-            requestURI: parURI, eidPin: enteredPin, delegate: self
-          )
+    guard let issuanceVarificationInteractor,
+          let tokenURL = issuanceVarificationInteractor.authenticationTokenURL else {
+      logger?.e("issueEidPinFlow: eID authentication was not prepared")
+      showInlinePinError(LocalizableStringKey.genericErrorDesc.toString)
+      return
+    }
+    router.push(
+      with: .featureIssuanceCardModule(
+        .issuanceCard(
+          config: IssuanceFlowUiConfig(
+            flow: .noDocument,
+          ),
+          requestURI: tokenURL.absoluteString,
+          eidPin: pinString,
+          delegate: self,
+          issuanceVerificationInteractor: issuanceVarificationInteractor
         )
       )
-      setState { $0.copy(isLoading: false) }
-    } catch where connectivityMonitor.isNoInternet(error) {
-      setState { $0.copy(isLoading: false) }
-      presentNoInternetDialog { [weak self] in
-        await self?.startEidPinIssuance(with: enteredPin)
-      }
-    } catch let error where TransportFailure.find(in: error) != nil {
-      setState { $0.copy(isLoading: false) }
-      presentTransportFailureDialog(for: error)
-    } catch {
-      logger?.e("setPin failed (2): \(error.logDescriptor)")
-      setState { $0.copy(isLoading: false) }
-      showInlinePinError(LocalizableStringKey.genericErrorDesc.toString)
-    }
+    )
   }
 
   func transportPinFlow() {
@@ -255,7 +244,7 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
               quickPinSize: 6,
               pinForConfirmationFlow: pinString
             ),
-            onPinEntered: nil,
+            onPinEntered: onPinEntered,
             issuanceVerificationInteractor: issuanceVarificationInteractor
           )
         )
@@ -264,8 +253,12 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
   }
   func confirmNewEIDPinFlow() {
     if viewState.config.pinForConfirmationFlow == pinString {
-      self.issuanceVarificationInteractor?.assignNewPin(pinString)
-      self.router.popTo(with: .featureIssuanceModule(.issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)))
+      if let onPinEntered {
+        onPinEntered.onEntered(pinString)
+      } else {
+        self.issuanceVarificationInteractor?.assignNewPin(pinString)
+        self.router.popTo(with: .featureIssuanceModule(.issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)))
+      }
     } else {
       showInlinePinError(viewState.config.invalidPinTitle.toString)
       logger?.e("The two pins doesnt match")

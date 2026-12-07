@@ -238,3 +238,50 @@ extension View {
       .previewDisplayName("Dark Mode")
   }
 }
+
+// MARK: - Button press feedback
+
+private struct ButtonPressFeedback: ViewModifier {
+
+  private enum Constants {
+    static let scale: CGFloat = 0.98
+    static let translateY: CGFloat = 1
+    static let shadowColor = Color.black.opacity(0.12)
+    static let shadowRadius: CGFloat = 2
+    static let shadowOffsetY: CGFloat = 1
+    static let pressDuration: TimeInterval = 0.1
+    static let releaseDuration: TimeInterval = 0.3
+  }
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private let isPressed: Bool
+
+  public init(isPressed: Bool) {
+    self.isPressed = isPressed
+  }
+
+  public func body(content: Content) -> some View {
+    let active = isPressed && !reduceMotion
+    return content
+      .scaleEffect(active ? Constants.scale : 1)
+      .offset(y: active ? Constants.translateY : 0)
+      .shadow(
+        color: active ? Constants.shadowColor : .clear,
+        radius: active ? Constants.shadowRadius : 0,
+        y: active ? Constants.shadowOffsetY : 0
+      )
+      .animation(
+        reduceMotion ? nil : DSStyle.MotionTiming.standard(
+          duration: isPressed ? Constants.pressDuration : Constants.releaseDuration
+        ),
+        value: isPressed
+      )
+  }
+}
+
+public extension View {
+  func pressFeedback(isPressed: Bool) -> some View {
+    modifier(ButtonPressFeedback(isPressed: isPressed))
+  }
+}

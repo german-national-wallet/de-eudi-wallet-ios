@@ -73,12 +73,14 @@ struct DashboardCredentialView<Router: RouterHost>: View {
           Spacer()
 
           // UITests only: button for triggering deeplink UI Test
+          #if DEBUG
           if AppEnvironment.isUITesting {
             Button("Trigger presentation") {
               showWebView = true
             }
             .accessibilityIdentifier("deeplinkTriggerButton")
           }
+          #endif
         }
         .background(DisableSwipeBackGesture())
         .sheet(isPresented: $showWebView) {
@@ -231,7 +233,7 @@ private struct CredentialDetailsSheetView: View {
     
     // Add all claims as they are
     for claim in document.docClaims {
-      let value = claim.stringValue.isEmpty ? claim.dataValue.description : claim.stringValue
+      let value = claim.stringValue.isEmpty ? claim.dataValue.displayString : claim.stringValue
       
       if !value.isEmpty {
         claims.append((name: claim.name, value: value))

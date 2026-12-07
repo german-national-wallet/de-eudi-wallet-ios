@@ -1,0 +1,165 @@
+//
+//  IssuerDetailsViewModelTests.swift
+//  feature-issuance
+//
+//  Created by Ameen Qadri on 05.11.26.
+//
+
+import XCTest
+import Cuckoo
+import SwiftUI
+import logic_core
+import logic_ui
+@testable import feature_issuance
+
+@MainActor
+final class IssuerDetailsViewModelTests: XCTestCase {
+
+  private var router: MockRouterHost!
+
+  override func setUp() {
+    super.setUp()
+    router = MockRouterHost()
+  }
+
+  override func tearDown() {
+    router = nil
+    super.tearDown()
+  }
+
+  func testLoadIssuerRegistration_WhenRegistrationResolves_ThenShowsRegistrationFields() async {
+    let registration = WrpRegistrationPolicy(
+      sub: "DP:DE-du-f553fd5845a0ee9c936c1ac60af8cad8479627a3",
+      country: "DE",
+      credentials: [],
+      supportURI: "https://www.bundesdruckerei.de/de/support",
+      name: "Bundesdruckerei GmbH",
+      subLn: "Bundesdruckerei GmbH"
+    )
+    let sut = makeSUT(registrationLoader: { registration })
+
+    await sut.loadIssuerRegistration()
+
+    let details = sut.viewState.config.issuerDetails
+    XCTAssertEqual(details.tradeName, "Bundesdruckerei GmbH")
+    XCTAssertEqual(details.legalName, "Bundesdruckerei GmbH")
+    XCTAssertEqual(details.identifier, "DP:DE-du-f553fd5845a0ee9c936c1ac60af8cad8479627a3")
+    XCTAssertEqual(details.country, "DE")
+    XCTAssertEqual(details.supportURI, "https://www.bundesdruckerei.de/de/support")
+  }
+
+  func testLoadIssuerRegistration_WhenRegistrationHasNoName_ThenKeepsProvidedNameAndLogo() async {
+    let registration = WrpRegistrationPolicy(sub: "LEIXG-123456789", country: "EU", credentials: [])
+    let sut = makeSUT(
+      registrationLoader: { registration },
+      tradeName: "Example Issuer",
+      logoURL: "https://issuer.example/logo.png"
+    )
+
+    await sut.loadIssuerRegistration()
+
+    let details = sut.viewState.config.issuerDetails
+    XCTAssertEqual(details.tradeName, "Example Issuer")
+    XCTAssertEqual(details.identifier, "LEIXG-123456789")
+    XCTAssertEqual(details.logoURL, "https://issuer.example/logo.png")
+  }
+
+  func testLoadIssuerRegistration_WhenRegistrationIsUnavailable_ThenKeepsProvidedDetails() async {
+    var loaderCalls = 0
+    let sut = makeSUT(
+      registrationLoader: {
+        loaderCalls += 1
+        return nil
+      },
+      tradeName: "Example Issuer",
+      logoURL: "https://issuer.example/logo.png"
+    )
+
+    await sut.loadIssuerRegistration()
+
+    let details = sut.viewState.config.issuerDetails
+    XCTAssertEqual(loaderCalls, 1)
+    XCTAssertEqual(details.tradeName, "Example Issuer")
+    XCTAssertEqual(details.identifier, "")
+    XCTAssertEqual(details.logoURL, "https://issuer.example/logo.png")
+  }
+
+  func testLoadIssuerRegistration_WhenNoLoader_ThenKeepsProvidedDetails() async {
+    let sut = makeSUT(registrationLoader: nil, tradeName: "Example Issuer")
+
+    await sut.loadIssuerRegistration()
+
+    XCTAssertEqual(sut.viewState.config.issuerDetails.tradeName, "Example Issuer")
+  }
+
+  func testLoadIssuerRegistration_WhenShowingCertificate_ThenKeepsCertificateWithoutLoadingRegistration() async {
+    let certificate = EIDCertificateInfo(
+      subjectName: "Test Provider",
+      subjectURL: "https://provider.example",
+      issuerName: "Test Issuer",
+      issuerURL: "https://issuer.example",
+      termsOfUsage: "Data protection authority",
+      validFrom: Date(timeIntervalSince1970: 0),
+      validUntil: Date(timeIntervalSince1970: 86_400)
+    )
+    var loaderCalls = 0
+    let sut = IssuerDetailsViewModel(
+      router: router,
+      config: UIConfig.IssuerDetailsViewConfig(certificate: certificate),
+      registrationLoader: {
+        loaderCalls += 1
+        return nil
+      }
+    )
+
+    await sut.loadIssuerRegistration()
+
+    XCTAssertEqual(sut.viewState.config.certificate, certificate)
+    XCTAssertEqual(loaderCalls, 0)
+  }
+
+  func testCertificateValidity_WhenFormatted_ThenContainsBothDates() {
+    let certificate = EIDCertificateInfo(
+      subjectName: "Test Provider",
+      subjectURL: "https://provider.example",
+      issuerName: "Test Issuer",
+      issuerURL: "https://issuer.example",
+      termsOfUsage: "Data protection authority",
+      validFrom: Date(timeIntervalSince1970: 0),
+      validUntil: Date(timeIntervalSince1970: 86_400)
+    )
+    let sut = makeSUT(registrationLoader: nil)
+    let formatter = DateFormatter()
+    formatter.dateStyle = .long
+    formatter.timeStyle = .none
+
+    let validity = sut.certificateValidity(certificate)
+
+    XCTAssertEqual(
+      validity,
+      "\(formatter.string(from: certificate.validFrom)) – \(formatter.string(from: certificate.validUntil))"
+    )
+  }
+
+  private func makeSUT(
+    registrationLoader: (() async -> WrpRegistrationPolicy?)?,
+    tradeName: String = "",
+    logoURL: String? = nil
+  ) -> IssuerDetailsViewModel<MockRouterHost> {
+    IssuerDetailsViewModel(
+      router: router,
+      config: UIConfig.IssuerDetailsViewConfig(
+        issuerDetails: IssuerDetails(
+          tradeName: tradeName,
+          legalName: "",
+          identifier: "",
+          country: "",
+          supportURI: "",
+          logo: Image(systemName: "building"),
+          logoURL: logoURL
+        )
+      ),
+      registrationLoader: registrationLoader
+    )
+  }
+}

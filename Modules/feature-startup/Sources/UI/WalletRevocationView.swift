@@ -7,10 +7,12 @@ import SwiftUI
 import logic_ui
 import logic_resources
 import feature_common
+import logic_core
 
 struct WalletRevocationView<Router: RouterHost>: View {
 
   @ObservedObject private var viewModel: WalletRevocationViewModel<Router>
+  @State private var isHelpPresented = false
 
   init(with viewModel: WalletRevocationViewModel<Router>) {
     self.viewModel = viewModel
@@ -18,7 +20,7 @@ struct WalletRevocationView<Router: RouterHost>: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      HeaderContentView(onBack: viewModel.onBackTapped)
+      HeaderContentView(onBack: viewModel.onBackTapped, onHelp: { isHelpPresented = true })
 
       ScrollView {
         VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM) {
@@ -59,5 +61,8 @@ struct WalletRevocationView<Router: RouterHost>: View {
       .background(DSColor.background.ignoresSafeArea(edges: .bottom))
     }
     .background(DSColor.background)
+    .sheet(isPresented: $isHelpPresented) {
+      AppEnvironment.faqDeviceLossLink.map { SafariView(url: $0).ignoresSafeArea() }
+    }
   }
 }

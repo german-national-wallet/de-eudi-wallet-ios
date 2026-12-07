@@ -82,7 +82,6 @@ struct InvalidPINView<Router: RouterHost>: View {
           title: LocalizableStringKey.whatIsSecurityPassword.toString,
           message: LocalizableStringKey.whatIsSecurityPasswordMessage.toString
         )
-        .presentationDetents([.medium])
       }
     }
     .cancelConfirmationDialog(

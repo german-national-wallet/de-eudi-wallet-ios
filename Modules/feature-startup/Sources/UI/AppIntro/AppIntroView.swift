@@ -17,6 +17,8 @@ struct AppIntroView<Router: RouterHost>: View {
   private let overlayInset: CGFloat = 10
   private let iconButtonDiameter: CGFloat = 40
   private let buttonHeight: CGFloat = 48
+  private let pageSwipeMinimumDistance: CGFloat = 50
+  private let systemBackGestureEdgeWidth: CGFloat = 24
 
   init(with viewModel: AppIntroViewModel<Router>) {
     self.viewModel = viewModel
@@ -55,6 +57,8 @@ struct AppIntroView<Router: RouterHost>: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .contentShape(Rectangle())
+      .simultaneousGesture(pageSwipeGesture)
     }
     .onAppear {
       if reduceMotion {
@@ -64,6 +68,20 @@ struct AppIntroView<Router: RouterHost>: View {
     .task {
       await viewModel.loadAnimationDuration()
     }
+  }
+
+  private var pageSwipeGesture: some Gesture {
+    DragGesture(minimumDistance: pageSwipeMinimumDistance)
+      .onEnded { value in
+        let horizontal = value.translation.width
+        let vertical = value.translation.height
+        guard abs(horizontal) >= pageSwipeMinimumDistance, abs(horizontal) > abs(vertical) else { return }
+        if horizontal < 0 {
+          viewModel.onSwipedToNextPage()
+        } else if value.startLocation.x > systemBackGestureEdgeWidth {
+          viewModel.onSwipedToPreviousPage()
+        }
+      }
   }
 
   private var illustration: some View {
@@ -152,7 +170,7 @@ struct AppIntroView<Router: RouterHost>: View {
         VStack(spacing: DSStyle.Spacers.SPACING_SMALL) {
           DSPrimaryButton(
             title: page.primaryButtonTitle.toString,
-            trailingIcon: page.primaryButtonHasArrow ? Theme.shared.image.arrowForward : nil
+            trailingIcon: page.primaryButtonHasArrow ? Theme.shared.image.arrowForward : nil,
           ) {
             viewModel.onPrimaryTapped()
           }

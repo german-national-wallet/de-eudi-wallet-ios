@@ -45,12 +45,14 @@ public struct AddDocumentView<Router: RouterHost>: View {
       }
 
       // UITests only: button for triggering deeplink UI Test
+      #if DEBUG
       if AppEnvironment.isUITesting {
         Button("Trigger presentation") {
           showWebView = true
         }
         .accessibilityIdentifier("deeplinkTriggerButton")
       }
+      #endif
     }
     .noInternetDialog($viewModel.noInternetDialog)
     .onAppear {

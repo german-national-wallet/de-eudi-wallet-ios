@@ -86,4 +86,42 @@ final class TestPersonalDetailViewModel: XCTestCase {
 
     XCTAssertEqual(viewModel.credentialDetailItems.count, document.docClaims.count)
   }
+
+  func testConfigureClaimDisplay_WhenClaimIsDictionary_ThenAddsSectionHeaderFollowedByChildren() {
+    var document = Constants.isoMdlModel
+    document.docClaims = [
+      DocClaim(name: "family_name", dataValue: .string("MUSTERMANN"), stringValue: "MUSTERMANN", order: 0),
+      DocClaim(
+        name: "address",
+        displayName: "Adresse",
+        dataValue: .dictionary,
+        stringValue: "",
+        order: 1,
+        children: [
+          DocClaim(name: "street_address", displayName: "Straße", dataValue: .string("HEIDESTRASSE 17"), stringValue: "HEIDESTRASSE 17", order: 0),
+          DocClaim(name: "locality", displayName: "Stadt", dataValue: .string("BERLIN"), stringValue: "BERLIN", order: 1)
+        ]
+      )
+    ]
+
+    let viewModel = PersonalDetailViewModel(router: mockRouter, interactor: mockInteractor, document: document)
+
+    XCTAssertEqual(viewModel.credentialDetailItems.map(\.title), ["family_name", "Adresse", "Straße", "Stadt"])
+    XCTAssertEqual(viewModel.credentialDetailItems.map(\.isSectionHeader), [false, true, false, false])
+    XCTAssertEqual(viewModel.credentialDetailItems.map(\.detail), ["MUSTERMANN", "", "HEIDESTRASSE 17", "BERLIN"])
+  }
+
+  func testTitleAndBanner_WhenPID_ThenUsePIDPersonalDataStrings() {
+    let viewModel = PersonalDetailViewModel(router: mockRouter, interactor: mockInteractor, document: Constants.euPidModel)
+
+    XCTAssertEqual(viewModel.title, .pidPersonalDataTitle)
+    XCTAssertEqual(viewModel.banner, .pidPersonalDataBanner)
+  }
+
+  func testTitleAndBanner_WhenEAA_ThenUseEAADetailedDataStrings() {
+    let viewModel = PersonalDetailViewModel(router: mockRouter, interactor: mockInteractor, document: Constants.isoMdlModel)
+
+    XCTAssertEqual(viewModel.title, .eaaDetailedDataTitle)
+    XCTAssertEqual(viewModel.banner, .eaaDetailedDataBanner)
+  }
 }

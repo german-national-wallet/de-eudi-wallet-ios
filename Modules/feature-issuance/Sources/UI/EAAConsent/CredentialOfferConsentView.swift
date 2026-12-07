@@ -25,7 +25,7 @@ struct CredentialOfferConsentView<Router: RouterHost>: View {
         viewState: viewModel.viewState,
         title: .eaaOfferViewTitle,
         subTitle: .eaaOfferViewSubTitle,
-        issuerName: viewModel.viewState.documentOfferUiModel.issuerName,
+        issuerName: viewModel.viewState.documentOfferUiModel.issuerTradeName,
         documentName: viewModel.documentName,
         action: viewModel.primaryButtonAction,
         primaryButtonTitle: viewModel.primaryButtonTitle,
@@ -35,10 +35,11 @@ struct CredentialOfferConsentView<Router: RouterHost>: View {
       )
       .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
     }
+    .shimmer(isLoading: viewModel.viewState.isLoading)
     .sheet(isPresented: $showRequestedClaims) {
       CredentialClaimsSheetView(
         title: viewModel.documentName,
-        issuer: viewModel.viewState.documentOfferUiModel.issuerName,
+        issuer: viewModel.viewState.documentOfferUiModel.issuerTradeName,
         issuerImageUrl: viewModel.issuerImageUrl?.absoluteString ?? "",
         claims: viewModel.viewState.claimNames,
         onClose: { showRequestedClaims = false }
@@ -198,7 +199,7 @@ private func content(
       viewState: state,
       title: .eaaOfferViewTitle,
       subTitle: .eaaOfferViewSubTitle,
-      issuerName: state.documentOfferUiModel.issuerName,
+      issuerName: state.documentOfferUiModel.issuerTradeName,
       documentName: "Document Name",
       action: {}, primaryButtonTitle: "Next",
       secondaryAction: {},

@@ -22,6 +22,7 @@ public protocol AnalyticsProvider {
   @discardableResult
   func endTrace(finalAttributes: [String: String], errorDescription: String?) -> String?
   var currentTraceID: String? { get }
+  func sendRecentLogs(traceID: String)
 }
 
 import Foundation
@@ -66,43 +67,26 @@ class OpenTelemetryAnalyticsProvider: AnalyticsProvider {
       static let instrumentationScopeName = "network.instrumentation"
       static let unknown = "unknown"
     }
-    static let redactedValue = "REDACTED"
-    static let redactedHeaders: Set<String> = [
-      "x-auth-token",
-      "authorization",
-      "proxy-authorization",
-      "www-authenticate",
-      "dpop",
-      "dpop-nonce",
-      "signature",
-      "signature-input",
-      "auth-challenge",
-      "mdvm-token",
-      "mdvm-wi-id",
-      "wpb-wi-id",
-      "oauth-client-attestation",
-      "oauth-client-attestation-pop",
-      "rwsca-account-id",
-      "rwsca-pin-session-token",
-      "location",
-      "cookie",
-      "set-cookie"
-    ]
   }
 
   private var activeSpan: Span?
+  private var endedSpanContext: SpanContext?
+  private var sentTraceIDs: Set<String> = []
   private let configLogic: ConfigLogic?
   private let debugConfigController: DebugConfigController?
   private let logger: Logging?
+  private let recentLogs: RecentLogsBuffer?
 
   init(
     configLogic: ConfigLogic?,
     debugConfigController: DebugConfigController?,
-    logger: Logging?
+    logger: Logging?,
+    recentLogs: RecentLogsBuffer?
   ) {
     self.configLogic = configLogic
     self.debugConfigController = debugConfigController
     self.logger = logger
+    self.recentLogs = recentLogs
   }
 
   func initialize(key: String) {
@@ -224,7 +208,7 @@ class OpenTelemetryAnalyticsProvider: AnalyticsProvider {
   // MARK: - Logging
 
   private func redactedHeaderValue(_ name: String, _ value: String) -> String {
-    Constant.redactedHeaders.contains(name.lowercased()) ? Constant.redactedValue : value
+    LogRedaction.isRedacted(name) ? LogRedaction.redactedValue : value
   }
 
   private func sanitizedURL(_ url: URL?) -> String {
@@ -325,6 +309,7 @@ class OpenTelemetryAnalyticsProvider: AnalyticsProvider {
       span.setAttribute(key: Constant.Key.errorDescription, value: errorDescription)
       span.status = .error(description: errorDescription)
     }
+    endedSpanContext = span.context
     span.end()
     activeSpan = nil
     return traceID
@@ -332,6 +317,39 @@ class OpenTelemetryAnalyticsProvider: AnalyticsProvider {
 
   var currentTraceID: String? {
     (OpenTelemetry.instance.contextProvider.activeSpan ?? activeSpan)?.context.traceId.hexString
+  }
+
+  func sendRecentLogs(traceID: String) {
+    guard let recentLogs, sentTraceIDs.insert(traceID).inserted else { return }
+    let spanContext = [OpenTelemetry.instance.contextProvider.activeSpan?.context, activeSpan?.context, endedSpanContext]
+      .compactMap { $0 }
+      .first { $0.traceId.hexString == traceID } ?? reportSpanContext(traceID: traceID)
+    let logger = OpenTelemetry.instance.loggerProvider.get(instrumentationScopeName: Constant.Value.instrumentationScopeName)
+    let entries = recentLogs.snapshot()
+    DispatchQueue.global(qos: .utility).async {
+      for entry in entries {
+        var builder = logger.logRecordBuilder()
+          .setTimestamp(entry.date)
+          .setSeverity(entry.level == .error ? .error : .debug)
+          .setBody(.string(entry.message))
+          .setAttributes([Constant.Key.traceID: .string(traceID)])
+        if let spanContext {
+          builder = builder.setSpanContext(spanContext)
+        }
+        builder.emit()
+      }
+    }
+  }
+
+  private func reportSpanContext(traceID: String) -> SpanContext? {
+    let traceId = TraceId(fromHexString: traceID)
+    guard traceId.hexString == traceID else { return nil }
+    return SpanContext.create(
+      traceId: traceId,
+      spanId: SpanId.random(),
+      traceFlags: TraceFlags().settingIsSampled(true),
+      traceState: TraceState()
+    )
   }
 
   // MARK: - Helpers

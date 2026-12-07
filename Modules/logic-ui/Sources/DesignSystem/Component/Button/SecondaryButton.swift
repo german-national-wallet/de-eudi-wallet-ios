@@ -80,7 +80,7 @@ public extension DesignSystem.Components.Buttons {
       .buttonStyle(
         DSButton.FilledPressedButtonStyle(
           outlineColor: DSColor.outline,
-          pressedBackgroundColor: DSColor.onSecondaryContainer.opacity(0.12),
+          pressedBackgroundColor: backgroundColor,
           defaultBackgroundColor: backgroundColor,
           borderWidth: 1
         ))

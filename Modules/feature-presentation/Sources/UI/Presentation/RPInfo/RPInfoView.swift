@@ -21,19 +21,19 @@ struct RPInfoView<Router: RouterHost>: View {
   var body: some View {
     ContentScreenView {
       ZStack {
-        RPInfoViewContent(
-          viewState: viewModel.viewState,
-          purpose: viewModel.purpose,
-          getScreenRect: getScreenRect(),
-          continueAction: viewModel.onContinue,
-          declineAction: viewModel.onDecline,
-          viewDetailsAction: viewModel.onViewDetails,
-          showDetailsSheet: $viewModel.isRequestInfoModalShowing
-        )
-        .shimmer(isLoading: viewModel.viewState.isLoading)
+        if viewModel.viewState.isLoading {
+          ContentLoaderView(loadingText: LocalizableStringKey.presentationPreparingVerification.toString)
+        } else {
+          RPInfoViewContent(
+            viewState: viewModel.viewState,
+            purpose: viewModel.purpose,
+            continueAction: viewModel.onContinue,
+            declineAction: viewModel.onDecline
+          )
+        }
 
         if let dialog = viewModel.errorDialog {
-          PresentationErrorDialogView(config: dialog, onAction: viewModel.onErrorDialogAction)
+          PresentationErrorDialogView(config: dialog, onAction: viewModel.onErrorDialogAction, onLogConsent: viewModel.sendRecentLogs)
             .transition(.opacity)
             .zIndex(1)
         }
@@ -86,11 +86,8 @@ struct RPInfoView<Router: RouterHost>: View {
   private func RPInfoViewContent(
     viewState: RequestViewState,
     purpose: String?,
-    getScreenRect: CGRect,
     continueAction: @escaping () -> Void,
-    declineAction: @escaping () -> Void,
-    viewDetailsAction: @escaping () -> Void,
-    showDetailsSheet: Binding<Bool>
+    declineAction: @escaping () -> Void
   ) -> some View {
 
     VStack {
@@ -103,11 +100,9 @@ struct RPInfoView<Router: RouterHost>: View {
           DSTitleLabel(.presentationConfirmationTitle([viewState.relyingParty.toString]))
             .lineLimit(nil)
             .multilineTextAlignment(.leading)
+            .padding(.bottom, DSStyle.Spacers.SPACING_SMALL)
 
-          Text(viewState.relyingParty.toString)
-            .font(DSTypography.Headline.small)
-            .fontWeight(DSStyle.FontWeight.medium_500)
-            .foregroundColor(DSColor.onBackground)
+          relyingPartyRow(viewState.relyingParty.toString)
 
           if let purpose {
             DSBannerView(style: .info, headline: .activitiesLogDetailPurpose, message: .custom(purpose), messageLineLimit: 4)
@@ -125,8 +120,12 @@ struct RPInfoView<Router: RouterHost>: View {
 
         HStack {
           DSSecondaryButton(title: LocalizableStringKey.reject.toString, action: declineAction)
-          DSPrimaryButton(title: LocalizableStringKey.next.toString, action: continueAction)
-            .accessibilityIdentifier("rpInfoNextButton")
+          DSPrimaryButton(
+            title: LocalizableStringKey.next.toString,
+            trailingIcon: Theme.shared.image.arrowForward,
+            action: continueAction
+          )
+          .accessibilityIdentifier("rpInfoNextButton")
         }
 
         DSStyle.Spacers.VSpacer.medium()
@@ -135,5 +134,25 @@ struct RPInfoView<Router: RouterHost>: View {
       .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
       .padding(.vertical)
     }
+  }
+
+  private func relyingPartyRow(_ name: String) -> some View {
+    HStack(spacing: DSStyle.Spacers.SPACING_MEDIUM) {
+      Theme.shared.image.arrowsHorizontal
+        .resizable()
+        .scaledToFit()
+        .frame(width: DSStyle.Sizes.Icons.medium, height: DSStyle.Sizes.Icons.medium)
+        .foregroundColor(DSColor.onSurface)
+        .frame(width: DSStyle.Sizes.Icons.xxLarge, height: DSStyle.Sizes.Icons.xxLarge)
+        .background(DSColor.surfaceContainerLow)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+
+      Text(name)
+        .font(DSTypography.Title.large)
+        .foregroundColor(DSColor.onSurface)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .frame(minHeight: DSStyle.Sizes.Icons.xxLarge)
   }
 }

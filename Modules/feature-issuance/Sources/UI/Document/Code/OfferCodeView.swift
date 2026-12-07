@@ -147,36 +147,7 @@ private func content(
     .padding(.bottom, DSStyle.Spacers.SPACING_EXTRA_SMALL)
     .background(DSColor.background)
   }
-  .modifier(KeyboardOverlapPadding())
-}
-
-private struct KeyboardOverlapPadding: ViewModifier {
-
-  @State private var keyboardOverlap: CGFloat = 0
-
-  func body(content: Content) -> some View {
-    content
-      .padding(.bottom, keyboardOverlap)
-      .ignoresSafeArea(.keyboard, edges: .bottom)
-      .animation(.easeOut(duration: 0.25), value: keyboardOverlap)
-      .onReceive(
-        NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)
-      ) { notification in
-        guard
-          let endFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
-        else {
-          return
-        }
-        let screen = UIScreen.main.bounds
-        let bottomInset = UIApplication.shared.currentUIWindow?.safeAreaInsets.bottom ?? 0
-        keyboardOverlap = max(0, screen.maxY - endFrame.minY - bottomInset)
-      }
-      .onReceive(
-        NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)
-      ) { _ in
-        keyboardOverlap = 0
-      }
-  }
+  .keyboardOverlapPadding()
 }
 
 #Preview {

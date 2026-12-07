@@ -5,18 +5,23 @@
 
 import Foundation
 
+#if DEBUG
 enum AppConstants {
   enum LaunchArguments {
     static let uiTesting = "--ui-testing"
   }
   enum LaunchEnvironment {
     static let uiTestWebURL = "UI_TEST_WEB_URL"
-    static let skipRegistrationCertificateValidation = "UI_TEST_SKIP_WRPRC"
   }
 }
+#endif
 public enum AppEnvironment {
   public static var isUITesting: Bool {
-      CommandLine.arguments.contains(AppConstants.LaunchArguments.uiTesting)
+    #if DEBUG
+    return CommandLine.arguments.contains(AppConstants.LaunchArguments.uiTesting)
+    #else
+    return false
+    #endif
   }
 
   /// Page loaded by the UI-testing deep-link sheet (`deeplinkTriggerButton`).
@@ -24,6 +29,7 @@ public enum AppEnvironment {
   /// launch environment variable; otherwise it is the public playground, so the
   /// existing playground tests keep working. Only honoured in UI-testing mode.
   public static var uiTestWebURL: URL? {
+    #if DEBUG
     let playground = URL(string: "https://playground.eudi-wallet.org/")
     guard isUITesting,
           let raw = ProcessInfo.processInfo.environment[AppConstants.LaunchEnvironment.uiTestWebURL],
@@ -33,6 +39,9 @@ public enum AppEnvironment {
       return playground
     }
     return url
+    #else
+    return nil
+    #endif
   }
 
   private static var environmentLanguageSuffix: String {
@@ -63,12 +72,28 @@ public enum AppEnvironment {
     localizedLink("FAQ_LINK")
   }
 
+  public static var firstStepsLink: URL? {
+    localizedLink("FIRST_STEPS_LINK")
+  }
+
+  public static var faqSetupLink: URL? {
+    localizedLink("FAQ_SETUP_LINK")
+  }
+
+  public static var faqDeviceLossLink: URL? {
+    localizedLink("FAQ_DEVICE_LOSS_LINK")
+  }
+
+  public static var faqDataProtectionLink: URL? {
+    localizedLink("FAQ_DATA_PROTECTION_LINK")
+  }
+
   public static var aboutLink: URL? {
     localizedLink("ABOUT_LINK")
   }
 
   public static var accessibilityStatementLink: URL? {
-    URL(string: "ACCESSIBILITY_STATEMENT_LINK".valueFromBundle)
+    localizedLink("ACCESSIBILITY_STATEMENT_LINK")
   }
 
   public static var termsAndConditionsLink: URL? {
@@ -86,17 +111,20 @@ public enum AppEnvironment {
     return URL(string: "https://eudi-hub.gov.de/en/credentials/credential-overview?showNavigation=false")
   }
 
-  /// UI tests against a local test verifier (Ambor/EUDIPLO) that has no registrar can set
-  /// `UI_TEST_SKIP_WRPRC=1` to skip relying-party registration certificate validation.
-  /// Only honoured in UI-testing mode; playground tests and all real builds keep validating.
-  public static var skipsRegistrationCertificateValidation: Bool {
-    isUITesting
-      && ProcessInfo.processInfo.environment[AppConstants.LaunchEnvironment.skipRegistrationCertificateValidation] == "1"
-  }
-
   public static let ausweisSdkSimulatorIdentifier = "Simulator"
 
   public static var reportIssueUrl: URL? {
     URL(string: "REPORT_ISSUE_URL".valueFromBundle)
+  }
+
+  public static func supportFormLink(traceId: String) -> URL? {
+    guard let link = "SUPPORT_FORM_LINK".optionalValueFromBundle,
+          var components = URLComponents(string: link),
+          ["http", "https"].contains(components.scheme?.lowercased() ?? "") else {
+      return nil
+    }
+    let queryItems = components.queryItems ?? []
+    components.queryItems = queryItems + [URLQueryItem(name: "trace_id", value: traceId)]
+    return components.url
   }
 }

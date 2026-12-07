@@ -12,6 +12,7 @@ import logic_resources
 @Copyable
 public struct IssuancePidPreviewViewState: ViewState {
   let config: UIConfig.IssuancePidPreviewViewConfig
+  let issuerName: String?
 }
 
 public extension UIConfig {
@@ -33,20 +34,29 @@ final class IssuancePidPreviewViewModel<Router: RouterHost>: ViewModel<Router, I
   @Published var isRejectDialogOpen = false
 
   private let issuanceCancellationInteractor: IssuanceCancellationInteractor
+  private let pidIssuerRegistrationInteractor: PidIssuerRegistrationInteractor
 
-  public init(
+  init(
     router: Router,
     config: any UIConfigType,
-    issuanceCancellationInteractor: IssuanceCancellationInteractor
+    issuanceCancellationInteractor: IssuanceCancellationInteractor,
+    pidIssuerRegistrationInteractor: PidIssuerRegistrationInteractor
   ) {
     guard let config = config as? UIConfig.IssuancePidPreviewViewConfig else {
       fatalError("Config error :: config must be of type UIConfig.IssuancePidPreviewViewConfig")
     }
     self.issuanceCancellationInteractor = issuanceCancellationInteractor
+    self.pidIssuerRegistrationInteractor = pidIssuerRegistrationInteractor
     super.init(
       router: router,
-      initialState: .init(config: config)
+      initialState: .init(config: config, issuerName: nil)
     )
+  }
+
+  func loadIssuerName() async {
+    guard let tradeName = await pidIssuerRegistrationInteractor.pidIssuerRegistration()?.name,
+          !tradeName.isEmpty else { return }
+    setState { $0.copy(issuerName: tradeName) }
   }
 
   func continueTapped() {
@@ -62,7 +72,7 @@ final class IssuancePidPreviewViewModel<Router: RouterHost>: ViewModel<Router, I
     Task { [issuanceCancellationInteractor] in
       await issuanceCancellationInteractor.cancelIssuance(verificationInteractor: nil)
     }
-    closeButtonTapped()
+    cancelToDashboard()
   }
 
   func reportProblem() {
@@ -70,22 +80,6 @@ final class IssuancePidPreviewViewModel<Router: RouterHost>: ViewModel<Router, I
   }
 
   func showIssuerDetails() {
-    router.push(
-      with: .featureIssuanceModule(
-        .issuerDetailsView(
-          config: UIConfig.IssuerDetailsViewConfig(
-            issuerDetails: .init(
-              name: LocalizableStringKey.pidIDPreviewIssuerName.toString,
-              address: "Alt-Moabit 140, 10557 Berlin",
-              logo: Theme.shared.image.buildingBlocks,
-              email: "info@bdr.de",
-              dataProtectionURL: "www.bmi.bund.de/DE/service/datenschutz/datenschutz_node.html",
-              certificateExpirationDate: "23.05.2030",
-              logoURL: nil
-            )
-          )
-        )
-      )
-    )
+    router.push(with: .featureIssuanceModule(.pidIssuerDetailsView))
   }
 }

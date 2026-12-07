@@ -175,6 +175,53 @@ final class CredentialOfferConsentViewModelTests: XCTestCase {
     XCTAssertFalse(sut.showIssuanceFailurePopup)
   }
 
+  func testShowIssuerDetails_WhenTheOfferCarriesARegistration_ThenPushesRegistrationFields() async {
+    let registration = WrpRegistrationPolicy(
+      sub: "NTRDE-487352C0F6171CD3",
+      country: "DE",
+      credentials: [],
+      supportURI: "https://www.sprind.org/kontakt",
+      privacyPolicy: "https://www.sprind.org/datenschutz",
+      name: "EUDI Wallet Playground",
+      subLn: "EUDI Wallet Playground Legal"
+    )
+    stub(interactor) { mock in
+      when(mock.processOfferRequest(with: any()))
+        .thenReturn(.success(makeDocumentOfferUIModel(registration: registration)))
+    }
+    stub(router) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+    await sut.initialize()
+
+    sut.showIssuerDetails()
+
+    let details = capturePushedIssuerDetails()
+    XCTAssertEqual(details?.tradeName, "EUDI Wallet Playground")
+    XCTAssertEqual(details?.legalName, "EUDI Wallet Playground Legal")
+    XCTAssertEqual(details?.identifier, "NTRDE-487352C0F6171CD3")
+    XCTAssertEqual(details?.country, "DE")
+    XCTAssertEqual(details?.supportURI, "https://www.sprind.org/kontakt")
+  }
+
+  func testShowIssuerDetails_WhenTheOfferHasNoRegistration_ThenFallsBackToTheIssuerName() async {
+    stub(interactor) { mock in
+      when(mock.processOfferRequest(with: any()))
+        .thenReturn(.success(makeDocumentOfferUIModel()))
+    }
+    stub(router) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+    await sut.initialize()
+
+    sut.showIssuerDetails()
+
+    let details = capturePushedIssuerDetails()
+    XCTAssertEqual(details?.tradeName, "Issuer")
+    XCTAssertEqual(details?.legalName, "")
+    XCTAssertEqual(details?.identifier, "")
+  }
+
   func testSecondaryButtonAction_WhenCalled_ThenShowsCancelConfirmationPopup() {
     sut.secondaryButtonAction()
 
@@ -189,8 +236,19 @@ final class CredentialOfferConsentViewModelTests: XCTestCase {
     )
   }
 
+  private func capturePushedIssuerDetails() -> IssuerDetails? {
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(router).push(with: captor.capture())
+    guard case .featureIssuanceModule(.issuerDetailsView(let config)) = captor.value else {
+      XCTFail("Expected the issuer details to be pushed")
+      return nil
+    }
+    return (config as? UIConfig.IssuerDetailsViewConfig)?.issuerDetails
+  }
+
   private func makeDocumentOfferUIModel(
-    txCode: DocumentOfferUIModel.TxCode? = nil
+    txCode: DocumentOfferUIModel.TxCode? = nil,
+    registration: WrpRegistrationPolicy? = nil
   ) -> DocumentOfferUIModel {
     .init(
       issuerName: "Issuer",
@@ -202,7 +260,8 @@ final class CredentialOfferConsentViewModelTests: XCTestCase {
           documentName: "Document"
         )
       ],
-      docOffers: []
+      docOffers: [],
+      registration: registration
     )
   }
 }

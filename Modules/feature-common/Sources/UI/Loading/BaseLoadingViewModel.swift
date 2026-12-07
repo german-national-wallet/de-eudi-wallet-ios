@@ -70,6 +70,10 @@ open class BaseLoadingViewModel<Router: RouterHost, RequestItem: Sendable>: View
     return .custom("")
   }
 
+  open func getLoadingText() -> LocalizableStringKey? {
+    nil
+  }
+
   open func getOnPopRoute() -> AppRoute? {
     return nil
   }

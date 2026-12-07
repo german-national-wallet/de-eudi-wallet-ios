@@ -8,6 +8,7 @@ import logic_ui
 import logic_resources
 
 public struct OnboardingConsentCheckbox: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private let isOn: Bool
   private let label: LocalizableStringKey
@@ -16,6 +17,10 @@ public struct OnboardingConsentCheckbox: View {
   private let onLinkTapped: ((URL) -> Void)?
 
   private let checkboxSize: CGFloat = 48
+  private let revealDuration: TimeInterval = 0.35
+  private var revealDiameter: CGFloat {
+    isOn ? checkboxSize : 0
+  }
 
   public init(
     isOn: Bool,
@@ -34,11 +39,25 @@ public struct OnboardingConsentCheckbox: View {
   public var body: some View {
     HStack(alignment: .center, spacing: DSStyle.Spacers.SPACING_SMALL) {
       Button(action: onToggle) {
-        (isOn ? Theme.shared.image.checkboxSelected : Theme.shared.image.checkboxUnselected)
-          .resizable()
-          .aspectRatio(contentMode: .fit)
-          .frame(width: checkboxSize, height: checkboxSize)
-          .contentShape(Rectangle())
+        ZStack {
+          Theme.shared.image.checkboxUnselected
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+
+          Theme.shared.image.checkboxSelected
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .mask(alignment: .center) {
+              Circle()
+                .frame(width: revealDiameter, height: revealDiameter)
+            }
+        }
+        .frame(width: checkboxSize, height: checkboxSize)
+        .animation(
+          reduceMotion ? nil : DSStyle.MotionTiming.standard(duration: revealDuration),
+          value: isOn
+        )
+        .contentShape(Rectangle())
       }
       .buttonStyle(PlainButtonStyle())
       .accessibilityLabel(Text(verbatim: String(styledLabel.characters)))

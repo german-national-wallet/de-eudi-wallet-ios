@@ -16,6 +16,8 @@
 import Foundation
 import logic_ui
 import logic_resources
+import logic_core
+import feature_common
 
 private enum Constants {
   static let rowMinHeight: CGFloat = 60
@@ -30,6 +32,7 @@ private enum Constants {
 struct ActivitiesTabView<Router: RouterHost>: View {
 
   @ObservedObject private var viewModel: ActivitiesTabViewModel<Router>
+  @State private var isHowToUsePresented = false
 
   init(with viewModel: ActivitiesTabViewModel<Router>) {
     self.viewModel = viewModel
@@ -45,7 +48,7 @@ struct ActivitiesTabView<Router: RouterHost>: View {
         content(
           viewState: viewModel.viewState,
           onSelect: viewModel.onActivitySelected,
-          onHowToUse: viewModel.onHowToUseTapped
+          onHowToUse: { isHowToUsePresented = true }
         )
           .padding(.top, DSStyle.Spacers.SPACING_MEDIUM_LARGE)
       }
@@ -68,6 +71,9 @@ struct ActivitiesTabView<Router: RouterHost>: View {
         CustomAlertDialogConfig(title: .cancelButton, role: .secondary) {}
       ]
     )
+    .sheet(isPresented: $isHowToUsePresented) {
+      AppEnvironment.firstStepsLink.map { SafariView(url: $0).ignoresSafeArea() }
+    }
   }
 }
 

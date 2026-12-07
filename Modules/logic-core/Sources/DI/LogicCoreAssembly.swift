@@ -18,6 +18,7 @@ import logic_business
 import logic_api
 import logic_feature_flags
 import logic_storage
+import logic_rasp
 import MdocSecurity18013
 
 public final class LogicCoreAssembly: Assembly {
@@ -121,7 +122,8 @@ public final class LogicCoreAssembly: Assembly {
           networking: r.force(PinnedCertificateNetworking.self),
           transactionLogger: r.force(TransactionLogControllerImpl.self),
           transactionLogs: r.force(TransactionLogControllerImpl.self),
-          logger: r.force(Logging.self)
+          logger: r.force(Logging.self),
+          recentLogs: r.force(RecentLogsBuffer.self)
         )
       }
       .inObjectScope(ObjectScope.container)
@@ -165,10 +167,10 @@ public final class LogicCoreAssembly: Assembly {
     container.register(MDVMInteractor.self) { r in
       MDVMInteractorImpl(
         mdvmRepository: r.force(MDVMRepository.self),
+        raspManager: r.force(RASPManager.self),
         platformAttestationInteractor: r.force(PlatformAttestationInteractor.self),
         secureEnclaveController: r.force(SecureEnclaveController.self),
         configLogic: r.force(ConfigLogic.self),
-        prefsController: r.force(PrefsController.self),
         walletRevocationStore: r.force(WalletRevocationStore.self),
         logger: r.force(Logging.self)
       )
@@ -178,10 +180,10 @@ public final class LogicCoreAssembly: Assembly {
     container.register(MDVMTokenRenewalService.self) { r in
       MDVMInteractorImpl(
         mdvmRepository: r.force(MDVMRepository.self),
+        raspManager: r.force(RASPManager.self),
         platformAttestationInteractor: r.force(PlatformAttestationInteractor.self),
         secureEnclaveController: r.force(SecureEnclaveController.self),
         configLogic: r.force(ConfigLogic.self),
-        prefsController: r.force(PrefsController.self),
         walletRevocationStore: r.force(WalletRevocationStore.self),
         logger: r.force(Logging.self)
       )
@@ -204,7 +206,8 @@ public final class LogicCoreAssembly: Assembly {
         mdvmInteractor: r.force(MDVMInteractor.self),
         secureEnclaveController: r.force(SecureEnclaveController.self),
         prefsController: r.force(PrefsController.self),
-        walletPinRepository: r.force(WalletPinRepository.self)
+        walletPinRepository: r.force(WalletPinRepository.self),
+        walletRevocationInteractor: r.force(WalletRevocationInteractor.self)
       )
     }
     .inObjectScope(ObjectScope.transient)
@@ -213,6 +216,11 @@ public final class LogicCoreAssembly: Assembly {
         PresentationErrorClassifierImpl(
             connectivityMonitor: r.force(NetworkConnectivityMonitor.self)
         )
+    }
+    .inObjectScope(ObjectScope.container)
+
+    container.register(RASPManager.self) { _ in
+      RaspManagerImpl()
     }
     .inObjectScope(ObjectScope.container)
   }

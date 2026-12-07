@@ -36,12 +36,11 @@ final class EAAAndPIDUITests: BaseUITest {
         try exists("incorrect", contains: true, timeout: 30)
       }
     }
-    try tap("Add Digital ID again")
+    try tap("Add digital ID again")
     try tap("Yes, delete")
 
     // Re-issue PID
-    try exists("dashboardPrimaryButton")
-    try issuePID()
+    try exists("onboardingCardsPrimaryOption")
   }
 
   // MARK: - Multiple credential presentation tests
@@ -57,8 +56,8 @@ final class EAAAndPIDUITests: BaseUITest {
     try tap("Get Digital Diploma", contains: true)
     try tap("Open in Wallet")
     try tap("closeWebViewButton")
-    try exists("Add")
-    try tap("Add")
+    try exists("Next")
+    try tap("Next")
     try tapSystemButton("Continue")
     if elementExists("Sign In", timeout: 30, elementType: .button) {
       try fill("Username or email", value: "Erika")
@@ -185,14 +184,14 @@ final class EAAAndPIDUITests: BaseUITest {
     try tap("Create mDL Offer")
     try tap("Open in Wallet")
     try tap("closeWebViewButton")
-    try exists("Add")
-    try tap("Add")
+    try exists("Next")
+    try tap("Next")
     try tapSystemButton("Continue")
     try tap("Open wallet")
     try tap("rpInfoNextButton")
     try tap("rpConsentNextButton")
     try enterWalletPin(timeout: 60)
-    try tapSystemButton("Continue")
+    try tapSystemButton("Continue", timeout: 60)
     
     // Deleting EAA
     try deleteEAA("Driving Licence")

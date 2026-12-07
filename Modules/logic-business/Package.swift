@@ -40,7 +40,7 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/german-national-wallet/de-eudi-lib-ios-wallet-kit.git",
-      revision: "ffa947404a6974244e253e0735b6690980257691"
+      revision: "09ee14bf16bb1862fa14c7644c9b570da0c696c3"
     ),
     .package(name: "logic-test", path: "../logic-test")
   ],

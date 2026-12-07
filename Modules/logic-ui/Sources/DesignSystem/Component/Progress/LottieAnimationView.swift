@@ -103,6 +103,9 @@ final class LottieContainerView: UIView {
   private let animationView = Lottie.LottieAnimationView()
   private var isUserPaused = false
   private var hasLoaded = false
+  private var hasLeftWindow = false
+  private var playCount: Int?
+  private var onFinished: (() -> Void)?
 
   override var contentMode: UIView.ContentMode {
     didSet { animationView.contentMode = contentMode }
@@ -128,6 +131,17 @@ final class LottieContainerView: UIView {
     fatalError("init(coder:) has not been implemented")
   }
 
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    guard window != nil else {
+      hasLeftWindow = true
+      return
+    }
+    guard hasLeftWindow else { return }
+    hasLeftWindow = false
+    restartFromBeginning()
+  }
+
   func load(
     url: URL,
     layerFilter: LottieAnimationView.LayerFilter,
@@ -140,9 +154,25 @@ final class LottieContainerView: UIView {
     }
     animationView.animation = animation
     animationView.loopMode = playCount.map { .repeat(Float($0)) } ?? .loop
+    self.playCount = playCount
+    self.onFinished = onFinished
     hideLayers(excludedBy: layerFilter)
     hasLoaded = true
     guard !isUserPaused else { return }
+    playFromCurrentProgress()
+  }
+
+  private func restartFromBeginning() {
+    guard hasLoaded else { return }
+    animationView.stop()
+    animationView.currentProgress = 0
+    guard !isUserPaused else { return }
+    playFromCurrentProgress()
+  }
+
+  private func playFromCurrentProgress() {
+    let playCount = playCount
+    let onFinished = onFinished
     animationView.play { finished in
       guard finished, playCount != nil else { return }
       onFinished?()

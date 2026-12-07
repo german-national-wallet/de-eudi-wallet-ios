@@ -151,6 +151,11 @@ struct Application: App {
           await evaluateBlockingStates(for: [.walletRevoked])
         }
       })
+      .onReceive(AppState.shared.$isAppVersionOutdated.filter { $0 }, perform: { _ in
+        Task {
+          await evaluateBlockingStates(for: [.minimumAppVersion])
+        }
+      })
     }
   }
  
@@ -286,9 +291,9 @@ struct Application: App {
     switch blockingScreen {
     case .walletRevoked:
       AppBlockingView(
-        title: LocalizableStringKey.globalErrorWalletRevoked.toString,
-        description: LocalizableStringKey.globalErrorWalletRevokedBody.toString,
-        buttonTitle: LocalizableStringKey.globalErrorWalletRevokedPrimButton.toString,
+        title: LocalizableStringKey.appOnboardingAccountRevokedTitle.toString,
+        description: LocalizableStringKey.appOnboardingWalletRevokedParagraph.toString,
+        buttonTitle: LocalizableStringKey.appOnboardingWalletRevokedPrimButton.toString,
         action: acknowledgeRevocationAndResetWallet
       )
     case .platformAuthentication:

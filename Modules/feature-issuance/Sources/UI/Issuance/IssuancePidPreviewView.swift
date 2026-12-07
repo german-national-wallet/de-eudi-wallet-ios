@@ -7,11 +7,13 @@ import SwiftUI
 import logic_ui
 import logic_resources
 import feature_common
+import logic_core
 
 struct IssuancePidPreviewView<Router: RouterHost>: View {
   @ObservedObject private var viewModel: IssuancePidPreviewViewModel<Router>
 
   @State private var isCancelDialogPresented = false
+  @State private var isHelpPresented = false
 
   init(with viewModel: IssuancePidPreviewViewModel<Router>) {
     self.viewModel = viewModel
@@ -20,6 +22,7 @@ struct IssuancePidPreviewView<Router: RouterHost>: View {
   var body: some View {
     ContentScreenView(padding: .zero) {
       HeaderContentView(
+        onHelp: { isHelpPresented = true },
         onClose: { isCancelDialogPresented = true },
         progress: (current: 4, total: 4)
       )
@@ -74,8 +77,14 @@ struct IssuancePidPreviewView<Router: RouterHost>: View {
       isPresented: $isCancelDialogPresented,
       onConfirm: viewModel.rejectConfirmed
     )
+    .sheet(isPresented: $isHelpPresented) {
+      AppEnvironment.faqDataProtectionLink.map { SafariView(url: $0).ignoresSafeArea() }
+    }
 
     .background(DisableSwipeBackGesture())
+    .task {
+      await viewModel.loadIssuerName()
+    }
   }
 
   private var issuerView: some View {
@@ -96,7 +105,7 @@ struct IssuancePidPreviewView<Router: RouterHost>: View {
               height: DSStyle.Sizes.Icons.large
             )
 
-          Text(.pidIDPreviewIssuerName)
+          Text(viewModel.viewState.issuerName ?? LocalizableStringKey.pidIDPreviewIssuerName.toString)
             .font(DSTypography.Body.large)
             .foregroundColor(DSColor.onBackground)
             .multilineTextAlignment(.leading)

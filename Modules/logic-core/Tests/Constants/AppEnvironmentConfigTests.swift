@@ -123,6 +123,7 @@ struct AppEnvironmentConfigTests {
     #expect(AppEnvironment.termsAndConditionsLink == nil)
     #expect(AppEnvironment.faqLink == nil)
     #expect(AppEnvironment.aboutLink == nil)
+    #expect(AppEnvironment.accessibilityStatementLink == nil)
     #expect(AppEnvironment.imprintLink == nil)
   }
 

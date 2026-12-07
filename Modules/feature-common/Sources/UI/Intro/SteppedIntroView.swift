@@ -24,6 +24,7 @@ struct SteppedIntroView: View {
       VStack(spacing: 0) {
         HeaderContentView(
           onBack: config.onBack,
+          onHelp: config.onHelp,
           onClose: config.onClose,
           progress: progress
         )

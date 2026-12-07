@@ -93,7 +93,8 @@ public extension DesignSystem.Components.Buttons {
           outlineColor: DSColor.primaryOutline,
           pressedBackgroundColor: DSColor.primaryContainer.opacity(0.36),
           defaultBackgroundColor: DSColor.primaryContainer,
-          borderWidth: 1
+          borderWidth: 1,
+          pressEffect: .wash
         ))
     }
   }

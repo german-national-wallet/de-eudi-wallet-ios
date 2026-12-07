@@ -218,6 +218,9 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
   public func setCardPinTapped() {
     isSheetPresented = false
     guard let interactor = issuanceVarificationInteractor else { return }
+    if interactor.authenticationTokenURL != nil {
+      interactor.stop()
+    }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
       self?.router.push(with: .featureIssuanceModule(
         .setEidTransportPinInstructionsView(

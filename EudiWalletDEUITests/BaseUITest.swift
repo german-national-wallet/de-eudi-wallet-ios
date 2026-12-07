@@ -28,7 +28,6 @@ class BaseUITest: XCTestCase {
   /// Web page opened by the UI-testing deep-link sheet (`deeplinkTriggerButton`). Set per test
   /// through `openApp(webURL:)`; `relaunchApp()` keeps it. `nil` leaves the app's playground default.
   private(set) var launchWebURL: String?
-  private(set) var skipsRegistrationCertificateValidation = false
 
   /// Launches the app in UI-testing mode.
   /// - Parameters:
@@ -36,14 +35,9 @@ class BaseUITest: XCTestCase {
   ///     keychain is wiped so the test begins from a clean state. Pass `false` for mid-test
   ///     relaunches so issued credentials survive the relaunch.
   ///   - webURL: page for the deep-link sheet, e.g. a Ambor page URL (see `AmborFlow.swift`).
-  ///   - skipRegistrationCertificateValidation: lets the app accept presentation requests without a
-  ///     relying-party registration certificate (local Ambor verifier). Playground tests leave it off.
-  func openApp(resetWallet: Bool = true, webURL: String? = nil, skipRegistrationCertificateValidation: Bool = false) {
+  func openApp(resetWallet: Bool = true, webURL: String? = nil) {
     if let webURL {
       launchWebURL = webURL
-    }
-    if skipRegistrationCertificateValidation {
-      skipsRegistrationCertificateValidation = true
     }
     var arguments = ["--ui-testing"]
     if resetWallet {
@@ -52,9 +46,6 @@ class BaseUITest: XCTestCase {
     app.launchArguments = arguments
     if let launchWebURL {
       app.launchEnvironment["UI_TEST_WEB_URL"] = launchWebURL
-    }
-    if skipsRegistrationCertificateValidation {
-      app.launchEnvironment["UI_TEST_SKIP_WRPRC"] = "1"
     }
     app.launch()
   }
@@ -115,7 +106,7 @@ class BaseUITest: XCTestCase {
     try tap("onboardingPinKnownOption")
     try tap("processOverviewContinueButton")
     try exists("issuanceConsentViewTitle")
-    try tap("issuanceConsentViewPrimaryButton")
+    try tapWhenEnabled("issuanceConsentViewPrimaryButton", timeout: 60)
     try enterWalletPin()
     try tap("issuanceCardStartScanningButton", timeout: 30)
     try tap("issuancePidPreviewContinueButton", timeout: 60)
@@ -129,6 +120,7 @@ class BaseUITest: XCTestCase {
   func deleteEAA(_ label: String) throws {
     try tap("eaaCredentialTitleView", timeout: 10)
     try tap("deleteButton")
+    try tap("Yes, delete")
 
     guard elementExists("credentialTitleView", timeout: 5)
             || elementExists("dashboardPrimaryButton", timeout: 15) else {
@@ -151,6 +143,18 @@ class BaseUITest: XCTestCase {
       fillable: false,
       elementType: elementType
     )
+    element.tap()
+  }
+
+  func tapWhenEnabled(
+    _ label: String,
+    timeout: TimeInterval = BaseUITest.deafultTimeout
+  ) throws {
+    let element = try waitForElement(label, contains: false, timeout: timeout, fillable: false)
+    let enabled = NSPredicate(format: "isEnabled == true")
+    guard XCTWaiter.wait(for: [expectation(for: enabled, evaluatedWith: element)], timeout: timeout) == .completed else {
+      throw UITestError(message: "Element \"\(label)\" did not become enabled")
+    }
     element.tap()
   }
 

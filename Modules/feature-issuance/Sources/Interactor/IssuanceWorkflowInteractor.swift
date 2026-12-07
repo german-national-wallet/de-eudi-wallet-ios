@@ -24,11 +24,13 @@ protocol IssuanceWorkflowInteractorDelegate: AnyObject {
   func canEnteredCorrectly()
   func tcTokenExpired()
   func onBadState(error: String)
+  func didReceiveConsentData(_ consentData: EIDConsentData)
 }
 
 protocol IssuanceWorkflowInteractor: AnyObject {
   var delegate: IssuanceWorkflowInteractorDelegate? { get set }
-  func start(tokenURL: String, pin: String?)
+  func prepare(tokenURL: URL)
+  func confirm(pin: String)
   func startPinChangeFlow(tokenURL: URL, transportPin: String)
   func stop()
   func setPin(_ pin: String)
@@ -72,6 +74,10 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
   private var enteredPin: String?
   private var workflowType: EidFlowType = .authentication
   private var areCallbacksRegistered = false
+  private var isAuthenticationConfirmed = false
+  private var isAuthenticationAccepted = false
+  private var isConsentDataReceived = false
+  private var requestedAttributes: [EIDAttribute] = []
   
   var delegate: IssuanceWorkflowInteractorDelegate?
   
@@ -88,25 +94,49 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
     self.tokenURL = tokenURL
     self.enteredPin = transportPin
     isTransportPinSubmitted = false
-    if !controller.isStarted {
-      controller.start()
-    } else {
+    if controller.isStarted {
       controller.stop()
     }
+    controller.start()
   }
   
-  func start(tokenURL: String, pin: String?) {
+  func prepare(tokenURL: URL) {
     registerCallbacksIfNeeded()
-    enteredPin = pin
-    self.tokenURL = URL(string: tokenURL)!
-   
+    self.tokenURL = tokenURL
+    canRequested = false
+    isPinIncorrect = false
+    resetAuthenticationConsent()
+
     if !controller.isStarted {
       controller.start()
     } else {
-      if let pin {
-        setPin(pin)
-      }
+      startAuthentication()
     }
+  }
+
+  func confirm(pin: String) {
+    enteredPin = pin
+    guard !isAuthenticationAccepted else {
+      setPin(pin)
+      return
+    }
+    isAuthenticationConfirmed = true
+    acceptAuthenticationIfReady()
+  }
+
+  private func acceptAuthenticationIfReady() {
+    guard isAuthenticationConfirmed, isConsentDataReceived, !isAuthenticationAccepted else {
+      return
+    }
+    isAuthenticationAccepted = true
+    controller.accept()
+  }
+
+  private func resetAuthenticationConsent() {
+    isAuthenticationConfirmed = false
+    isAuthenticationAccepted = false
+    isConsentDataReceived = false
+    requestedAttributes = []
   }
   
   func stop() {
@@ -116,6 +146,7 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
     unregisterCallbacksIfNeeded()
     controller.cancel()
     tokenURL = nil
+    resetAuthenticationConsent()
   }
   
   func setPin(_ pin: String) {
@@ -157,30 +188,28 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
 
 extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
   func onAccessRights(error: String?, accessRights: AusweisApp2SDKWrapper.AccessRights?) {
-    controller.accept()
     if let error {
       logger?.e("IDGO -> 3. onAccessRights called, error: \(error)")
     }
-    
+
     guard let accessRights else {
+      delegate?.stopIssuanceFlow(with: IssuanceWorkflowError.internalError)
       return
     }
-    
+
     guard accessRights.requiredRights == accessRights.effectiveRights else {
       controller.setAccessRights([])
       return
     }
-    
+
     do {
-      _ = try accessRights.requiredRights.map(EIDAttribute.init)
-      
-    } catch EIDInteractionError.unexpectedReadAttribute(_) {
-      logger?.e("IDGO -> 3. onAccessRights unexpected attribute")
-      return
+      requestedAttributes = try accessRights.requiredRights.map(EIDAttribute.init)
     } catch {
-      logger?.e("IDGO -> 3. onAccessRights Failed to map attributr")
+      logger?.e("IDGO -> 3. onAccessRights unexpected attribute")
+      delegate?.stopIssuanceFlow(with: IssuanceWorkflowError.internalError)
       return
     }
+    controller.getCertificate()
   }
   
   private func getURLComponents(from url: URL?) -> URLComponents? {
@@ -268,7 +297,21 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
   }
   
   func onCertificate(certificateDescription: AusweisApp2SDKWrapper.CertificateDescription) {
-    
+    let consentData = EIDConsentData(
+      attributes: requestedAttributes.compactMap(\.displayKey),
+      certificate: EIDCertificateInfo(
+        subjectName: certificateDescription.subjectName,
+        subjectURL: certificateDescription.subjectUrl?.absoluteString,
+        issuerName: certificateDescription.issuerName,
+        issuerURL: certificateDescription.issuerUrl?.absoluteString,
+        termsOfUsage: certificateDescription.termsOfUsage,
+        validFrom: certificateDescription.validity.effectiveDate,
+        validUntil: certificateDescription.validity.expirationDate
+      )
+    )
+    isConsentDataReceived = true
+    delegate?.didReceiveConsentData(consentData)
+    acceptAuthenticationIfReady()
   }
   
   func onChangePinCompleted(changePinResult: AusweisApp2SDKWrapper.ChangePinResult) {
@@ -284,6 +327,7 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
     isTransportPinSubmitted = false
     enteredPin = nil
     workflowType = .authentication
+    resetAuthenticationConsent()
     
     delegate?.onChangePinCompleted(success: changePinResult.success)
   }
@@ -408,17 +452,21 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
     if workflowType == .setEidPin {
       controller.startChangePin(withUserInfoMessages: Self.userInfoMessages(for: .setEidPin))
     } else {
-      guard let tokenURL, !tokenURL.absoluteString.isEmpty else {
-        logger?.e("IssuanceWorkflowInteractor :: tokenURL is empty")
-        return
-      }
-      controller.startAuthentication(
-        withTcTokenUrl: tokenURL,
-        withDeveloperMode: AppBuildVariant.current.offersSimulatedEIDCard,
-        withUserInfoMessages: Self.userInfoMessages(for: .authentication),
-        withStatusMsgEnabled: true
-      )
+      startAuthentication()
     }
+  }
+
+  private func startAuthentication() {
+    guard let tokenURL, !tokenURL.absoluteString.isEmpty else {
+      logger?.e("IssuanceWorkflowInteractor :: tokenURL is empty")
+      return
+    }
+    controller.startAuthentication(
+      withTcTokenUrl: tokenURL,
+      withDeveloperMode: AppBuildVariant.current.offersSimulatedEIDCard,
+      withUserInfoMessages: Self.userInfoMessages(for: .authentication),
+      withStatusMsgEnabled: true
+    )
   }
 
   private static func userInfoMessages(for flow: EidFlowType) -> AA2UserInfoMessages {
@@ -438,7 +486,7 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
     }
 
     return AA2UserInfoMessages(
-      sessionStarted: sheetText(.nfcSystemSheetTitleStart, .nfcSystemSheetParagraphStart),
+      sessionStarted: LocalizableStringKey.nfcSystemSheetParagraphStart.toString,
       sessionFailed: sheetText(.nfcSystemSheetTitleError, errorParagraph),
       sessionSucceeded: sheetText(.nfcSystemSheetTitleSuccess, successParagraph),
       sessionInProgress: sheetText(.nfcSystemSheetTitleProgress, .nfcSystemSheetParagraphProgress)

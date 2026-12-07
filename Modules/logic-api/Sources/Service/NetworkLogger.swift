@@ -10,54 +10,6 @@ import logic_business
 public struct NetworkLogger: Sendable {
 
   private let logger: Logging?
-  private let redactedValue = "REDACTED"
-  private let redactedKeys: Set<String> = Set(
-    [
-      Constants.Key.authToken,
-      Constants.Key.authChallenge,
-      Constants.Key.signatureInput,
-      Constants.Key.signature,
-      Constants.Key.mdvmToken,
-      Constants.Key.pinSessionToken,
-      Constants.Key.apiKeyQueryParam,
-      Constants.Key.authorization,
-      Constants.Key.dpop,
-      Constants.Key.mdvmWIID,
-      Constants.Key.wpbWIID,
-      Constants.Key.rwscaAccountId,
-      Constants.Key.clientAttestation,
-      Constants.Key.clientAttestationPoP,
-      Constants.Key.location,
-      Constants.Key.cookie,
-      Constants.Key.setCookie,
-      Constants.BodyKey.accessToken,
-      Constants.BodyKey.refreshToken,
-      Constants.BodyKey.cNonce,
-      Constants.BodyKey.pidProviderCNonce,
-      Constants.BodyKey.credential,
-      Constants.BodyKey.credentials,
-      Constants.BodyKey.pinSessionToken,
-      Constants.BodyKey.rwscaAuthChallenge,
-      Constants.BodyKey.wpbAuthChallenge,
-      Constants.BodyKey.keyBindingSignature,
-      Constants.BodyKey.rwscaWiWrappedPrivateKey,
-      Constants.BodyKey.rwscaWte,
-      Constants.BodyKey.papDeviceCheckAttestation,
-      Constants.BodyKey.papDeviceCheckAssertion,
-      Constants.BodyKey.preAuthorizedCode,
-      Constants.BodyKey.txCode,
-      Constants.BodyKey.authorizationCode,
-      Constants.BodyKey.codeVerifier,
-      Constants.BodyKey.mdvmToken,
-      Constants.BodyKey.mdvmWIID,
-      Constants.BodyKey.mdvmAuthChallenge,
-      Constants.BodyKey.pnsAuthChallenge,
-      Constants.BodyKey.rwscaAccountId,
-      Constants.BodyKey.wpbWia,
-      Constants.BodyKey.proof,
-      Constants.BodyKey.proofs
-    ].map { $0.lowercased() }
-  )
 
   public init(logger: Logging?) {
     self.logger = logger
@@ -87,15 +39,10 @@ public struct NetworkLogger: Sendable {
     logger?.d(log, file: file, function: function, line: line)
   }
 
-  private func isRedacted(_ key: String) -> Bool {
-    guard AppBuildVariant.current.redactsSensitiveLogs else { return false }
-    return redactedKeys.contains(key.lowercased())
-  }
-
   private func redactedHeaders(_ headers: [String: String]) -> String {
     headers
       .map { key, value in
-        "\(key): \(isRedacted(key) ? redactedValue : redactedURL(in: value))"
+        "\(key): \(LogRedaction.isRedacted(key) ? LogRedaction.redactedValue : redactedURL(in: value))"
       }
       .joined(separator: ", ")
   }
@@ -114,8 +61,8 @@ public struct NetworkLogger: Sendable {
       return url.absoluteString
     }
     components.queryItems = queryItems.map { item in
-      isRedacted(item.name)
-        ? URLQueryItem(name: item.name, value: redactedValue)
+      LogRedaction.isRedacted(item.name)
+        ? URLQueryItem(name: item.name, value: LogRedaction.redactedValue)
         : item
     }
     return components.string ?? url.absoluteString
@@ -147,19 +94,19 @@ public struct NetworkLogger: Sendable {
       return nil
     }
     return queryItems
-      .map { "\($0.name)=\(isRedacted($0.name) ? redactedValue : ($0.value ?? ""))" }
+      .map { "\($0.name)=\(LogRedaction.isRedacted($0.name) ? LogRedaction.redactedValue : ($0.value ?? ""))" }
       .joined(separator: "&")
   }
 
-  private func redactedJSON(_ json: Any) -> Any {
+  private func redactedJSON(_ json: Any, key: String = "") -> Any {
     if let dictionary = json as? [String: Any] {
       return dictionary.reduce(into: [String: Any]()) { result, element in
-        result[element.key] = isRedacted(element.key) ? redactedValue : redactedJSON(element.value)
+        result[element.key] = redactedJSON(element.value, key: element.key)
       }
     }
     if let array = json as? [Any] {
-      return array.map { redactedJSON($0) }
+      return array.map { redactedJSON($0, key: key) }
     }
-    return json
+    return LogRedaction.isRedacted(key) ? LogRedaction.redactedValue : json
   }
 }

@@ -14,9 +14,16 @@ public struct InvalidPinRetryMessageViewState: ViewState {
 }
 
 final class InvalidPinRetryMessageViewModel<Router: RouterHost>: ViewModel<Router, InvalidPinRetryMessageViewState> {
+
+  enum PidDeletionDestination {
+    case addDocument
+    case overview
+  }
+
   @Published var countdownText: String = ""
   @Published var showInfoSheet: Bool = false
   @Published var showForgotPinPopup: Bool = false
+  @Published var showDeletePidPopupDestination: PidDeletionDestination?
   @Published var showCounterView: Bool = true
   @Published var showWarningMessageView: Bool = true
   @Published var showBlockedUserButtons: Bool = false
@@ -37,6 +44,7 @@ final class InvalidPinRetryMessageViewModel<Router: RouterHost>: ViewModel<Route
   }
 
   var confirmationPopupViewModel: ConfirmationPopupViewModel!
+  let deletePidPopupViewModel = ConfirmationPopupViewModel()
   var pidRevokeInteractor: PIDRevokeInteractor
   private let prefsController: PrefsController
   private let deepLinkController: DeepLinkController
@@ -63,6 +71,7 @@ final class InvalidPinRetryMessageViewModel<Router: RouterHost>: ViewModel<Route
     )
     setupWarningIcon()
     setupConfirmationPopup()
+    setupDeletePidPopup()
     startTimer()
     setupWarningMessageView()
     setupButtons()
@@ -86,6 +95,29 @@ final class InvalidPinRetryMessageViewModel<Router: RouterHost>: ViewModel<Route
         self.showForgotPinPopup = false
       }
    )
+  }
+
+  private func setupDeletePidPopup() {
+    deletePidPopupViewModel.configure(
+      title: LocalizableStringKey.pidInspectionDialogDeletePidTitle.toString,
+      detail: "",
+      titleIcon: Theme.shared.image.warningCircle,
+      confirmButtonBackgroundColor: DSColor.error,
+      primaryButtontitle: LocalizableStringKey.pidPresentationRetryCounterResetOverlayButton.toString,
+      secondaryButtontitle: LocalizableStringKey.pidInspectionDialogDeletePidSecButton.toString,
+      primaryAction: { [weak self] in
+        Task {
+          await self?.resetWallet()
+        }
+      },
+      secondaryAction: { [weak self] in
+        self?.showDeletePidPopupDestination = nil
+      }
+    )
+  }
+
+  func requestPidDeletion(navigatingTo destination: PidDeletionDestination) {
+    showDeletePidPopupDestination = destination
   }
 
   private func setupWarningIcon() {
@@ -122,6 +154,9 @@ final class InvalidPinRetryMessageViewModel<Router: RouterHost>: ViewModel<Route
   }
 
   func resetWallet() async {
+    defer {
+      showDeletePidPopupDestination = nil
+    }
     do {
       try await pidRevokeInteractor.deletePIDFromWallet()
     } catch {
@@ -129,9 +164,19 @@ final class InvalidPinRetryMessageViewModel<Router: RouterHost>: ViewModel<Route
       return
     }
     await deepLinkController.setDeeplinkFlowFlag(false)
-    router.popTo(with: .featureStartupModule(.startup))
+
+    navigate(afterPidDeletionTo: showDeletePidPopupDestination)
   }
 
+  private func navigate(afterPidDeletionTo destination: PidDeletionDestination?) {
+    switch destination {
+    case .addDocument:
+      cancelToDashboard()
+      router.push(with: .featureIssuanceModule(.issuanceOnboardingCardView))
+    case .overview, nil:
+      cancelToDashboard()
+    }
+  }
   func sendUserToDashboard() {
     router.popTo(with: .featureStartupModule(.startup))
   }

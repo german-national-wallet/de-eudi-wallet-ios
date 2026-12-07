@@ -49,10 +49,10 @@ final class DashboardCredentialViewModel<Router: RouterHost>: ViewModel<Router, 
         pidDocument = doc
         let firstName = (doc.docClaims.first(where: {
           $0.name == "given_name"
-        })?.dataValue.description ?? "").capitalizedFirst()
+        })?.dataValue.displayString ?? "").capitalizedFirst()
         let familyName = (doc.docClaims.first(where: {
           $0.name == "family_name"
-        })?.dataValue.description ?? "").capitalizedFirst()
+        })?.dataValue.displayString ?? "").capitalizedFirst()
 
         fullName = "\(firstName) \(familyName)"
 

@@ -82,8 +82,11 @@ public protocol WalletKitController: Sendable {
   func getDocumentCategories() -> DocumentCategories
   
   func issuePAR() async throws -> WalletStorage.Document?
-  func issuePendingDocument(documentTypeIdentifiers: [DocumentTypeIdentifier], authorizationCode: String, nonce: String?) async throws -> WalletStorage.Document?
+  func pidIssuerRegistration() async -> WrpRegistrationPolicy?
+  func issuerRegistration(issuerURL: String, credentialConfigurationId: String) async -> WrpRegistrationPolicy?
+  func issuePendingDocument(documentTypeIdentifiers: [DocumentTypeIdentifier], authorizationCode: String, iss: String?, nonce: String?) async throws -> WalletStorage.Document?
   func getCredentialsWithRefreshToken(credentialTypes: [CredentialType], issuerDPopConstructorParam: IssuerDPoPConstructorParam) async throws -> [WalletStorage.Document]
+  func refreshTokenExpiryDate(documentId: String) async -> Date?
 }
 
 final class WalletKitControllerImpl: WalletKitController {
@@ -111,7 +114,8 @@ final class WalletKitControllerImpl: WalletKitController {
     networking: any NetworkingProtocol,
     transactionLogger: (any TransactionLogger)? = nil,
     transactionLogs: TransactionLogController? = nil,
-    logger: Logging? = nil
+    logger: Logging? = nil,
+    recentLogs: RecentLogsBuffer? = nil
   ) {
     self.walletKitConfig = walletKitConfig
     self.transactionLogs = transactionLogs
@@ -122,6 +126,10 @@ final class WalletKitControllerImpl: WalletKitController {
     self.sessionCoordinatorHolder = sessionCoordinatorHolder
     self.presentationOriginStore = presentationOriginStore
     self.secureAreas = secureAreas
+
+    if let recentLogs {
+      EudiWallet.additionalLogHandler = { RecentLogsHandler(label: $0, recentLogs: recentLogs) }
+    }
 
     guard let walletKit = try? EudiWallet(
       eudiWalletConfig: EudiWalletConfiguration(
@@ -609,7 +617,45 @@ extension WalletKitControllerImpl {
     }
   }
 
-  public func issuePendingDocument(documentTypeIdentifiers: [DocumentTypeIdentifier], authorizationCode: String, nonce: String?) async throws -> WalletStorage.Document? {
+  public func pidIssuerRegistration() async -> WrpRegistrationPolicy? {
+    let configurationIds = [await resolvePidMsoMdocConfigId(), await resolvePidSdJwtConfigId()]
+    do {
+      return try await wallet.resolveIssuerRegistration(
+        issuerName: walletKitConfig.pidIssuerName,
+        credentialConfigurationIds: configurationIds
+      ).wrpIssuerPolicy
+    } catch {
+      logger?.e("issuance: resolving the PID issuer registration failed: \(error.diagnosticDescriptor)")
+      return nil
+    }
+  }
+
+  public func issuerRegistration(issuerURL: String, credentialConfigurationId: String) async -> WrpRegistrationPolicy? {
+    do {
+      try await registerVciIssuerIfNeeded(issuerURL: issuerURL)
+      return try await wallet.resolveIssuerRegistration(
+        issuerName: issuerURL,
+        credentialConfigurationIds: [credentialConfigurationId]
+      ).wrpIssuerPolicy
+    } catch {
+      logger?.e("issuance: resolving the issuer registration failed: \(error.diagnosticDescriptor)")
+      return nil
+    }
+  }
+
+  // EAA issuers are registered on the fly during issuance, so after a relaunch they are unknown.
+  // Register them the same way, by copying the PID's VCI configuration.
+  private func registerVciIssuerIfNeeded(issuerURL: String) async throws {
+    guard
+      await OpenId4VCIServiceRegistry.shared.getByIssuerURL(issuerURL: issuerURL) == nil,
+      let baseConfig = walletKitConfig.vciConfig?[walletKitConfig.pidIssuerName]
+    else {
+      return
+    }
+    try wallet.registerOpenId4VciServices([issuerURL: baseConfig.copy(credentialIssuerURL: issuerURL)])
+  }
+
+  public func issuePendingDocument(documentTypeIdentifiers: [DocumentTypeIdentifier], authorizationCode: String, iss: String?, nonce: String?) async throws -> WalletStorage.Document? {
     let rule = walletKitConfig.documentIssuanceConfig.rule(for: documentTypeIdentifiers.first)
     let keyOptions = KeyOptions(
       curve: .P256, secureAreaName: RemoteWSCAService.name, accessControl: .empty
@@ -626,6 +672,7 @@ extension WalletKitControllerImpl {
           issuerName: walletKitConfig.pidIssuerName,
           pendingDoc: pendingDoc,
           authorizationCode: authorizationCode,
+          iss: iss,
           nonce: nonce,
           docTypeIdentifiers: identifiers,
           credentialOptions: credentialOptions,
@@ -636,6 +683,17 @@ extension WalletKitControllerImpl {
       return issuedDoc.first
     }
     throw WalletCoreError.unableToIssueAndStore
+  }
+
+  public func refreshTokenExpiryDate(documentId: String) async -> Date? {
+    guard
+      let params = try? await wallet.storedAuthorizedRequestParams(docId: documentId),
+      let expiresIn = params.refreshTokenExpiresIn,
+      expiresIn > 0
+    else {
+      return nil
+    }
+    return Date(timeIntervalSinceReferenceDate: params.timeStamp + expiresIn)
   }
 
   public func getCredentialsWithRefreshToken(credentialTypes: [CredentialType], issuerDPopConstructorParam: IssuerDPoPConstructorParam) async throws -> [WalletStorage.Document] {

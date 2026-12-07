@@ -30,13 +30,9 @@ public struct BottomSheetView: View {
         .font(DesignSystem.Styles.Typography.Body.large)
         .foregroundStyle(DesignSystem.Styles.Colors.onBackground)
         .fontWeight(DesignSystem.Styles.FontWeight.regular_400)
-      
-      Spacer()
     }
     .padding()
-    .frame(height: UIScreen.main.bounds.height * 0.5)
-    .background(DesignSystem.Styles.Colors.background)
-    .clipShape(RoundedCorner(radius: 20, corners: [.topLeft, .topRight]))
-    .presentationDetents([.medium])
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .dsSheet()
   }
 }

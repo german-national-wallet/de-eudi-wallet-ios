@@ -43,6 +43,11 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
 
   var url: URL?
 
+  private lazy var loadingText: LocalizableStringKey? = {
+    let documentIDs = (items ?? []).map(\.section.id)
+    return interactor.isPIDPresentation(documentIDs: documentIDs) ? .presentationLoadingPid : .presentationLoadingEaa
+  }()
+
   init(
     router: Router,
     interactor: PresentationInteractor,
@@ -117,6 +122,10 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
 
   override func getCaption() -> LocalizableStringKey {
     .requestsTheFollowing
+  }
+
+  override func getLoadingText() -> LocalizableStringKey? {
+    loadingText
   }
 
   private func getOnSuccessRoute(with url: URL?) -> AppRoute {
@@ -240,6 +249,10 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
       primaryButtonTitle: .walletPinForgotten,
       invalidPasswordResponse: response
     )
+  }
+
+  func sendRecentLogs(traceID: String) {
+    analyticsController.sendRecentLogs(traceID: traceID)
   }
 
   func onErrorDialogAction(_ action: PresentationErrorDialogConfig.Action) {

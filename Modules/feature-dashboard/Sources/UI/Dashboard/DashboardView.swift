@@ -16,10 +16,13 @@
 import SwiftUI
 import logic_ui
 import logic_resources
+import logic_core
+import feature_common
 
 struct DashboardView<Router: RouterHost>: View {
 
   @ObservedObject private var viewModel: DashboardViewModel<Router>
+  @State private var helpLink: SettingsWebLink?
 
   public init(with viewModel: DashboardViewModel<Router>) {
     self.viewModel = viewModel
@@ -49,24 +52,20 @@ struct DashboardView<Router: RouterHost>: View {
             case .settings:
               viewModel.viewState.settingsTab
                 .eraseToAnyView()
-            default:
-              EmptyView().eraseToAnyView()
+            case .qrReader:
+              Theme.shared.color.surface
+                .ignoresSafeArea()
+                .eraseToAnyView()
             }
           },
           selectionBinding: Binding(
             get: { viewModel.selectedTab },
             set: { requestedTab in
-              guard requestedTab != .qrReader else {
-                viewModel.selectedTab = viewModel.selectedTab
-                viewModel.shouldPresentQRReader = true
-                return
-              }
               viewModel.selectedTab = viewModel.selectedTab
               Task {
                 await viewModel.onTabRequested(requestedTab)
               }
-            }),
-          qrPresentationBinding: $viewModel.shouldPresentQRReader
+            })
         )
     }
     .onAppear {
@@ -80,7 +79,7 @@ struct DashboardView<Router: RouterHost>: View {
   @ViewBuilder
   private var overviewContent: some View {
     VStack(spacing: 0) {
-      DashboardOverviewHeader()
+      DashboardOverviewHeader(onHelp: { helpLink = AppEnvironment.firstStepsLink.map(SettingsWebLink.init) })
 
       if viewModel.viewState.hasIssuedDocuments {
         viewModel.viewState.credentialsTab.eraseToAnyView()
@@ -88,6 +87,7 @@ struct DashboardView<Router: RouterHost>: View {
         viewModel.viewState.addDocumentTab?.eraseToAnyView()
       }
     }
+    .sheet(item: $helpLink) { SafariView(url: $0.url).ignoresSafeArea() }
   }
 }
 
@@ -95,8 +95,7 @@ struct DashboardView<Router: RouterHost>: View {
 @ViewBuilder
 private func content(
   tabView: @escaping (DashboardTab) -> AnyView,
-  selectionBinding: Binding<DashboardTab>,
-  qrPresentationBinding: Binding<Bool>
+  selectionBinding: Binding<DashboardTab>
 ) -> some View {
   TabView(selection: selectionBinding) {
       Tab(value: .overview) {
@@ -115,7 +114,7 @@ private func content(
         tabLabel(for: .settings)
       }
       Tab(value: .qrReader, role: .search) {
-        // QR screen placeholder. Do not fill.
+        tabView(.qrReader)
       } label: {
         Label {} icon: {
           DashboardTab.qrReader.tabIcon
@@ -128,14 +127,7 @@ private func content(
       }
   }
   .tint(Theme.shared.color.onSurface)
-  .sheet(isPresented: qrPresentationBinding) {
-    qrPresentationBinding.wrappedValue = false
-  } content: {
-    // TODO: QR Implementation should go here
-    VStack {
-      Text("QR Reader here")
-    }
-  }
+  
 }
 
 @MainActor
@@ -154,7 +146,6 @@ private func tabLabel(for tab: DashboardTab) -> some View {
   ContentScreenView(padding: .zero, canScroll: false, background: Theme.shared.color.surface) {
     content(
       tabView: { _ in EmptyView().eraseToAnyView() },
-      selectionBinding: .constant(.overview),
-      qrPresentationBinding: .constant(false))
+      selectionBinding: .constant(.overview))
   }
 }

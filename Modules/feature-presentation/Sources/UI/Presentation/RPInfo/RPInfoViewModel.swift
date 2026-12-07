@@ -10,10 +10,6 @@ import logic_analytics
 import logic_core
 
 final class RPInfoViewModel<Router: RouterHost>: PresentationRequestBaseViewModel<Router> {
-  @Published var isRequestInfoModalShowing: Bool = false
-  @Published var isVerifiedEntityModalShowing: Bool = false
-  @Published var itemsChanged: Bool = false
-  @Published var viewDetail = false
   @Published var isConfirmationPopupVisible = false
   @Published var reportURL: URL?
   @Published var purpose: String?
@@ -130,10 +126,6 @@ final class RPInfoViewModel<Router: RouterHost>: PresentationRequestBaseViewMode
   func reportSuspicion() {
     guard let reportURL else { return }
     UIApplication.shared.open(reportURL)
-  }
-
-  func onViewDetails() {
-    isRequestInfoModalShowing = true
   }
 
   override func onErrorDialogDismiss() {

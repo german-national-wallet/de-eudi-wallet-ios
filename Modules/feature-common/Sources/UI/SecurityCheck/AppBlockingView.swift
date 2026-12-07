@@ -26,42 +26,51 @@ public struct AppBlockingView: View {
     self.action = action
   }
 
-  private let infoBubbleCornerRadius = 20.0
+  @AccessibilityFocusState private var isTitleFocused: Bool
 
   public var body: some View {
-    VStack {
-      VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM) {
-        DSStyle.Spacers.VSpacer.large()
-        Text(title)
-          .foregroundStyle(DSColor.primary)
-          .font(DSTypography.Title.large)
-          .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
-        Spacer()
-        HStack {
-          Spacer()
-          Theme.shared.image.securityCheckIcon
-            .resizable()
-            .frame(width: 328, height: 294)
-          Spacer()
+    ContentScreenView(padding: 0, background: DSColor.background, backgroundIgnoresSafeArea: true) {
+      VStack(spacing: 0) {
+        ScrollView(showsIndicators: false) {
+          VStack(alignment: .leading, spacing: 0) {
+            illustrationView
+
+            VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM) {
+              DSTitleLabel(title)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, DSStyle.Spacers.SPACING_SMALL)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($isTitleFocused)
+                .accessibilityIdentifier("walletRevokedErrorTitle")
+
+              DSBodyLabel(description, color: DSColor.onBackgroundVariant)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+            .padding(.top, DSStyle.Spacers.SPACING_LARGE_MEDIUM)
+            .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
+          }
         }
-        
-        Spacer()
-        infoBubbleView
+        .ignoresSafeArea(edges: .top)
+
         DSPrimaryButton(title: buttonTitle, action: action)
+          .accessibilityIdentifier("walletRevokedErrorButton")
+          .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+          .padding(.top, DSStyle.Spacers.SPACING_SMALL)
+          .padding(.bottom, DSStyle.Spacers.SPACING_SMALL)
       }
-      .padding(.horizontal)
     }
-    .background(DSColor.background)
+    .onAppear { isTitleFocused = true }
   }
 
-  private var infoBubbleView: some View {
-    Text(description)
-      .font(DSStyle.Typography.Body.large)
-      .foregroundColor(DSColor.onSurface)
-      .padding()
-      .background(
-        RoundedRectangle(cornerRadius: infoBubbleCornerRadius)
-          .fill(DSColor.inverseOnSurface)
-      )
+  @ViewBuilder private var illustrationView: some View {
+    Theme.shared.image.presentationAccessDenied
+      .resizable()
+      .scaledToFill()
+      .frame(maxWidth: .infinity)
+      .aspectRatio(1, contentMode: .fit)
+      .clipped()
+      .accessibilityHidden(true)
   }
 }

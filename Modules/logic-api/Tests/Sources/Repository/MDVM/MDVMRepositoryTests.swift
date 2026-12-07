@@ -38,9 +38,9 @@ struct MDVMRepositoryTests {
         systemVersion: "18.0",
         model: "iPhone",
         hardwareModel: "iPhone17,1",
-        identifierForVendor: "vendor-id",
-        uname: "iPhone17,1",
-        osVersion: "Version 18.0"
+        osVersion: "Version 18.0",
+        appVersion: "1.0.0",
+        appBuild: "1"
       ),
       wiMDVMAuthPubk: "public-key",
       papDeviceCheckAttestation: "attestation",
@@ -49,7 +49,7 @@ struct MDVMRepositoryTests {
 
     try await sut.register(
       payload: payload,
-      authChallenge: "challenge-value",
+      challenge: makeChallenge(),
       skipIntegrityChecks: false,
       privateKey: makePrivateKey()
     )
@@ -83,9 +83,9 @@ struct MDVMRepositoryTests {
         systemVersion: "18.0",
         model: "iPhone",
         hardwareModel: "iPhone17,1",
-        identifierForVendor: "vendor-id",
-        uname: "iPhone17,1",
-        osVersion: "Version 18.0"
+        osVersion: "Version 18.0",
+        appVersion: "1.0.0",
+        appBuild: "1"
       ),
       wiMDVMAuthPubk: "public-key",
       papDeviceCheckAttestation: "attestation",
@@ -95,7 +95,7 @@ struct MDVMRepositoryTests {
     await #expect(throws: SecureEnclaveControllerError.keychainWriteFailed) {
       try await sut.register(
         payload: payload,
-        authChallenge: "challenge-value",
+        challenge: makeChallenge(),
         skipIntegrityChecks: false,
         privateKey: makePrivateKey()
       )
@@ -131,9 +131,9 @@ struct MDVMRepositoryTests {
         systemVersion: "18.0",
         model: "iPhone",
         hardwareModel: "iPhone17,1",
-        identifierForVendor: "vendor-id",
-        uname: "iPhone17,1",
-        osVersion: "Version 18.0"
+        osVersion: "Version 18.0",
+        appVersion: "1.0.0",
+        appBuild: "1"
       ),
       wiMDVMAuthPubk: "public-key",
       papDeviceCheckAttestation: "attestation",
@@ -143,7 +143,7 @@ struct MDVMRepositoryTests {
     await #expect(throws: SecureEnclaveControllerError.keychainWriteFailed) {
       try await sut.register(
         payload: payload,
-        authChallenge: "challenge-value",
+        challenge: makeChallenge(),
         skipIntegrityChecks: false,
         privateKey: makePrivateKey()
       )
@@ -177,9 +177,9 @@ struct MDVMRepositoryTests {
         systemVersion: "18.0",
         model: "iPhone",
         hardwareModel: "iPhone17,1",
-        identifierForVendor: "vendor-id",
-        uname: "iPhone17,1",
-        osVersion: "Version 18.0"
+        osVersion: "Version 18.0",
+        appVersion: "1.0.0",
+        appBuild: "1"
       ),
       papDeviceCheckAssertion: "assertion"
     )
@@ -187,7 +187,7 @@ struct MDVMRepositoryTests {
     try await sut.renew(
       payload: payload,
       mdvmWIID: "mdvm-id-123",
-      authChallenge: "challenge-value",
+      challenge: makeChallenge(),
       skipIntegrityChecks: false,
       privateKey: makePrivateKey()
     )
@@ -198,17 +198,80 @@ struct MDVMRepositoryTests {
   @Test
   func fetchChallenge_WhenResponseDataIsMissing_ThrowsInvalidResponse() async {
     let mockNetworkManager = FakeNetworkManager()
-    let secureEnclaveController = FakeSecureEnclaveController()
-    let sut: MDVMRepository = MDVMRepositoryImpl(
-      networkManager: mockNetworkManager,
-      httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
-    )
+    let sut = makeSUT(networkManager: mockNetworkManager)
     mockNetworkManager.mockResponse = NetworkResponse(data: nil, headers: nil)
 
     await #expect(throws: MDVMRepositoryError.invalidResponse) {
-      _ = try await sut.fetchChallenge()
+      _ = try await sut.fetchChallenge(payload: MDVMChallengePayload(wiRASPSymkKid: "rasp-kid"))
     }
+  }
+
+  @Test
+  func fetchChallenge_WhenResponseIsValid_ReturnsBothChallenges() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    let responseData = """
+      {
+        "mdvm_auth_challenge": "auth-challenge",
+        "mdvm_rasp_challenge": "rasp-challenge"
+      }
+      """.data(using: .utf8)
+    stub(mockNetworkManager) { mock in
+      when(mock.execute(with: any(MDVMChallengeRequest.self), parameters: any()))
+        .thenReturn(NetworkResponse(data: responseData, headers: nil))
+    }
+
+    let result = try await sut.fetchChallenge(payload: MDVMChallengePayload(wiRASPSymkKid: "rasp-kid"))
+
+    #expect(result == MDVMChallenge(mdvmAuthChallenge: "auth-challenge", mdvmRaspChallenge: "rasp-challenge"))
+  }
+
+  @Test
+  func fetchChallenge_WhenRASPChallengeIsMissing_ReturnsNilRASPChallenge() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    let responseData = """
+      {
+        "mdvm_auth_challenge": "auth-challenge"
+      }
+      """.data(using: .utf8)
+    stub(mockNetworkManager) { mock in
+      when(mock.execute(with: any(MDVMChallengeRequest.self), parameters: any()))
+        .thenReturn(NetworkResponse(data: responseData, headers: nil))
+    }
+
+    let result = try await sut.fetchChallenge(payload: MDVMChallengePayload(wiRASPSymkKid: "rasp-kid"))
+
+    #expect(result == MDVMChallenge(mdvmAuthChallenge: "auth-challenge", mdvmRaspChallenge: nil))
+  }
+
+  @Test
+  func fetchChallenge_SendsKeyIDAsJSONBody() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut: MDVMRepository = MDVMRepositoryImpl(
+      networkManager: mockNetworkManager,
+      httpSignatureService: HTTPSignatureServiceImpl(),
+      secureEnclaveController: FakeSecureEnclaveController()
+    )
+    let responseData = """
+      {
+        "mdvm_auth_challenge": "auth-challenge"
+      }
+      """.data(using: .utf8)
+    stub(mockNetworkManager) { mock in
+      when(mock.execute(with: any(MDVMChallengeRequest.self), parameters: any()))
+        .thenReturn(NetworkResponse(data: responseData, headers: nil))
+    }
+
+    _ = try await sut.fetchChallenge(payload: MDVMChallengePayload(wiRASPSymkKid: "rasp-kid"))
+
+    let captor = ArgumentCaptor<MDVMChallengeRequest>()
+    verify(mockNetworkManager).execute(with: captor.capture(), parameters: any())
+    let request = try #require(captor.value)
+    let body = try #require(request.body)
+    let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: String])
+    #expect(json == ["wi_rasp_symk_kid": "rasp-kid"])
+    #expect(request.additionalHeaders == ["Content-Type": "application/json"])
   }
 
   @Test
@@ -235,9 +298,9 @@ struct MDVMRepositoryTests {
         systemVersion: "18.0",
         model: "iPhone",
         hardwareModel: "iPhone17,1",
-        identifierForVendor: "vendor-id",
-        uname: "iPhone17,1",
-        osVersion: "Version 18.0"
+        osVersion: "Version 18.0",
+        appVersion: "1.0.0",
+        appBuild: "1"
       ),
       wiMDVMAuthPubk: "public-key",
       papDeviceCheckAttestation: "attestation",
@@ -253,7 +316,7 @@ struct MDVMRepositoryTests {
     ) {
       try await sut.register(
         payload: payload,
-        authChallenge: "challenge-value",
+        challenge: makeChallenge(),
         skipIntegrityChecks: false,
         privateKey: makePrivateKey()
       )
@@ -319,6 +382,125 @@ struct MDVMRepositoryTests {
     }
     return key
   }
+
+  @Test
+  func fetchChallenge_WhenKeyIDIsNil_SendsAnEmptyJSONObject() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    let response = #"{"mdvm_auth_challenge": "auth-challenge"}"#
+    stubResponse(response, for: MDVMChallengeRequest.self, on: mockNetworkManager)
+
+    _ = try await sut.fetchChallenge(payload: MDVMChallengePayload(wiRASPSymkKid: nil))
+
+    let request = try capturedRequest(MDVMChallengeRequest.self, on: mockNetworkManager)
+    #expect(try jsonBody(request.body).isEmpty)
+  }
+
+  @Test
+  func fetchChallenge_WhenAuthChallengeIsMissing_ThrowsDecodingFailed() async {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    let response = #"{"mdvm_rasp_challenge": "rasp-challenge"}"#
+    stubResponse(response, for: MDVMChallengeRequest.self, on: mockNetworkManager)
+
+    await #expect(throws: MDVMRepositoryError.decodingFailed) {
+      _ = try await sut.fetchChallenge(payload: MDVMChallengePayload(wiRASPSymkKid: "rasp-kid"))
+    }
+  }
+
+  @Test
+  func register_WhenPayloadHasRASPFields_SendsThemNextToTheAuthChallengeHeader() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    let response = #"{"mdvm_wi_id": "mdvm-id-123", "mdvm_token": "mdvm-token-xyz"}"#
+    stubResponse(response, for: MDVMRegisterRequest.self, on: mockNetworkManager)
+
+    try await sut.register(
+      payload: .fixture(wiRASPSymkKid: "rasp-kid", wiRASPResponse: "rasp-response"),
+      challenge: makeChallenge(),
+      skipIntegrityChecks: false,
+      privateKey: makePrivateKey()
+    )
+
+    let request = try capturedRequest(MDVMRegisterRequest.self, on: mockNetworkManager)
+    let json = try jsonBody(request.body)
+    #expect(json["wi_rasp_symk_kid"] as? String == "rasp-kid")
+    #expect(json["wi_rasp_response"] as? String == "rasp-response")
+    // The RASP challenge must never replace the signed auth challenge
+    #expect(request.additionalHeaders["auth-challenge"] == "challenge-value")
+  }
+
+  @Test
+  func register_WhenPayloadHasNoRASPFields_OmitsThemFromTheBody() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    let response = #"{"mdvm_wi_id": "mdvm-id-123", "mdvm_token": "mdvm-token-xyz"}"#
+    stubResponse(response, for: MDVMRegisterRequest.self, on: mockNetworkManager)
+
+    try await sut.register(
+      payload: .fixture(),
+      challenge: makeChallenge(),
+      skipIntegrityChecks: false,
+      privateKey: makePrivateKey()
+    )
+
+    let json = try jsonBody(capturedRequest(MDVMRegisterRequest.self, on: mockNetworkManager).body)
+    #expect(json["wi_rasp_symk_kid"] == nil)
+    #expect(json["wi_rasp_response"] == nil)
+  }
+
+  @Test
+  func renew_WhenPayloadHasRASPFields_SendsThemNextToTheAuthChallengeHeader() async throws {
+    let mockNetworkManager = MockNetworkManager()
+    let sut = makeSUT(networkManager: mockNetworkManager)
+    stubResponse(#"{"mdvm_token": "mdvm-token-xyz"}"#, for: MDVMRenewalRequest.self, on: mockNetworkManager)
+
+    try await sut.renew(
+      payload: .fixture(wiRASPSymkKid: "rasp-kid", wiRASPResponse: "rasp-response"),
+      mdvmWIID: "mdvm-id-123",
+      challenge: makeChallenge(),
+      skipIntegrityChecks: false,
+      privateKey: makePrivateKey()
+    )
+
+    let request = try capturedRequest(MDVMRenewalRequest.self, on: mockNetworkManager)
+    let json = try jsonBody(request.body)
+    #expect(json["wi_rasp_symk_kid"] as? String == "rasp-kid")
+    #expect(json["wi_rasp_response"] as? String == "rasp-response")
+    #expect(request.additionalHeaders["auth-challenge"] == "challenge-value")
+  }
+
+  // MARK: - Helpers
+
+  private func makeChallenge() -> MDVMChallenge {
+    .init(mdvmAuthChallenge: "challenge-value", mdvmRaspChallenge: "rasp-challenge-value")
+  }
+
+  private func makeSUT(networkManager: NetworkManager) -> MDVMRepository {
+    MDVMRepositoryImpl(
+      networkManager: networkManager,
+      httpSignatureService: HTTPSignatureServiceImpl(),
+      secureEnclaveController: FakeSecureEnclaveController()
+    )
+  }
+
+  private func stubResponse<R: NetworkRequest>(_ json: String, for type: R.Type, on mock: MockNetworkManager) {
+    stub(mock) { stubbing in
+      when(stubbing.execute(with: any(type), parameters: any()))
+        .thenReturn(NetworkResponse(data: Data(json.utf8), headers: nil))
+    }
+  }
+
+  private func capturedRequest<R: NetworkRequest>(_ type: R.Type, on mock: MockNetworkManager) throws -> R {
+    let captor = ArgumentCaptor<R>()
+    verify(mock).execute(with: captor.capture(), parameters: any())
+    return try #require(captor.value)
+  }
+
+  private func jsonBody(_ body: Data?) throws -> [String: Any] {
+    let body = try #require(body)
+    return try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+  }
 }
 
 private final class FakeSecureEnclaveController: SecureEnclaveController {
@@ -372,5 +554,42 @@ private final class FakeSecureEnclaveController: SecureEnclaveController {
 
   func getPublicKeyInfo(from privateKey: SecKey) throws -> PublicKeyInfo {
     throw NSError(domain: "unused", code: -1)
+  }
+}
+
+extension MDVMDeviceClass {
+  static func fixture() -> MDVMDeviceClass {
+    MDVMDeviceClass(
+      systemVersion: "18.0",
+      model: "iPhone",
+      hardwareModel: "iPhone17,1",
+      osVersion: "Version 18.0",
+      appVersion: "1.0.0",
+      appBuild: "1"
+    )
+  }
+}
+
+extension MDVMRegistrationPayload {
+  static func fixture(wiRASPSymkKid: String? = nil, wiRASPResponse: String? = nil) -> MDVMRegistrationPayload {
+    MDVMRegistrationPayload(
+      wiDeviceClass: .fixture(),
+      wiMDVMAuthPubk: "public-key",
+      papDeviceCheckAttestation: "attestation",
+      papDeviceCheckAssertion: "assertion",
+      wiRASPSymkKid: wiRASPSymkKid,
+      wiRASPResponse: wiRASPResponse
+    )
+  }
+}
+
+extension MDVMRenewalPayload {
+  static func fixture(wiRASPSymkKid: String? = nil, wiRASPResponse: String? = nil) -> MDVMRenewalPayload {
+    MDVMRenewalPayload(
+      wiDeviceClass: .fixture(),
+      papDeviceCheckAssertion: "assertion",
+      wiRASPSymkKid: wiRASPSymkKid,
+      wiRASPResponse: wiRASPResponse
+    )
   }
 }

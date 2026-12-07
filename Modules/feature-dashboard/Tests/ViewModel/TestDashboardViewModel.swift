@@ -244,6 +244,26 @@ final class TestDashboardViewModel: XCTestCase {
     XCTAssertEqual(authenticationSpy.callCount, 0)
   }
 
+  // MARK: - QR scanner tab
+
+  func testOnTabRequested_WhenQrReader_ThenPushesScannerAndKeepsCurrentTab() async {
+    stub(mockRouter) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+    let viewModel = makeViewModel()
+    await viewModel.onTabRequested(.settings)
+
+    await viewModel.onTabRequested(.qrReader)
+
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(mockRouter).push(with: captor.capture())
+    guard case .featureCommonModule(.qrScanner) = captor.value else {
+      return XCTFail("Expected the QR scanner to be pushed")
+    }
+    XCTAssertEqual(viewModel.selectedTab, .settings)
+    XCTAssertEqual(authenticationSpy.callCount, 0)
+  }
+
   // MARK: - handleDeepLink
 
   /// Regression guard: a presentation deep link that was cached during a cold launch must be

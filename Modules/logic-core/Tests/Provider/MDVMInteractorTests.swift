@@ -12,6 +12,7 @@ import Security
 @testable import logic_core
 @testable import logic_business
 @testable import logic_api
+@testable import logic_rasp
 @testable import logic_test
 
 struct MDVMInteractorTests {
@@ -20,29 +21,34 @@ struct MDVMInteractorTests {
   private var mdvmPrivateKey: SecKey!
 
   private let mockMDVMRepository = MockMDVMRepository()
+  private let mockRASPManager = MockRASPManager()
   private let mockPlatformAttestationInteractor = MockPlatformAttestationInteractor()
   private let mockSecureEnclaveController = MockSecureEnclaveController()
   private let mockConfigLogic = MockConfigLogic()
-  private let mockPrefsController = MockPrefsController()
   private let mockLogger = MockLogging()
   private let revocationStoreSpy = WalletRevocationStoreSpy()
+  private let challenge = MDVMChallenge.fixture()
 
   init() {
     mdvmPrivateKey = makePrivateKey()
-    stub(mockPrefsController) { mock in
-      when(mock.getString(forKey: equal(to: .mdvmInstallationIdentifier))).thenReturn("test-installation-id")
-      when(mock.remove(forKey: equal(to: .mdvmInstallationIdentifier))).thenDoNothing()
-    }
     stub(mockSecureEnclaveController) { mock in
       when(mock.deleteKeychainItem(keyTag: equal(to: .mdvmAppAttestKeyID))).thenDoNothing()
       when(mock.deletePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))).thenReturn(true)
     }
+    stub(mockConfigLogic) { mock in
+      when(mock.raspKeyID.get).thenReturn(nil)
+      when(mock.appVersion.get).thenReturn("1.0.0")
+      when(mock.appBuild.get).thenReturn("1")
+    }
+    stub(mockLogger) { mock in
+      when(mock.d(any(), file: any(), function: any(), line: any())).thenDoNothing()
+    }
     sut = MDVMInteractorImpl(
       mdvmRepository: mockMDVMRepository,
+      raspManager: mockRASPManager,
       platformAttestationInteractor: mockPlatformAttestationInteractor,
       secureEnclaveController: mockSecureEnclaveController,
       configLogic: mockConfigLogic,
-      prefsController: mockPrefsController,
       walletRevocationStore: revocationStoreSpy,
       logger: mockLogger
     )
@@ -61,10 +67,10 @@ struct MDVMInteractorTests {
     }
     stub(mockMDVMRepository) { mock in
       when(mock.getStoredRegistration()).thenReturn(nil)
-      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
       when(mock.register(
         payload: any(),
-        authChallenge: equal(to: "challenge-value"),
+        challenge: equal(to: challenge),
         skipIntegrityChecks: equal(to: true),
         privateKey: any()
       )).thenDoNothing()
@@ -74,12 +80,11 @@ struct MDVMInteractorTests {
 
     verify(mockPlatformAttestationInteractor, never()).fetchAttestation(for: any())
     verify(mockPlatformAttestationInteractor, never()).fetchAssertion(for: any())
-    verify(mockPrefsController).remove(forKey: equal(to: .mdvmInstallationIdentifier))
     verify(mockSecureEnclaveController).deleteKeychainItem(keyTag: equal(to: .mdvmAppAttestKeyID))
     verify(mockSecureEnclaveController).deletePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))
     verify(mockMDVMRepository).register(
       payload: any(),
-      authChallenge: equal(to: "challenge-value"),
+      challenge: equal(to: challenge),
       skipIntegrityChecks: equal(to: true),
       privateKey: any()
     )
@@ -102,10 +107,10 @@ struct MDVMInteractorTests {
     }
     stub(mockMDVMRepository) { mock in
       when(mock.getStoredRegistration()).thenReturn(nil)
-      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
       when(mock.register(
         payload: any(),
-        authChallenge: equal(to: "challenge-value"),
+        challenge: equal(to: challenge),
         skipIntegrityChecks: equal(to: false),
         privateKey: any()
       )).thenDoNothing()
@@ -129,9 +134,9 @@ struct MDVMInteractorTests {
 
     try await sut.ensureFreshMDVMToken()
 
-    verify(mockMDVMRepository, never()).fetchChallenge()
-    verify(mockMDVMRepository, never()).register(payload: any(), authChallenge: anyString(), skipIntegrityChecks: any(), privateKey: any())
-    verify(mockMDVMRepository, never()).renew(payload: any(), mdvmWIID: anyString(), authChallenge: anyString(), skipIntegrityChecks: any(), privateKey: any())
+    verify(mockMDVMRepository, never()).fetchChallenge(payload: any())
+    verify(mockMDVMRepository, never()).register(payload: any(), challenge: any(), skipIntegrityChecks: any(), privateKey: any())
+    verify(mockMDVMRepository, never()).renew(payload: any(), mdvmWIID: anyString(), challenge: any(), skipIntegrityChecks: any(), privateKey: any())
   }
 
   @Test
@@ -154,11 +159,11 @@ struct MDVMInteractorTests {
       when(mock.getStoredRegistration()).thenReturn(
         MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: expiringToken)
       )
-      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
       when(mock.renew(
         payload: any(),
         mdvmWIID: equal(to: "mdvm-id"),
-        authChallenge: equal(to: "challenge-value"),
+        challenge: equal(to: challenge),
         skipIntegrityChecks: equal(to: false),
         privateKey: any()
       )).thenDoNothing()
@@ -169,7 +174,7 @@ struct MDVMInteractorTests {
     verify(mockMDVMRepository).renew(
       payload: any(),
       mdvmWIID: equal(to: "mdvm-id"),
-      authChallenge: equal(to: "challenge-value"),
+      challenge: equal(to: challenge),
       skipIntegrityChecks: equal(to: false),
       privateKey: any()
     )
@@ -192,11 +197,11 @@ struct MDVMInteractorTests {
       when(mock.getStoredRegistration()).thenReturn(
         MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: expiringToken)
       )
-      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
       when(mock.renew(
         payload: any(),
         mdvmWIID: equal(to: "mdvm-id"),
-        authChallenge: equal(to: "challenge-value"),
+        challenge: equal(to: challenge),
         skipIntegrityChecks: equal(to: true),
         privateKey: any()
       )).thenDoNothing()
@@ -208,7 +213,7 @@ struct MDVMInteractorTests {
     verify(mockMDVMRepository).renew(
       payload: any(),
       mdvmWIID: equal(to: "mdvm-id"),
-      authChallenge: equal(to: "challenge-value"),
+      challenge: equal(to: challenge),
       skipIntegrityChecks: equal(to: true),
       privateKey: any()
     )
@@ -234,11 +239,11 @@ struct MDVMInteractorTests {
       when(mock.getStoredRegistration()).thenReturn(
         MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: expiringToken)
       )
-      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
       when(mock.renew(
         payload: any(),
         mdvmWIID: equal(to: "mdvm-id"),
-        authChallenge: equal(to: "challenge-value"),
+        challenge: equal(to: challenge),
         skipIntegrityChecks: equal(to: false),
         privateKey: any()
       )).thenThrow(MDVMRepositoryError.serverError(
@@ -289,11 +294,11 @@ struct MDVMInteractorTests {
       when(mock.getStoredRegistration()).thenReturn(
         MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: expiringToken)
       )
-      when(mock.fetchChallenge()).thenReturn("challenge-value")
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
       when(mock.renew(
         payload: any(),
         mdvmWIID: equal(to: "mdvm-id"),
-        authChallenge: equal(to: "challenge-value"),
+        challenge: equal(to: challenge),
         skipIntegrityChecks: equal(to: false),
         privateKey: any()
       )).thenThrow(MDVMRepositoryError.serverError(
@@ -328,7 +333,7 @@ struct MDVMInteractorTests {
 
     try await sut.ensureFreshMDVMToken()
 
-    verify(mockMDVMRepository, never()).renew(payload: any(), mdvmWIID: anyString(), authChallenge: anyString(), skipIntegrityChecks: any(), privateKey: any())
+    verify(mockMDVMRepository, never()).renew(payload: any(), mdvmWIID: anyString(), challenge: any(), skipIntegrityChecks: any(), privateKey: any())
   }
 
   @Test
@@ -342,12 +347,168 @@ struct MDVMInteractorTests {
     }
 
     // A corrupt token must not be mistaken for "not registered": no silent re-registration.
-    verify(mockMDVMRepository, never()).fetchChallenge()
-    verify(mockMDVMRepository, never()).register(payload: any(), authChallenge: anyString(), skipIntegrityChecks: any(), privateKey: any())
-    verify(mockMDVMRepository, never()).renew(payload: any(), mdvmWIID: anyString(), authChallenge: anyString(), skipIntegrityChecks: any(), privateKey: any())
+    verify(mockMDVMRepository, never()).fetchChallenge(payload: any())
+    verify(mockMDVMRepository, never()).register(payload: any(), challenge: any(), skipIntegrityChecks: any(), privateKey: any())
+    verify(mockMDVMRepository, never()).renew(payload: any(), mdvmWIID: anyString(), challenge: any(), skipIntegrityChecks: any(), privateKey: any())
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenRASPResponseIsAvailable_SendsRASPFieldsInRegistration() async throws {
+    stubRegistrationInDev(returning: .fixture(mdvmRaspChallenge: "rasp-challenge"))
+    stubRASP(keyID: "rasp-kid", response: "rasp-response")
+
+    try await sut.ensureFreshMDVMToken()
+
+    verify(mockRASPManager).challenge(equal(to: "rasp-challenge"))
+    let payload = try capturedRegistrationPayload()
+    #expect(payload.wiRASPSymkKid == "rasp-kid")
+    #expect(payload.wiRASPResponse == "rasp-response")
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenChallengeHasNoRASPChallenge_DoesNotCallRASPManager() async throws {
+    stubRegistrationInDev(returning: challenge)
+    // A key is present, so only the missing RASP challenge can stop the call
+    stubRASP(keyID: "rasp-kid", response: "rasp-response")
+
+    try await sut.ensureFreshMDVMToken()
+
+    verify(mockRASPManager, never()).challenge(any())
+    #expect(try capturedRegistrationPayload().wiRASPSymkKid == nil)
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenKeyIDIsSet_RequestsChallengeWithKeyID() async throws {
+    stubRegistrationInDev(returning: .fixture())
+    stubRASP(keyID: "rasp-kid")
+
+    try await sut.ensureFreshMDVMToken()
+
+    verify(mockMDVMRepository).fetchChallenge(payload: equal(to: MDVMChallengePayload(wiRASPSymkKid: "rasp-kid")))
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenKeyIDIsMissing_SkipsRASPEvenWithRASPChallenge() async throws {
+    stubRegistrationInDev(returning: .fixture(mdvmRaspChallenge: "rasp-challenge"))
+
+    try await sut.ensureFreshMDVMToken()
+
+    verify(mockMDVMRepository).fetchChallenge(payload: equal(to: MDVMChallengePayload(wiRASPSymkKid: nil)))
+    verify(mockRASPManager, never()).challenge(any())
+    let payload = try capturedRegistrationPayload()
+    #expect(payload.wiRASPSymkKid == nil)
+    #expect(payload.wiRASPResponse == nil)
+  }
+
+  // nil: the SDK call failed; the challenge itself: an unshielded build echoes it back
+  @Test(arguments: [nil, "rasp-challenge"] as [String?])
+  func ensureFreshMDVMToken_WhenRASPResponseIsUnusable_SendsNoRASPFields(response: String?) async throws {
+    stubRegistrationInDev(returning: .fixture(mdvmRaspChallenge: "rasp-challenge"))
+    stubRASP(keyID: "rasp-kid", response: response)
+
+    try await sut.ensureFreshMDVMToken()
+
+    let payload = try capturedRegistrationPayload()
+    #expect(payload.wiRASPSymkKid == nil)
+    #expect(payload.wiRASPResponse == nil)
+    verify(mockLogger).d(any(), file: any(), function: any(), line: any())
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenRenewingWithRASPResponse_SendsRASPFieldsInRenewal() async throws {
+    stubRenewalInDev(returning: .fixture(mdvmRaspChallenge: "rasp-challenge"))
+    stubRASP(keyID: "rasp-kid", response: "rasp-response")
+
+    try await sut.ensureFreshMDVMToken()
+
+    let captor = ArgumentCaptor<MDVMRenewalPayload>()
+    verify(mockMDVMRepository).renew(
+      payload: captor.capture(),
+      mdvmWIID: equal(to: "mdvm-id"),
+      challenge: any(),
+      skipIntegrityChecks: any(),
+      privateKey: any()
+    )
+    let payload = try #require(captor.value)
+    #expect(payload.wiRASPSymkKid == "rasp-kid")
+    #expect(payload.wiRASPResponse == "rasp-response")
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenRegistering_SendsAppVersionAndBuild() async throws {
+    stubRegistrationInDev(returning: challenge)
+
+    try await sut.ensureFreshMDVMToken()
+
+    let deviceClass = try capturedRegistrationPayload().wiDeviceClass
+    #expect(deviceClass.appVersion == "1.0.0")
+    #expect(deviceClass.appBuild == "1")
   }
 
   // MARK: - Helpers
+
+  private func stubRASP(keyID: String?, response: String? = nil) {
+    stub(mockConfigLogic) { mock in
+      when(mock.raspKeyID.get).thenReturn(keyID)
+    }
+    stub(mockRASPManager) { mock in
+      when(mock.challenge(any())).thenReturn(response)
+    }
+  }
+
+  private func stubRenewalInDev(returning challenge: MDVMChallenge) {
+    stub(mockConfigLogic) { mock in
+      when(mock.appBuildVariant.get).thenReturn(.DEV)
+    }
+    stub(mockSecureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))).thenReturn(mdvmPrivateKey)
+      when(mock.getPublicKeyInfo(from: equal(to: mdvmPrivateKey))).thenReturn(
+        PublicKeyInfo(x963: Data([0x01, 0x02]), derBase64: "AQI=")
+      )
+    }
+    stub(mockMDVMRepository) { mock in
+      when(mock.getStoredRegistration()).thenReturn(
+        MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: makeJWT(expiration: Date().addingTimeInterval(60)))
+      )
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
+      when(mock.renew(
+        payload: any(),
+        mdvmWIID: any(),
+        challenge: any(),
+        skipIntegrityChecks: any(),
+        privateKey: any()
+      )).thenDoNothing()
+    }
+  }
+
+  private func capturedRegistrationPayload() throws -> MDVMRegistrationPayload {
+    let captor = ArgumentCaptor<MDVMRegistrationPayload>()
+    verify(mockMDVMRepository).register(
+      payload: captor.capture(),
+      challenge: any(),
+      skipIntegrityChecks: any(),
+      privateKey: any()
+    )
+    return try #require(captor.value)
+  }
+
+  private func stubRegistrationInDev(returning challenge: MDVMChallenge) {
+    stub(mockConfigLogic) { mock in
+      when(mock.appBuildVariant.get).thenReturn(.DEV)
+    }
+    stub(mockSecureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))).thenReturn(mdvmPrivateKey)
+      when(mock.getPublicKeyInfo(from: equal(to: mdvmPrivateKey))).thenReturn(
+        PublicKeyInfo(x963: Data([0x01, 0x02]), derBase64: "AQI=")
+      )
+    }
+    stub(mockMDVMRepository) { mock in
+      when(mock.getStoredRegistration()).thenReturn(nil)
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
+      when(mock.register(payload: any(), challenge: any(), skipIntegrityChecks: any(), privateKey: any()))
+        .thenDoNothing()
+    }
+  }
 
   private func makePrivateKey() -> SecKey {
     let attributes: [String: Any] = [
@@ -381,5 +542,14 @@ private final class WalletRevocationStoreSpy: WalletRevocationStore, @unchecked 
 
   func clearRevoked() {
     isWalletRevoked = false
+  }
+}
+
+private extension MDVMChallenge {
+  static func fixture(
+    mdvmAuthChallenge: String = "challenge-value",
+    mdvmRaspChallenge: String? = nil
+  ) -> MDVMChallenge {
+    MDVMChallenge(mdvmAuthChallenge: mdvmAuthChallenge, mdvmRaspChallenge: mdvmRaspChallenge)
   }
 }

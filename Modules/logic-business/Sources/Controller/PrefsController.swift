@@ -107,7 +107,6 @@ public extension Prefs {
     case runAtLeastOnce
     case language
     case invalidPinResponse
-    case mdvmInstallationIdentifier = "mdvm_installation_identifier"
     case featureFlagsPayload = "feature_flags_payload"
     case featureFlagsLastUpdate = "feature_flags_last_update"
     case isPinInitialized

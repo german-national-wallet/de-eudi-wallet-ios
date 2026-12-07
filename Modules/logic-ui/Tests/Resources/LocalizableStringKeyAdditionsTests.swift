@@ -35,6 +35,17 @@ final class LocalizableStringKeyAdditionsTests: XCTestCase {
     )
   }
 
+  func test_deleteEAA_resolvesToTranslatedValue() {
+    let value = LocalizableStringKey.deleteEAA.toString
+
+    XCTAssertFalse(value.isEmpty, "Expected a non-empty localized value")
+    XCTAssertNotEqual(
+      value,
+      "eaa_inspection.eaa_details.sec_button",
+      "Expected a translated value, not the raw key — the key is not wired to the bundle"
+    )
+  }
+
   func test_activitiesHowToUseButton_insertsTheAppName() {
     let appName = LocalizableStringKey.appName.toString
     let value = LocalizableStringKey.activitiesOverviewHowToUseButton([appName]).toString
@@ -93,6 +104,44 @@ final class LocalizableStringKeyAdditionsTests: XCTestCase {
       (.pidPresentationDialogCancelSubTitle, "pid_presentation.dialog_cancel.paragraph"),
       (.pidPresentationDialogCancelPrimButton, "pid_presentation.dialog_cancel.prim_button"),
       (.pidPresentationDialogCancelSecButton, "pid_presentation.dialog_cancel.sec_button")
+    ]
+
+    for (key, rawKey) in keys {
+      let value = key.toString
+
+      XCTAssertFalse(value.isEmpty, "Expected a non-empty localized value for \(rawKey)")
+      XCTAssertNotEqual(value, rawKey, "Expected a translated value, not the raw key for \(rawKey)")
+    }
+  }
+
+  func test_pidInspectionDialogDeleteKeys_resolveToTranslatedValues() {
+    let keys: [(LocalizableStringKey, String)] = [
+      (.pidInspectionDialogDeleteTitle, "pid_inspection.dialog_delete_pid.title"),
+      (.pidInspectionDialogDeleteParagraph, "pid_inspection.dialog_delete_pid.paragraph"),
+      (.pidInspectionDialogDeletePrimButton, "pid_inspection.dialog_delete_pid.prim_button"),
+      (.pidInspectionDialogDeleteSecButton, "pid_inspection.dialog_delete_pid.sec_button")
+    ]
+
+    for (key, rawKey) in keys {
+      let value = key.toString
+
+      XCTAssertFalse(value.isEmpty, "Expected a non-empty localized value for \(rawKey)")
+      XCTAssertNotEqual(value, rawKey, "Expected a translated value, not the raw key for \(rawKey)")
+    }
+  }
+
+  func test_eaaPresentationKeys_resolveToTranslatedValues() {
+    let keys: [(LocalizableStringKey, String)] = [
+      (.eaaDataConsentShareButton, "eaa_presentation.data_consent.prim_button"),
+      (.presentationLoadingEaa, "eaa_presentation.loading.title"),
+      (.eaaInspectionDialogDeleteTitle, "eaa_inspection.dialog_delete_eaa.title"),
+      (.eaaInspectionDialogDeleteParagraph, "eaa_inspection.dialog_delete_eaa.paragraph"),
+      (.eaaInspectionDialogDeletePrimButton, "eaa_inspection.dialog_delete_eaa.prim_button"),
+      (.eaaInspectionDialogDeleteSecButton, "eaa_inspection.dialog_delete_eaa.sec_button"),
+      (.pidPersonalDataTitle, "pid_inspection.pid_personal_data.title"),
+      (.pidPersonalDataBanner, "pid_inspection.pid_personal_data.banner"),
+      (.eaaDetailedDataTitle, "eaa_inspection.eaa_detailed_data.title"),
+      (.eaaDetailedDataBanner, "eaa_inspection.eaa_detailed_data.banner")
     ]
 
     for (key, rawKey) in keys {

@@ -8,6 +8,7 @@ import CryptoKit
 import JOSESwift
 import Security
 import MdocDataModel18013
+import EudiWalletKit
 import logic_business
 import OpenID4VCI
 import logic_api
@@ -50,11 +51,8 @@ public actor RemoteWSCAService: SecureArea {
 
   public func createKeyBatch(id: String, credentialOptions: MdocDataModel18013.CredentialOptions, keyOptions: MdocDataModel18013.KeyOptions?) async throws -> [MdocDataModel18013.CoseKey] {
 
-    guard let vciIssuerURL = config?.vciIssuerURL,
-          let wteNonce = try await nonceRepository?.fetchNonce(baseURL: vciIssuerURL) else {
-      throw SecureAreaError("Failed to retrieve nonce from nonce endpoint")
-    }
-    
+    let wteNonce = try await wteNonce(for: keyOptions)
+
     let createResponse = try await rwscaInteractor?.createKeys(
       numberOfKeys: credentialOptions.batchSize,
       ppCNonce: wteNonce
@@ -84,6 +82,21 @@ public actor RemoteWSCAService: SecureArea {
     }
     try await storeKeyMetaData(id: id, keyMetaDatas: keyMetaDataList, keyOptions: keyOptions ?? KeyOptions(), credentialOptions: credentialOptions)
     return coseKeys
+  }
+
+  private func wteNonce(for keyOptions: MdocDataModel18013.KeyOptions?) async throws -> String {
+    // wallet-kit encodes this same type, so a failed decode means a credential key, not a malformed DPoP tag.
+    if let dpopKey = DPoPKeyCreationOptions.decode(keyOptions?.additionalOptions) {
+      guard let nonce = dpopKey.authorizationServerNonce, !nonce.isEmpty else {
+        throw SecureAreaError("The refresh-token DPoP key requires the authorization server's DPoP nonce, but none was provided")
+      }
+      return nonce
+    }
+    guard let vciIssuerURL = config?.vciIssuerURL,
+          let cNonce = try await nonceRepository?.fetchNonce(baseURL: vciIssuerURL) else {
+      throw SecureAreaError("Failed to retrieve nonce from nonce endpoint")
+    }
+    return cNonce
   }
 
   static func wteKeychainTag(forKeyX x: String) -> String {

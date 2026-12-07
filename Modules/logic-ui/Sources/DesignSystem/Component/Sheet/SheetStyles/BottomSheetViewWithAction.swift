@@ -40,17 +40,14 @@ public struct BottomSheetViewWithAction: View {
       }
       .padding(.top, 32)
       
-      ScrollView {
-        Text(message)
-          .font(DesignSystem.Styles.Typography.Body.large)
-          .foregroundStyle(DesignSystem.Styles.Colors.onSurface)
-          .fontWeight(DesignSystem.Styles.FontWeight.regular_400)
-          .lineSpacing(8)
-          .kerning(DesignSystem.Styles.FontKerning.regular)
-        
-      }
-      Spacer()
-      
+      Text(message)
+        .font(DesignSystem.Styles.Typography.Body.large)
+        .foregroundStyle(DesignSystem.Styles.Colors.onSurface)
+        .fontWeight(DesignSystem.Styles.FontWeight.regular_400)
+        .lineSpacing(8)
+        .kerning(DesignSystem.Styles.FontKerning.regular)
+        .frame(maxWidth: .infinity, alignment: .leading)
+
       Button(
         action: action,
         label: {
@@ -66,9 +63,6 @@ public struct BottomSheetViewWithAction: View {
 
     }
     .padding()
-    .frame(height: UIScreen.main.bounds.height * 0.5)
-    .background(DesignSystem.Styles.Colors.background)
-    .clipShape(RoundedCorner(radius: 20, corners: [.topLeft, .topRight]))
-    .presentationDetents([.medium])
+    .dsSheet()
   }
 }

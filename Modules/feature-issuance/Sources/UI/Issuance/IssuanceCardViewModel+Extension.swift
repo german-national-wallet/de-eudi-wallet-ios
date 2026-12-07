@@ -48,6 +48,9 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
           throw PARGenerationError.wiaParCreationFailed
         }
         self.setState({$0.copy(requestURI: parURI)})
+        if viewState.eidFlow == .authentication, let tokenURL = URL(string: parURI) {
+          issuanceVarificationInteractor.prepareAuthentication(tokenURL: tokenURL)
+        }
         self.startAusweisReadFlow()
       } catch where connectivityMonitor.isNoInternet(error) {
         noInternetDialog.present(
@@ -68,7 +71,8 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
         } else {
           errorPopupViewModel.configure(
             backendError: (error as? BackendError) ?? .unknown,
-            analyticsTraceId: analyticsController.currentTraceID ?? ""
+            analyticsTraceId: analyticsController.currentTraceID ?? "",
+            onLogConsent: analyticsController.sendRecentLogs(traceID:)
           ) { [weak self] in
             self?.isErrorPopupVisible = false
             self?.router.pop()
@@ -156,7 +160,8 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
       primaryButtonTitle: .walletPinSetupPrimaryButtonTitle,
       introStyle: .stepped(currentStep: 4, totalSteps: 4),
       primaryRoute: .featureIssuanceModule(.pinView(config: makeBiometryConfigForSetWalletPin(), issuanceVerificationInteractor: nil)),
-      onClose: { [weak self] in self?.router.cancelToStart() }
+      onClose: { [weak self] in self?.router.cancelToStart() },
+      helpURL: AppEnvironment.faqSetupLink
     )
   }
   
@@ -323,6 +328,7 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
                 issuanceVerificationInteractor: issuanceVarificationInteractor,
                 pinCallbackWrapper: PinCallbackWrapper(onEntered: { newPin in
                   Task { @MainActor in
+                     self.issuanceVarificationInteractor.setDelegate(self)
                      self.issuanceVarificationInteractor.assignNewPin(newPin)
                      self.router.popTo(with: .featureIssuanceModule(.issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)))
                     }
@@ -334,5 +340,8 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
   }
   
   func onChangePinCompleted(success: Bool) {
+    logger?.d("IssuanceCardViewModel:: change PIN completed, success: \(success)")
+    setState { $0.copy(isLoading: false) }
+    delegate.onChangePinCompleted(success: success)
   }
 }

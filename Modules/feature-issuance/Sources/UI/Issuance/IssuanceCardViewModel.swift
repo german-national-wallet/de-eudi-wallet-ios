@@ -30,7 +30,7 @@ struct IssuanceCardViewState: ViewState {
 final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, IssuanceCardViewState> {
   private let secureEnclaveController: SecureEnclaveController
   private let quickPinInteractor: QuickPinInteractor
-  private let delegate: IssuanceVerificationInteractorDelegate
+  let delegate: IssuanceVerificationInteractorDelegate
   let analyticsController: AnalyticsController
   let logger: Logging?
 
@@ -104,6 +104,10 @@ final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, Issuanc
     issuanceVarificationInteractor.setDelegate(self)
   }
   
+  func onViewAppeared() {
+    issuanceVarificationInteractor.setDelegate(self)
+  }
+
   func startAusweisReadFlow() {
     switch viewState.eidFlow {
       case .authentication:
@@ -130,16 +134,11 @@ final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, Issuanc
   }
 
   func startEidScanning() {
-    
-    guard let requestURL = URL(string: viewState.requestURI) else {
+    guard finishAuthorizationResponseDTO == nil else {
       return
     }
-    
-    guard let finishAuthorizationResponseDTO else {
-      issuanceVarificationInteractor.setDelegate(self)
-      issuanceVarificationInteractor.start(tokenURL: requestURL, pin: enteredPin)
-      return
-    }
+    issuanceVarificationInteractor.setDelegate(self)
+    issuanceVarificationInteractor.confirmAuthentication(pin: enteredPin)
   }
   
   func onCANSubmission() {
@@ -158,13 +157,6 @@ final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, Issuanc
       await issuanceCancellationInteractor.cancelIssuance(
         verificationInteractor: issuanceVarificationInteractor
       )
-    }
-  }
-  
-  func contactCustomerCareTapped() {
-    if let url = URL(string: "tel://\(LocalizableStringKey.scanningCustomerServicePhoneNumber.toString)"),
-       UIApplication.shared.canOpenURL(url) {
-        UIApplication.shared.open(url)
     }
   }
 }

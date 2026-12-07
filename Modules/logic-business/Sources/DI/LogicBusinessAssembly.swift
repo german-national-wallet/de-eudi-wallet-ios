@@ -58,7 +58,10 @@ public final class LogicBusinessAssembly: Assembly {
       }
       .inObjectScope(ObjectScope.transient)
 
-    container.register(Logging.self) { _ in DebugLogger() }
+    container.register(RecentLogsBuffer.self) { _ in RecentLogsBuffer() }
+      .inObjectScope(.container)
+
+    container.register(Logging.self) { r in DebugLogger(recentLogs: r.force(RecentLogsBuffer.self)) }
       .inObjectScope(.container)
   }
 }

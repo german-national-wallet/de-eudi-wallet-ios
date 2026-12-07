@@ -232,7 +232,9 @@ public struct PinCallbackWrapper: Sendable {
 
 public protocol IssuanceVerificationInteractor: Sendable {
   var delegate: IssuanceVerificationInteractorDelegate? { get set }
-  func start(tokenURL: URL, pin: String?)
+  var authenticationTokenURL: URL? { get }
+  func prepareAuthentication(tokenURL: URL)
+  func confirmAuthentication(pin: String)
   func startChangePinFlow(tokenURL: URL, transportPin: String)
   func setPin(_ pin: String)
   func assignNewPin(_ pin: String)
@@ -253,6 +255,44 @@ public struct CardStatusInfo {
   }
 }
 
+public struct EIDCertificateInfo: Equatable, Sendable {
+  public let subjectName: String
+  public let subjectURL: String?
+  public let issuerName: String
+  public let issuerURL: String?
+  public let termsOfUsage: String
+  public let validFrom: Date
+  public let validUntil: Date
+
+  public init(
+    subjectName: String,
+    subjectURL: String?,
+    issuerName: String,
+    issuerURL: String?,
+    termsOfUsage: String,
+    validFrom: Date,
+    validUntil: Date
+  ) {
+    self.subjectName = subjectName
+    self.subjectURL = subjectURL
+    self.issuerName = issuerName
+    self.issuerURL = issuerURL
+    self.termsOfUsage = termsOfUsage
+    self.validFrom = validFrom
+    self.validUntil = validUntil
+  }
+}
+
+public struct EIDConsentData: Equatable, Sendable {
+  public let attributes: [LocalizableStringKey]
+  public let certificate: EIDCertificateInfo
+
+  public init(attributes: [LocalizableStringKey], certificate: EIDCertificateInfo) {
+    self.attributes = attributes
+    self.certificate = certificate
+  }
+}
+
 public protocol IssuanceVerificationInteractorDelegate: AnyObject, Sendable {
   func didRecognizeCard()
   func didNotRecognizeCard()
@@ -267,6 +307,11 @@ public protocol IssuanceVerificationInteractorDelegate: AnyObject, Sendable {
   func canEnteredCorrectly()
   func tcTokenExpired()
   func onBadState(error: String)
+  func didReceiveConsentData(_ consentData: EIDConsentData)
+}
+
+public extension IssuanceVerificationInteractorDelegate {
+  func didReceiveConsentData(_ consentData: EIDConsentData) {}
 }
 
 public protocol IssuanceCardViewModelDelegate: AnyObject, Sendable {
@@ -281,7 +326,7 @@ public enum FeatureIssuanceRouteModule: AppRouteModule {
   case credentialOfferRequest(config: any UIConfigType)
   case credentialOfferConsentView(config: any UIConfigType)
   case issuanceCode(config: any UIConfigType)
-  case issuanceCard(config: any UIConfigType, requestURI: String, eidPin: String, eidPinFlow: EidFlowType = .authentication, delegate: IssuanceVerificationInteractorDelegate)
+  case issuanceCard(config: any UIConfigType, requestURI: String, eidPin: String, eidPinFlow: EidFlowType = .authentication, delegate: IssuanceVerificationInteractorDelegate, issuanceVerificationInteractor: IssuanceVerificationInteractor? = nil)
   case pinView(config: any UIConfigType, onPinEntered: PinCallbackWrapper? = nil, issuanceVerificationInteractor: IssuanceVerificationInteractor? = nil)
   case canView(config: any UIConfigType, onPinEntered: PinCallbackWrapper?, issuanceVerificationInteractor: IssuanceVerificationInteractor)
   case setEidTransportPinInstructionsView(config: any UIConfigType, issuanceVerificationInteractor: IssuanceVerificationInteractor)
@@ -296,6 +341,8 @@ public enum FeatureIssuanceRouteModule: AppRouteModule {
   case issuanceLoadingView(config: any UIConfigType)
   case consentView(issuanceVerificationInteractor: IssuanceVerificationInteractor?)
   case issuerDetailsView(config: any UIConfigType)
+  case pidIssuerDetailsView
+  case documentIssuerDetailsView(issuerURL: String?, credentialConfigurationId: String?, issuerName: String, issuerLogoURL: String?)
   case documentLoaderView(config: any UIConfigType, onFailure: (@Sendable (Error) -> Void)? = nil)
     
   public var info: (key: String, arguments: [String: String]) {
@@ -310,7 +357,7 @@ public enum FeatureIssuanceRouteModule: AppRouteModule {
       (key: "IssuanceCode", arguments: ["config": config.log])
     case .credentialOfferRequest(let config):
       (key: "CredentialOfferRequest", arguments: ["config": config.log])
-    case .issuanceCard(let config, let requestURI, _, _, _):
+    case .issuanceCard(let config, let requestURI, _, _, _, _):
         (key: "IssuanceCard", arguments: ["requestURI": requestURI, "config": config.log])
     case .pinView(let config, _, _):
         (key: "PinView", arguments: ["config": config.log])
@@ -340,6 +387,10 @@ public enum FeatureIssuanceRouteModule: AppRouteModule {
       (key: "IssuanceConsentView", arguments: [:])
     case .issuerDetailsView(let config):
       (key: "IssuerDetailsView", arguments: ["config": config.log])
+    case .pidIssuerDetailsView:
+      (key: "PidIssuerDetailsView", arguments: [:])
+    case .documentIssuerDetailsView:
+      (key: "DocumentIssuerDetailsView", arguments: [:])
     case .credentialOfferConsentView(config: let config):
       (key: "credentialOfferConsentView", arguments: ["config": config.log])
     case .documentLoaderView(let config, _):

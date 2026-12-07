@@ -69,6 +69,22 @@ final class PresentationLoadingViewModelTests: XCTestCase {
     super.tearDown()
   }
 
+  func testGetLoadingText_WhenPIDPresentation_ThenUsesPIDText() {
+    stub(interactor) { mock in
+      when(mock.isPIDPresentation(documentIDs: any())).thenReturn(true)
+    }
+
+    XCTAssertEqual(sut.getLoadingText(), .presentationLoadingPid)
+  }
+
+  func testGetLoadingText_WhenEAAPresentation_ThenUsesEAAText() {
+    stub(interactor) { mock in
+      when(mock.isPIDPresentation(documentIDs: any())).thenReturn(false)
+    }
+
+    XCTAssertEqual(sut.getLoadingText(), .presentationLoadingEaa)
+  }
+
   func testDoWork_WhenResponseSent_ThenClearsPinSession() async {
     stub(interactor) { mock in
       when(mock.onSendResponse()).thenReturn(.sent)

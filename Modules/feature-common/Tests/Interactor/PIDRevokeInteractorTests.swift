@@ -73,9 +73,8 @@ final class PIDRevokeInteractorTests: XCTestCase {
     verify(walletKitController).deleteDocument(with: equal(to: pidDocument.id), status: any())
     verify(walletKitController, times(0)).clearAllDocuments()
 
-    // PIN state and the installation identifier are reset for a fresh registration.
+    // PIN state is reset for a fresh registration.
     verify(prefsController).remove(forKey: equal(to: .isPinInitialized))
-    verify(prefsController).remove(forKey: equal(to: .mdvmInstallationIdentifier))
 
     // The server-side RWSCA account is deleted before local state.
     verify(rwscaInteractor).deleteAccount()

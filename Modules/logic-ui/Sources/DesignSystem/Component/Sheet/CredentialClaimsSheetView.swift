@@ -7,11 +7,21 @@ import SwiftUI
 import logic_resources
 
 public struct CredentialClaimsSheetView: View {
+  public struct Claim: Hashable {
+    public let name: String
+    public let value: String?
+
+    public init(name: String, value: String? = nil) {
+      self.name = name
+      self.value = value
+    }
+  }
+
   private let title: String
   private let issuer: String
   private let issuerImageUrl: String
   private let logo: Image?
-  private let claims: [String]
+  private let claims: [Claim]
   private let onClose: () -> Void
 
   public init(
@@ -22,11 +32,29 @@ public struct CredentialClaimsSheetView: View {
     claims: [String],
     onClose: @escaping () -> Void
   ) {
+    self.init(
+      title: title,
+      issuer: issuer,
+      issuerImageUrl: issuerImageUrl,
+      logo: logo,
+      claimItems: claims.map { Claim(name: $0) },
+      onClose: onClose
+    )
+  }
+
+  public init(
+    title: String,
+    issuer: String,
+    issuerImageUrl: String,
+    logo: Image? = nil,
+    claimItems: [Claim],
+    onClose: @escaping () -> Void
+  ) {
     self.title = title
     self.issuer = issuer
     self.issuerImageUrl = issuerImageUrl
     self.logo = logo
-    self.claims = claims
+    self.claims = claimItems
     self.onClose = onClose
   }
 
@@ -41,8 +69,8 @@ public struct CredentialClaimsSheetView: View {
 
       ScrollView {
         VStack(spacing: 0) {
-          ForEach(claims, id: \.self) { claim in
-            DSBodyLabel(claim)
+          ForEach(Array(claims.enumerated()), id: \.offset) { _, claim in
+            claimRow(claim)
               .frame(maxWidth: .infinity, alignment: .leading)
               .padding(.vertical, DSStyle.Spacers.SPACING_MEDIUM)
 
@@ -105,6 +133,24 @@ public struct CredentialClaimsSheetView: View {
       }
       .fixedSize(horizontal: false, vertical: true)
       Divider()
+    }
+  }
+
+  @ViewBuilder
+  private func claimRow(_ claim: Claim) -> some View {
+    if let value = claim.value {
+      VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_EXTRA_SMALL) {
+        Text(claim.name)
+          .font(DSTypography.Body.medium)
+          .foregroundColor(DSColor.onSurfaceVariant)
+
+        Text(value)
+          .font(DSTypography.Body.large)
+          .foregroundColor(DSColor.onSurface)
+      }
+      .accessibilityElement(children: .combine)
+    } else {
+      DSBodyLabel(claim.name)
     }
   }
 

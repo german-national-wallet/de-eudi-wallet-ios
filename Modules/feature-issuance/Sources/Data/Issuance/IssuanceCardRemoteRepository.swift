@@ -37,18 +37,21 @@ final class IssuanceCardRemoteRepositoryImpl: IssuanceCardRemoteRepository {
         }
         var code: String?
         var state: String?
+        var iss: String?
         
         for queryItem in urlComponents.queryItems ?? [] {
             if queryItem.name == "code" {
                 code = queryItem.value
             } else if queryItem.name == "state" {
                 state = queryItem.value
+            } else if queryItem.name == "iss" {
+                iss = queryItem.value
             }
         }
         guard let code, let state else {
             throw NetworkError.invalidResponse
         }
-        return FinishAuthorizationResponse(nonce: dpopNonce, code: code, state: state, location: location)
+        return FinishAuthorizationResponse(nonce: dpopNonce, code: code, state: state, iss: iss, location: location)
     }
 }
 

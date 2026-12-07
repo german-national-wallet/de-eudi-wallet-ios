@@ -8,6 +8,7 @@
 import XCTest
 @testable import feature_issuance
 @testable import logic_test
+import logic_ui
 
 final class TestIssuanceVarificationInteractor: XCTestCase {
     var sut: IssuanceVerificationInteractorImpl!
@@ -35,20 +36,63 @@ final class TestIssuanceVarificationInteractor: XCTestCase {
         super.tearDown()
     }
     
-    func testStart_ShouldStartWorkflowController() {
+    func testPrepareAuthentication_ShouldPrepareWorkflowAndKeepTokenURL() {
         let testURL = URL(string: "https://test.com")!
-        
         stub(mockIssuanceWorkflowInteractor) { mock in
-          when(mock.start(tokenURL: anyString(), pin: "123456")).thenDoNothing()
+            when(mock.changeWorkFlowType(any())).thenDoNothing()
+            when(mock.prepare(tokenURL: any())).thenDoNothing()
         }
 
-      stub(mockIssuanceWorkflowInteractor) { mock in
-        when(mock.changeWorkFlowType(any())).thenDoNothing()
-      }
+        sut.prepareAuthentication(tokenURL: testURL)
 
-      sut.start(tokenURL: testURL, pin: "123456")
+        verify(mockIssuanceWorkflowInteractor).changeWorkFlowType(equal(to: .authentication))
+        verify(mockIssuanceWorkflowInteractor).prepare(tokenURL: equal(to: testURL))
+        XCTAssertEqual(sut.authenticationTokenURL, testURL)
+    }
 
-      verify(mockIssuanceWorkflowInteractor).start(tokenURL: equal(to: testURL.absoluteString), pin: "123456")
+    func testConfirmAuthentication_ShouldConfirmWorkflowWithPin() {
+        stub(mockIssuanceWorkflowInteractor) { mock in
+            when(mock.confirm(pin: any())).thenDoNothing()
+        }
+
+        sut.confirmAuthentication(pin: "123456")
+
+        verify(mockIssuanceWorkflowInteractor).confirm(pin: equal(to: "123456"))
+    }
+
+    func testStop_ShouldClearAuthenticationTokenURL() {
+        stub(mockIssuanceWorkflowInteractor) { mock in
+            when(mock.changeWorkFlowType(any())).thenDoNothing()
+            when(mock.prepare(tokenURL: any())).thenDoNothing()
+            when(mock.stop()).thenDoNothing()
+        }
+        sut.prepareAuthentication(tokenURL: URL(string: "https://test.com")!)
+
+        sut.stop()
+
+        XCTAssertNil(sut.authenticationTokenURL)
+    }
+
+    func testDidReceiveConsentData_ShouldForwardToDelegate() {
+        let consentData = EIDConsentData(
+            attributes: [.eIDAttributeName],
+            certificate: EIDCertificateInfo(
+                subjectName: "Provider",
+                subjectURL: nil,
+                issuerName: "Issuer",
+                issuerURL: nil,
+                termsOfUsage: "",
+                validFrom: Date(timeIntervalSince1970: 0),
+                validUntil: Date(timeIntervalSince1970: 86_400)
+            )
+        )
+        stub(mockDelegate) { mock in
+            when(mock.didReceiveConsentData(any())).thenDoNothing()
+        }
+
+        sut.didReceiveConsentData(consentData)
+
+        verify(mockDelegate).didReceiveConsentData(equal(to: consentData))
     }
     
     func testDidRecognizeCard_ShouldCallDelegate() {

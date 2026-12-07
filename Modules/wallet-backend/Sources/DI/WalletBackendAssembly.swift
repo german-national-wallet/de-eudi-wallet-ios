@@ -26,7 +26,8 @@ public final class WalletBackendAssembly: Assembly {
     container.register(WPBInteractor.self) { r in
       WPBInteractorImpl(
         repository: r.force(WPBRepository.self),
-        mdvmInteractor: r.force(MDVMInteractor.self)
+        mdvmInteractor: r.force(MDVMInteractor.self),
+        walletRevocationInteractor: r.force(WalletRevocationInteractor.self)
       )
     }
     .inObjectScope(ObjectScope.transient)
@@ -34,7 +35,8 @@ public final class WalletBackendAssembly: Assembly {
     container.register(WIAIssuanceService.self) { r in
       WPBInteractorImpl(
         repository: r.force(WPBRepository.self),
-        mdvmInteractor: r.force(MDVMInteractor.self)
+        mdvmInteractor: r.force(MDVMInteractor.self),
+        walletRevocationInteractor: r.force(WalletRevocationInteractor.self)
       )
     }
     .inObjectScope(ObjectScope.transient)

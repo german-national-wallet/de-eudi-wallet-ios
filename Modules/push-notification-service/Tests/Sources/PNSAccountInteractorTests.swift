@@ -265,17 +265,19 @@ private final class FakeMDVMRepository: MDVMRepository, @unchecked Sendable {
     if let readError { throw readError }
     return storedRegistration
   }
-  func fetchChallenge() async throws -> String { "mdvm-challenge" }
+  func fetchChallenge(payload: MDVMChallengePayload) async throws -> MDVMChallenge {
+    MDVMChallenge(mdvmAuthChallenge: "mdvm-challenge", mdvmRaspChallenge: "mdvm-rasp-challenge")
+  }
   func register(
     payload: MDVMRegistrationPayload,
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     privateKey: SecKey
   ) async throws {}
   func renew(
     payload: MDVMRenewalPayload,
     mdvmWIID: String,
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     privateKey: SecKey
   ) async throws {}

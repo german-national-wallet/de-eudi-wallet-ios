@@ -9,6 +9,7 @@ import Testing
 import Foundation
 import Security
 import MdocDataModel18013
+import EudiWalletKit
 
 @testable import logic_core
 @testable import logic_business
@@ -262,6 +263,67 @@ struct RemoteWSCAServiceTests {
         authenticationContext: ThreadSafeAuthContext()
       )
     }
+  }
+
+  // MARK: - createKeyBatch (WTE nonce)
+
+  @Test func createKeyBatch_DPoPKey_UsesAuthorizationServerNonceWithoutNonceEndpoint() async throws {
+    stubCreateKeys()
+
+    _ = try await sut.createKeyBatch(
+      id: "dpop-key",
+      credentialOptions: CredentialOptions(credentialPolicy: .rotateUse, batchSize: 1),
+      keyOptions: dpopKeyOptions(nonce: "as-dpop-nonce")
+    )
+
+    verify(rwscaInteractor).createKeys(numberOfKeys: equal(to: 1), ppCNonce: equal(to: "as-dpop-nonce"))
+    verify(nonceRepository, never()).fetchNonce(baseURL: anyString())
+  }
+
+  @Test(arguments: [nil, ""])
+  func createKeyBatch_DPoPKeyWithoutNonce_FailsWithoutCreatingKeys(nonce: String?) async throws {
+    stubCreateKeys()
+
+    await #expect(throws: SecureAreaError.self) {
+      _ = try await sut.createKeyBatch(
+        id: "dpop-key",
+        credentialOptions: CredentialOptions(credentialPolicy: .rotateUse, batchSize: 1),
+        keyOptions: dpopKeyOptions(nonce: nonce)
+      )
+    }
+
+    verify(rwscaInteractor, never()).createKeys(numberOfKeys: any(), ppCNonce: any())
+    verify(nonceRepository, never()).fetchNonce(baseURL: anyString())
+  }
+
+  @Test func createKeyBatch_CredentialKeys_UseNonceEndpointCNonce() async throws {
+    stubCreateKeys()
+
+    _ = try await sut.createKeyBatch(
+      id: "credential-keys",
+      credentialOptions: CredentialOptions(credentialPolicy: .oneTimeUse, batchSize: 1),
+      keyOptions: KeyOptions(curve: .P256, secureAreaName: RemoteWSCAService.name, additionalOptions: Data("eu.europa.ec.eudi.pid.1".utf8))
+    )
+
+    verify(nonceRepository).fetchNonce(baseURL: equal(to: "https://issuer.example.com"))
+    verify(rwscaInteractor).createKeys(numberOfKeys: equal(to: 1), ppCNonce: equal(to: "mock-nonce"))
+  }
+
+  private func stubCreateKeys() {
+    let validKey = makeValidBase64URLDERPublicKey()
+    stub(rwscaInteractor) { mock in
+      when(mock.createKeys(numberOfKeys: any(), ppCNonce: any())).thenReturn(
+        RWSCACreateKeysResponse(
+          rwscaWIKeys: [RWSCACreateKeysResponse.KeyInfo(rwscdWIPubk: validKey, rwscaWIWrappedPrvk: "wrapped-key")],
+          rwscaWTE: "wte"
+        )
+      )
+    }
+  }
+
+  private func dpopKeyOptions(nonce: String?) throws -> KeyOptions {
+    let tag = try JSONEncoder().encode(DPoPKeyCreationOptions(authorizationServerNonce: nonce))
+    return KeyOptions(curve: .P256, secureAreaName: RemoteWSCAService.name, additionalOptions: tag)
   }
 
   // MARK: - createKeyBatch (edge cases)

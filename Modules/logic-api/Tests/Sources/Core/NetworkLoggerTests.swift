@@ -33,11 +33,24 @@ struct NetworkLoggerTests {
     let logger = LoggingSpy()
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
-    request.httpBody = Data("grant_type=urn:ietf:params:oauth:grant-type:pre-authorized_code&client_id=wallet+client".utf8)
+    request.httpBody = Data("error=urn:ietf:params:oauth:grant-type:pre-authorized_code&client_id=wallet+client".utf8)
 
     NetworkLogger(logger: logger).log(request: request, responseHeader: nil)
 
-    #expect(logger.messages.first?.contains("Body: grant_type=urn:ietf:params:oauth:grant-type:pre-authorized_code&client_id=wallet client") == true)
+    #expect(logger.messages.first?.contains("Body: error=urn:ietf:params:oauth:grant-type:pre-authorized_code&client_id=wallet client") == true)
+  }
+
+  @Test
+  func log_RedactsBasicKeysInEveryVariant() {
+    let logger = LoggingSpy()
+    var request = URLRequest(url: URL(string: "https://example.com/features?apiKey=secret-key")!)
+    request.setValue("secret-token", forHTTPHeaderField: "X-Auth-Token")
+
+    NetworkLogger(logger: logger).log(request: request, responseHeader: nil)
+
+    #expect(logger.messages.first?.contains("apiKey=REDACTED") == true)
+    #expect(logger.messages.first?.contains("X-Auth-Token: REDACTED") == true)
+    #expect(logger.messages.first?.contains("secret") == false)
   }
 }
 

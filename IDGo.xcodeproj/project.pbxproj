@@ -7,26 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		026CE68B306275D200F22C6F /* GoogleService-Info-Prod.plist in Resources */ = {isa = PBXBuildFile; fileRef = 026CE68A306275D200F22C6F /* GoogleService-Info-Prod.plist */; };
-		02725C63305452FB0066B11D /* WalletProd.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 02725C62305452FB0066B11D /* WalletProd.xcconfig */; };
-		1194D2322B06363400377213 /* EUDI_sample_data.json in Resources */ = {isa = PBXBuildFile; fileRef = 1194D2302B06362900377213 /* EUDI_sample_data.json */; };
 		2C1EB0DD2CB546C800208F7F /* AusweisApp2SDKWrapper in Frameworks */ = {isa = PBXBuildFile; productRef = 2C1EB0DC2CB546C800208F7F /* AusweisApp2SDKWrapper */; };
-		2CF5FF3D2CA6F580004411A4 /* Wallet.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 2CF5FF3C2CA6F580004411A4 /* Wallet.xctestplan */; };
 		521F44972D6DF87E0014ED7E /* .env in Resources */ = {isa = PBXBuildFile; fileRef = 521F44962D6DF87E0014ED7E /* .env */; };
-		52D029092E8B2665008A0FA2 /* WalletUITests.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 52D029082E8B2665008A0FA2 /* WalletUITests.xctestplan */; };
-		52D0290B2E8B2665008A0FA4 /* WalletAmborUITests.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 52D0290A2E8B2665008A0FA3 /* WalletAmborUITests.xctestplan */; };
-		B79DD5702F3B5DEB0033AEB3 /* version.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = B79DD56F2F3B5DEB0033AEB3 /* version.xcconfig */; };
-		F02921632B8E07870076A58B /* WalletSandbox.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = F02921612B8E07870076A58B /* WalletSandbox.xcconfig */; };
-		F02921642B8E07870076A58B /* WalletStaging.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = F02921622B8E07870076A58B /* WalletStaging.xcconfig */; };
 		F02AE3912BA6E59600C25C59 /* logic-assembly in Frameworks */ = {isa = PBXBuildFile; productRef = F02AE3902BA6E59600C25C59 /* logic-assembly */; };
 		F12E940F2ABC6C000086EC93 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F12E940E2ABC6C000086EC93 /* AppDelegate.swift */; };
 		F14907BC2ABAF54B00DDFE56 /* Application.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14907BB2ABAF54B00DDFE56 /* Application.swift */; };
 		F14907C02ABAF55000DDFE56 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F14907BF2ABAF55000DDFE56 /* Assets.xcassets */; };
 		F14907C32ABAF55000DDFE56 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F14907C22ABAF55000DDFE56 /* Preview Assets.xcassets */; };
-		F1CACAE02AC3097100B40DED /* WalletDev.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = F1CACADF2AC3097100B40DED /* WalletDev.xcconfig */; };
 		FE1DBA5E0000000000000001 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = FE1DBA5E0000000000000002 /* FirebaseMessaging */; };
 		FE1DBA5E0000000000000011 /* PushNotificationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE1DBA5E0000000000000010 /* PushNotificationController.swift */; };
 		FE1DBA5E0000000000000023 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FE1DBA5E0000000000000020 /* Localizable.strings */; };
+		FE1DBA5E0000000000000033 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FE1DBA5E0000000000000030 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,7 +31,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		528138A52E6F201D001BCF5B /* Embed Frameworks */ = {
+		653435ED3094CED700470598 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
@@ -55,7 +46,6 @@
 /* Begin PBXFileReference section */
 		026CE68A306275D200F22C6F /* GoogleService-Info-Prod.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Prod.plist"; sourceTree = "<group>"; };
 		02725C62305452FB0066B11D /* WalletProd.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = WalletProd.xcconfig; sourceTree = "<group>"; };
-		1194D2302B06362900377213 /* EUDI_sample_data.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = EUDI_sample_data.json; sourceTree = "<group>"; };
 		1198ECD72AC453F200F4E71A /* logic-resources */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "logic-resources"; path = "Modules/logic-resources"; sourceTree = "<group>"; };
 		2CD8145D2D872AF900AE39E7 /* logic-storage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "logic-storage"; path = "Modules/logic-storage"; sourceTree = "<group>"; };
 		2CF5FF3C2CA6F580004411A4 /* Wallet.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Wallet.xctestplan; sourceTree = "<group>"; };
@@ -68,6 +58,7 @@
 		52F1F928302C6AC900104619 /* GoogleService-Info-Dev.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Dev.plist"; sourceTree = "<group>"; };
 		52F1F92A302C6AC900104619 /* GoogleService-Info-Sandbox.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Sandbox.plist"; sourceTree = "<group>"; };
 		52F1F92C302C6AC900104619 /* GoogleService-Info-Staging.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Staging.plist"; sourceTree = "<group>"; };
+		65C791BE30939502005875E5 /* logic-rasp */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "logic-rasp"; path = "Modules/logic-rasp"; sourceTree = "<group>"; };
 		B79DD56F2F3B5DEB0033AEB3 /* version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = version.xcconfig; sourceTree = "<group>"; };
 		F02921612B8E07870076A58B /* WalletSandbox.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = WalletSandbox.xcconfig; sourceTree = "<group>"; };
 		F02921622B8E07870076A58B /* WalletStaging.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = WalletStaging.xcconfig; sourceTree = "<group>"; };
@@ -100,6 +91,8 @@
 		FE1DBA5E0000000000000010 /* PushNotificationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationController.swift; sourceTree = "<group>"; };
 		FE1DBA5E0000000000000021 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		FE1DBA5E0000000000000022 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		FE1DBA5E0000000000000031 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		FE1DBA5E0000000000000032 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -127,14 +120,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		1194D22F2B06362900377213 /* Sample */ = {
-			isa = PBXGroup;
-			children = (
-				1194D2302B06362900377213 /* EUDI_sample_data.json */,
-			);
-			path = Sample;
-			sourceTree = "<group>";
-		};
 		F09E1EA02AC33A6800779C25 /* Config */ = {
 			isa = PBXGroup;
 			children = (
@@ -181,7 +166,6 @@
 		F14907BA2ABAF54B00DDFE56 /* Wallet */ = {
 			isa = PBXGroup;
 			children = (
-				1194D22F2B06362900377213 /* Sample */,
 				F09E1EA02AC33A6800779C25 /* Config */,
 				F14907BB2ABAF54B00DDFE56 /* Application.swift */,
 				F12E940E2ABC6C000086EC93 /* AppDelegate.swift */,
@@ -190,6 +174,7 @@
 				F14907C12ABAF55000DDFE56 /* Preview Content */,
 				F09E1EA22AC3443000779C25 /* Wallet.plist */,
 				FE1DBA5E0000000000000020 /* Localizable.strings */,
+				FE1DBA5E0000000000000030 /* InfoPlist.strings */,
 			);
 			path = Wallet;
 			sourceTree = "<group>";
@@ -212,26 +197,27 @@
 		F14908692ABC467600DDFE56 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				2CD8145D2D872AF900AE39E7 /* logic-storage */,
-				F0E0B0012FBC000100000001 /* wallet-backend */,
-				F0E0B0022FBC000100000002 /* push-notification-service */,
+				F0BFE9B62AD557290062826F /* feature-common */,
+				F1596BB02AD40EE000552D1B /* feature-dashboard */,
+				F069CC3E2AFAC0AD0033AAC5 /* feature-issuance */,
+				F05E9F372AFABBC200891E8F /* feature-presentation */,
+				F069CC3D2AFAC0AD0033AAC5 /* feature-proximity */,
+				F0A013942AC35ECA00065EAD /* feature-startup */,
+				F06325112AC59AF50004601F /* feature-test */,
+				F0C6207D2B6A6246007F903F /* logic-analytics */,
+				F0A013932AC35ECA00065EAD /* logic-api */,
 				F02AE38E2BA6E45F00C25C59 /* logic-assembly */,
 				F0DF43F42BA083DF003498ED /* logic-authentication */,
+				F0A013922AC35ECA00065EAD /* logic-business */,
 				F0B440782B9B42B600031137 /* logic-core */,
 				F0B440792B9B42B600031137 /* logic-feature-flags */,
-				F0C6207D2B6A6246007F903F /* logic-analytics */,
-				F069CC3E2AFAC0AD0033AAC5 /* feature-issuance */,
-				F069CC3D2AFAC0AD0033AAC5 /* feature-proximity */,
-				F05E9F372AFABBC200891E8F /* feature-presentation */,
-				F1596BB02AD40EE000552D1B /* feature-dashboard */,
-				F0BFE9B62AD557290062826F /* feature-common */,
+				65C791BE30939502005875E5 /* logic-rasp */,
 				1198ECD72AC453F200F4E71A /* logic-resources */,
-				F06325112AC59AF50004601F /* feature-test */,
+				2CD8145D2D872AF900AE39E7 /* logic-storage */,
 				F063250F2AC598370004601F /* logic-test */,
-				F0A013942AC35ECA00065EAD /* feature-startup */,
-				F0A013932AC35ECA00065EAD /* logic-api */,
-				F0A013922AC35ECA00065EAD /* logic-business */,
 				F0A013962AC35ECA00065EAD /* logic-ui */,
+				F0E0B0022FBC000100000002 /* push-notification-service */,
+				F0E0B0012FBC000100000001 /* wallet-backend */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -272,7 +258,7 @@
 				52F1F92B302C6AC900104619 /* Copy GoogleService-Info.plist */,
 				F14907B62ABAF54B00DDFE56 /* Resources */,
 				F09E1EA52AC3468300779C25 /* Swift Lint */,
-				528138A52E6F201D001BCF5B /* Embed Frameworks */,
+				653435ED3094CED700470598 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -343,20 +329,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1194D2322B06363400377213 /* EUDI_sample_data.json in Resources */,
 				FE1DBA5E0000000000000023 /* Localizable.strings in Resources */,
-				2CF5FF3D2CA6F580004411A4 /* Wallet.xctestplan in Resources */,
+				FE1DBA5E0000000000000033 /* InfoPlist.strings in Resources */,
 				F14907C32ABAF55000DDFE56 /* Preview Assets.xcassets in Resources */,
 				521F44972D6DF87E0014ED7E /* .env in Resources */,
-				026CE68B306275D200F22C6F /* GoogleService-Info-Prod.plist in Resources */,
 				F14907C02ABAF55000DDFE56 /* Assets.xcassets in Resources */,
-				02725C63305452FB0066B11D /* WalletProd.xcconfig in Resources */,
-				F02921632B8E07870076A58B /* WalletSandbox.xcconfig in Resources */,
-				F1CACAE02AC3097100B40DED /* WalletDev.xcconfig in Resources */,
-				52D029092E8B2665008A0FA2 /* WalletUITests.xctestplan in Resources */,
-				52D0290B2E8B2665008A0FA4 /* WalletAmborUITests.xctestplan in Resources */,
-				F02921642B8E07870076A58B /* WalletStaging.xcconfig in Resources */,
-				B79DD5702F3B5DEB0033AEB3 /* version.xcconfig in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -462,6 +439,15 @@
 				FE1DBA5E0000000000000022 /* de */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		FE1DBA5E0000000000000030 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				FE1DBA5E0000000000000031 /* en */,
+				FE1DBA5E0000000000000032 /* de */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

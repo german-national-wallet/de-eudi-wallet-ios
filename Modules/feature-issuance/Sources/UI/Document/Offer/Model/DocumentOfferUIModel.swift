@@ -26,19 +26,27 @@ public struct DocumentOfferUIModel: Sendable {
   public let txCode: TxCode?
   public let uiOffers: [UIOffer]
   public let docOffers: [OfferedDocModel]
+  public let registration: WrpRegistrationPolicy?
 
   public init(
     issuerName: String,
     issuerLogo: URL?,
     txCode: TxCode?,
     uiOffers: [UIOffer],
-    docOffers: [OfferedDocModel]
+    docOffers: [OfferedDocModel],
+    registration: WrpRegistrationPolicy? = nil
   ) {
     self.issuerName = issuerName
     self.issuerLogo = issuerLogo
     self.txCode = txCode
     self.uiOffers = uiOffers
     self.docOffers = docOffers
+    self.registration = registration
+  }
+
+  public var issuerTradeName: String {
+    guard let tradeName = registration?.name, !tradeName.isEmpty else { return issuerName }
+    return tradeName
   }
 }
 
@@ -137,7 +145,8 @@ extension OfferedIssuanceModel {
       issuerName: self.issuerName,
       issuerLogo: self.issuerLogoUrl,
       codeRequired: self.isTxCodeRequired,
-      codeLength: self.txCodeSpec?.length ?? 0
+      codeLength: self.txCodeSpec?.length ?? 0,
+      registration: self.wrpVciRegistrationPolicy
     )
   }
 }
@@ -147,7 +156,8 @@ private extension Array where Element == OfferedDocModel {
     issuerName: String,
     issuerLogo: String?,
     codeRequired: Bool,
-    codeLength: Int
+    codeLength: Int,
+    registration: WrpRegistrationPolicy?
   ) -> DocumentOfferUIModel {
 
     var offers: [DocumentOfferUIModel.UIOffer] = []
@@ -171,7 +181,8 @@ private extension Array where Element == OfferedDocModel {
       issuerLogo: issuerRemoteImage,
       txCode: codeRequired ? .init(isRequired: codeRequired, codeLenght: codeLength): nil,
       uiOffers: offers,
-      docOffers: self
+      docOffers: self,
+      registration: registration
     )
   }
 }

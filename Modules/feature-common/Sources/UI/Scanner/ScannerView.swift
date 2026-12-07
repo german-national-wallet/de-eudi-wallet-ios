@@ -20,43 +20,48 @@ import logic_resources
 import logic_core
 import CodeScanner
 
-struct ScannerView<Router: RouterHost>: View {
+public struct ScannerView<Router: RouterHost>: View {
 
   @ObservedObject private var viewModel: ScannerViewModel<Router>
+  @Environment(\.scenePhase) private var scenePhase
 
-  private var cameraSurfaceSize: CGFloat = .zero
-
-  init(with viewModel: ScannerViewModel<Router>) {
+  public init(with viewModel: ScannerViewModel<Router>) {
     self.viewModel = viewModel
-    self.cameraSurfaceSize = getScreenRect().width - (Theme.shared.dimension.padding * 2)
   }
 
-  var body: some View {
-
+  public var body: some View {
     ContentScreenView(
       padding: SPACING_NONE,
-      navigationTitle: viewModel.viewState.title,
-      toolbarContent: toolbarContent()
+      background: DSColor.onBackground,
+      backgroundIgnoresSafeArea: true
     ) {
       content(
         viewState: viewModel.viewState,
-        cameraSurfaceSize: cameraSurfaceSize,
         onError: viewModel.onError,
-        onErrorClick: viewModel.onErrorClick) { scanResult in
-          viewModel.onResult(scanResult: scanResult)
-        }
+        onEnableCamera: viewModel.onErrorClick,
+        onClose: viewModel.pop
+      ) { scanResult in
+        viewModel.onResult(scanResult: scanResult)
+      }
+    }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active {
+        viewModel.onSceneActive()
+      }
     }
   }
+}
 
-  func toolbarContent() -> ToolBarContent {
-    .init(
-      trailingActions: [],
-      leadingActions: [
-        Action(image: Theme.shared.image.chevronLeft) {
-          viewModel.pop()
-        }
-      ]
-    )
+private enum ScannerLayout {
+  static let scrimOpacity: Double = 0.75
+  static let cameraIconSize: CGFloat = 40
+}
+
+private struct CutoutAnchorKey: PreferenceKey {
+  static var defaultValue: Anchor<CGRect>? { nil }
+
+  static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+    value = value ?? nextValue()
   }
 }
 
@@ -64,23 +69,23 @@ struct ScannerView<Router: RouterHost>: View {
 @ViewBuilder
 private func content(
   viewState: ScannerState,
-  cameraSurfaceSize: CGFloat,
   onError: @escaping () -> Void,
-  onErrorClick: @escaping () -> Void,
+  onEnableCamera: @escaping () -> Void,
+  onClose: @escaping () -> Void,
   onResult: @escaping (_ scanResult: String) -> Void
 ) -> some View {
-  VStack(spacing: SPACING_LARGE_MEDIUM) {
-    ContentCaptionView(
-      caption: viewState.caption
+  if viewState.error != nil {
+    cameraAccessDenied(
+      onEnableCamera: onEnableCamera,
+      onClose: onClose
     )
-    .padding(.horizontal, Theme.shared.dimension.padding)
-
+  } else {
     ZStack {
       CodeScannerView(
         codeTypes: [.qr],
         scanMode: .continuous,
         scanInterval: 1.0,
-        showViewfinder: true,
+        showViewfinder: false,
         shouldVibrateOnSuccess: false
       ) { response in
         switch response {
@@ -90,51 +95,146 @@ private func content(
           onError()
         }
       }
+      .ignoresSafeArea()
 
-      if let error = viewState.error {
-        ContentEmptyView(
-          title: error,
-          iconColor: Theme.shared.color.white,
-          textColor: Theme.shared.color.white,
-          onClick: { onErrorClick() }
-        )
-        .padding()
-      }
-      informativeText(viewState: viewState)
+      scannerOverlay(viewState: viewState, onClose: onClose)
     }
-    .animation(.easeInOut, value: viewState.showInformativeText)
   }
-  .ignoresSafeArea(.all, edges: .bottom)
 }
 
 @MainActor
 @ViewBuilder
-private func informativeText(viewState: ScannerState) -> some View {
-  ZStack {
-    VStack {
-      HStack(spacing: SPACING_MEDIUM) {
+private func scannerOverlay(
+  viewState: ScannerState,
+  onClose: @escaping () -> Void
+) -> some View {
+  VStack(spacing: SPACING_NONE) {
+    VStack(spacing: SPACING_EXTRA_SMALL) {
+      Text(viewState.title)
+        .font(DSTypography.Title.large)
+        .foregroundStyle(Theme.shared.color.white)
+        .accessibilityAddTraits(.isHeader)
 
-        Theme.shared.image.errorIndicator
-          .renderingMode(.template)
-          .foregroundStyle(Theme.shared.color.onSurface)
-
-        Text(viewState.informativeTest)
-          .typography(Theme.shared.font.bodyLarge)
-          .foregroundStyle(Theme.shared.color.onSurface)
-          .multilineTextAlignment(.center)
-
-      }
+      Text(viewState.caption)
+        .font(DSTypography.Body.large)
+        .foregroundStyle(Theme.shared.color.white)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .padding()
-    .background(Theme.shared.color.surfaceContainer)
-    .clipShape(Theme.shared.shape.highCornerRadiusShape)
-    .opacity(viewState.showInformativeText ? 1.0 : 0.0)
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, SPACING_LARGE)
+    .padding(.top, SPACING_EXTRA_LARGE)
+
+    Color.clear
+      .aspectRatio(1, contentMode: .fit)
+      .anchorPreference(key: CutoutAnchorKey.self, value: .bounds) { $0 }
+      .padding(.horizontal, SPACING_LARGE)
+      .padding(.top, SPACING_LARGE)
+      .accessibilityHidden(true)
+
+    if viewState.showInformativeText {
+      DSBannerView(style: .warning, message: viewState.informativeTest)
+        .padding(.horizontal, SPACING_LARGE_MEDIUM)
+        .padding(.top, SPACING_MEDIUM)
+        .transition(.opacity)
+    }
+
+    Spacer(minLength: SPACING_MEDIUM)
+
+    DSSecondaryButton(
+      title: LocalizableStringKey.globalCloseButton.toString,
+      backgroundColor: DSColor.tertiaryContainer,
+      action: onClose
+    )
+    .padding(.horizontal, SPACING_LARGE_MEDIUM)
+    .padding(.bottom, SPACING_MEDIUM)
   }
-  .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-  .padding(.bottom, SPACING_LARGE)
+  .frame(maxWidth: .infinity, maxHeight: .infinity)
+  .backgroundPreferenceValue(CutoutAnchorKey.self) { anchor in
+    GeometryReader { proxy in
+      scrim(
+        size: proxy.size,
+        cutout: anchor.map { proxy[$0] }
+      )
+    }
+    .ignoresSafeArea()
+  }
+  .animation(.easeInOut, value: viewState.showInformativeText)
 }
 
-#Preview {
+@MainActor
+private func scrim(size: CGSize, cutout: CGRect?) -> some View {
+  Path { path in
+    path.addRect(CGRect(origin: .zero, size: size))
+    if let cutout {
+      path.addRoundedRect(
+        in: cutout,
+        cornerSize: CGSize(
+          width: DSStyle.Sizes.CornerRadius.medium,
+          height: DSStyle.Sizes.CornerRadius.medium
+        )
+      )
+    }
+  }
+  .fill(DSColor.scrim.opacity(ScannerLayout.scrimOpacity), style: FillStyle(eoFill: true))
+  .accessibilityHidden(true)
+}
+
+@MainActor
+@ViewBuilder
+private func cameraAccessDenied(
+  onEnableCamera: @escaping () -> Void,
+  onClose: @escaping () -> Void
+) -> some View {
+  VStack(spacing: SPACING_NONE) {
+    Spacer()
+
+    VStack(spacing: SPACING_MEDIUM_LARGE) {
+      VStack(spacing: SPACING_SMALL) {
+        Theme.shared.image.camera
+          .resizable()
+          .scaledToFit()
+          .frame(width: ScannerLayout.cameraIconSize, height: ScannerLayout.cameraIconSize)
+          .foregroundStyle(Theme.shared.color.white)
+          .accessibilityHidden(true)
+
+        Text(LocalizableStringKey.cameraError)
+          .font(DSTypography.Headline.medium)
+          .foregroundStyle(Theme.shared.color.white)
+          .accessibilityAddTraits(.isHeader)
+      }
+
+      Text(LocalizableStringKey.noCameraAccessParagraph)
+        .font(DSTypography.Body.large)
+        .foregroundStyle(Theme.shared.color.white)
+    }
+    .multilineTextAlignment(.center)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.horizontal, SPACING_MEDIUM)
+
+    Spacer()
+
+    VStack(spacing: SPACING_SMALL) {
+      DSPrimaryButton(
+        title: LocalizableStringKey.noCameraAccessPrimaryButton.toString,
+        trailingIcon: Theme.shared.image.externalLink,
+        action: onEnableCamera
+      )
+
+      DSSecondaryButton(
+        title: LocalizableStringKey.globalCloseButton.toString,
+        backgroundColor: Theme.shared.color.white,
+        action: onClose
+      )
+    }
+    .padding(.horizontal, SPACING_MEDIUM)
+    .padding(.top, SPACING_SMALL)
+    .padding(.bottom, SPACING_MEDIUM)
+  }
+  .frame(maxWidth: .infinity, maxHeight: .infinity)
+  .background(DSColor.onBackground.ignoresSafeArea())
+}
+
+#Preview("Scanner") {
   let config = ScannerUiConfig(
     flow: .issuing(
       IssuanceFlowUiConfig(flow: .extraDocument)
@@ -145,16 +245,36 @@ private func informativeText(viewState: ScannerState) -> some View {
     error: nil,
     showInformativeText: true,
     informativeTest: config.flow.informativeText,
-    allowScanning: true,
-    failedScanAttempts: 0
+    allowScanning: true
   )
 
-  ContentScreenView {
+  ContentScreenView(padding: SPACING_NONE, background: DSColor.onBackground) {
     content(
       viewState: viewState,
-      cameraSurfaceSize: .zero,
       onError: {},
-      onErrorClick: {},
+      onEnableCamera: {},
+      onClose: {},
+      onResult: { _ in }
+    )
+  }
+}
+
+#Preview("Camera access denied") {
+  let config = ScannerUiConfig(flow: .presentation)
+  let viewState = ScannerState(
+    config: config,
+    error: .cameraError,
+    showInformativeText: false,
+    informativeTest: config.flow.informativeText,
+    allowScanning: true
+  )
+
+  ContentScreenView(padding: SPACING_NONE, background: DSColor.onBackground) {
+    content(
+      viewState: viewState,
+      onError: {},
+      onEnableCamera: {},
+      onClose: {},
       onResult: { _ in }
     )
   }

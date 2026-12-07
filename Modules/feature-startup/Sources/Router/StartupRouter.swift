@@ -18,6 +18,7 @@ import logic_business
 import logic_core
 import logic_api
 import wallet_backend
+import logic_analytics
 import push_notification_service
 
 @MainActor
@@ -116,6 +117,9 @@ public final class StartupRouter {
           ),
           logger: DIGraph.resolver.force(
             Logging.self
+          ),
+          analyticsController: DIGraph.resolver.force(
+            AnalyticsController.self
           )
         )
       ).eraseToAnyView()

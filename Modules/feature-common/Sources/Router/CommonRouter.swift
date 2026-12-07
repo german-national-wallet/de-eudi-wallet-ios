@@ -38,6 +38,12 @@ public final class CommonRouter {
           router: host,
           interactor: DIGraph.resolver.force(
             ScannerInteractor.self
+          ),
+          deepLinkController: DIGraph.resolver.force(
+            DeepLinkController.self
+          ),
+          prefsController: DIGraph.resolver.force(
+            PrefsController.self
           )
         )
       ).eraseToAnyView()

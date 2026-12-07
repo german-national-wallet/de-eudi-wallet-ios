@@ -17,7 +17,8 @@ public extension Error {
     guard let issuanceError = self as? CredentialIssuanceError else { return false }
     switch issuanceError {
     case .pushedAuthorizationRequestFailed(let error, _),
-        .accessTokenRequestFailed(let error, _):
+        .accessTokenRequestFailed(let error, _),
+        .requestFailed(_, let error, _):
       return error == "invalid_grant"
     default:
       return false

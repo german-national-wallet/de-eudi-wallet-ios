@@ -19,61 +19,71 @@ struct CredentialDetailView<Router: RouterHost>: View {
   var body: some View {
     GeometryReader { geometry in
       ContentScreenView(padding: 0, background: DSColor.background) {
-        VStack {
+        VStack(spacing: 0) {
           let backgroundImageURL = getBackgroundImage(document: viewModel.viewState.document)
           let credentialLogo = viewModel.viewState.document.display?.first?.logo?.urlString
+          let isPID = viewModel.isCredentialPID()
 
           CredentialDetailsHeader(
             title: viewModel.documentName,
-            issuer: viewModel.viewState.document.issuerName,
+            issuer: isPID ? LocalizableStringKey.pidCredentialSubline.toString : viewModel.viewState.document.issuerName,
             logoURL: credentialLogo ?? "",
-            backgroundColor: viewModel.isCredentialPID() ? nil : DSColor.getBackgroundColorForCredential(
+            backgroundColor: isPID ? nil : DSColor.getBackgroundColorForCredential(
               document: viewModel.viewState.document
             ),
             backgroundImageURL: backgroundImageURL,
+            backgroundImage: isPID ? Theme.shared.image.pidCardBackgroundImage : nil,
+            logo: isPID ? Theme.shared.image.pidCardEagleImage : nil,
             onBack: viewModel.backButtonTapped
           )
           .frame(width: geometry.size.width, height: geometry.size.height / 3)
 
-          VStack {
-            VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_LARGE) {
-              Button(action: {
-                viewModel.viewProfileDetailTapped()
-              }, label: {
-                UserProfileItemView(title: nil, detail: LocalizableStringKey.personalData.toString, icon: Theme.shared.image.personOutline, showDetailIcon: true)
-              })
-              
-              // TODO: - Currently not implemented.
-              // UserProfileItemView(title: nil, detail: LocalizableStringKey.distributor.toString, icon: Theme.shared.image.apartment, showDetailIcon: true)
+          VStack(alignment: .leading, spacing: 0) {
+            NavigationRow(title: LocalizableStringKey.personalData.toString, icon: Theme.shared.image.personOutline) {
+              viewModel.viewProfileDetailTapped()
+            }
 
+            NavigationRow(title: LocalizableStringKey.distributor.toString, icon: Theme.shared.image.building) {
+              viewModel.viewIssuerDetailTapped()
             }
-            .padding(.top, DSStyle.Spacers.SPACING_MEDIUM)
-            
+
             Spacer()
-            
-            VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_LARGE) {
-              UserProfileItemView(title: LocalizableStringKey.validInUntil.toString, detail: viewModel.validityDate, icon: Theme.shared.image.event)
-              UserProfileItemView(title: LocalizableStringKey.createdOn.toString, detail: viewModel.documentIssuanceDate, icon: Theme.shared.image.idCard)
-            }
-            .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
-            
-            // TODO: - We need to fix how to stay consistent with dynamic localisation, otherwise whenever we pull UX tokens this will break.
-            
-            DSSecondaryButton(
-              title: viewModel.isCredentialPID() ? LocalizableStringKey.deletePID([viewModel.documentName]).toString : "Delete",
-              action: {
-                Task {
-                  try await viewModel.deleteCredential()
-                }
-              }
+
+            MetaInfoRow(title: LocalizableStringKey.createdOn.toString, value: viewModel.documentIssuanceDate)
+            MetaInfoRow(title: LocalizableStringKey.validInUntil.toString, value: viewModel.validityDate)
+
+            DeleteCredentialButton(
+              title: viewModel.isCredentialPID() ? LocalizableStringKey.deletePID([viewModel.documentName]).toString : LocalizableStringKey.deleteEAA.toString,
+              action: viewModel.deleteButtonTapped
             )
+            .padding(DSStyle.Spacers.SPACING_MEDIUM)
             .accessibilityIdentifier("deleteButton")
           }
-          .padding(EdgeInsets(top: 0, leading: DSStyle.Spacers.SPACING_MEDIUM, bottom: 0, trailing: DSStyle.Spacers.SPACING_MEDIUM))
+          .padding(.top, DSStyle.Spacers.SPACING_SMALL)
         }
       }
       .navigationBarBackButtonHidden()
       .background(EnableSwipeBackGesture())
+      .centerDialog(
+        isPresented: $viewModel.isDeleteConfirmationVisible,
+        icon: Theme.shared.image.warningOutline,
+        iconColor: DSColor.error,
+        title: viewModel.isCredentialPID() ? .pidInspectionDialogDeleteTitle : .eaaInspectionDialogDeleteTitle,
+        subtitle: viewModel.isCredentialPID() ? .pidInspectionDialogDeleteParagraph : .eaaInspectionDialogDeleteParagraph,
+        buttons: [
+          .init(
+            title: viewModel.isCredentialPID() ? .pidInspectionDialogDeletePrimButton : .eaaInspectionDialogDeletePrimButton,
+            role: .destructive
+          ) {
+            Task { try await viewModel.deleteCredential() }
+          },
+          .init(
+            title: viewModel.isCredentialPID() ? .pidInspectionDialogDeleteSecButton : .eaaInspectionDialogDeleteSecButton,
+            role: .secondary,
+            isCancel: true
+          ) {}
+        ]
+      )
       .overlay {
         if viewModel.isErrorPopupVisible {
           ConfirmationPopupView(viewModel: viewModel.errorPopupViewModel)
@@ -92,52 +102,83 @@ struct CredentialDetailView<Router: RouterHost>: View {
       return localisedDisplay?.backgroundImageURL ?? ""
   }
   
-  private struct UserProfileItemView: View {
-    let title: String?
-    let detail: String?
+  private struct NavigationRow: View {
+    let title: String
     let icon: Image
-    let showDetailIcon: Bool?
-    
-    init(title: String?, detail: String?, icon: Image, showDetailIcon: Bool? = false) {
-      self.title = title
-      self.detail = detail
-      self.icon = icon
-      self.showDetailIcon = showDetailIcon
-    }
-    
+    let action: () -> Void
+
     var body: some View {
-      VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_EXTRA_SMALL) {
-        HStack {
+      Button(action: action) {
+        HStack(spacing: DSStyle.Spacers.SPACING_MEDIUM) {
           icon
             .resizable()
             .scaledToFit()
-            .frame(width: DSStyle.Spacers.SPACING_LARGE_MEDIUM, height: DSStyle.Spacers.SPACING_LARGE_MEDIUM)
-          VStack {
-            if let title {
-              Text(title)
-                .font(DSTypography.Label.large)
-                .foregroundColor(DSColor.onBackgroundVariant)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if let detail {
-              HStack {
-                Text(detail)
-                  .font(DSTypography.Body.large)
-                  .foregroundColor(DSColor.onBackground)
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer()
-                if showDetailIcon == true {
-                  Theme.shared.image.arrowRight
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: DSStyle.Spacers.SPACING_LARGE_MEDIUM, height: DSStyle.Spacers.SPACING_LARGE_MEDIUM)
-                }
-              }
-            }
-          }
-          .padding(.leading, DSStyle.Spacers.SPACING_SMALL)
+            .frame(width: DSStyle.Sizes.Icons.large, height: DSStyle.Sizes.Icons.large)
+            .accessibilityHidden(true)
+
+          Text(title)
+            .font(DSTypography.Body.large)
+            .foregroundColor(DSColor.onBackground)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+          Theme.shared.image.arrowForward
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: DSStyle.Sizes.Icons.medium, height: DSStyle.Sizes.Icons.medium)
+            .foregroundColor(DSColor.onBackground)
+            .accessibilityHidden(true)
         }
+        .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
+    }
+  }
+
+  private struct MetaInfoRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(title)
+          .font(DSTypography.Label.large)
+          .foregroundColor(DSColor.onBackgroundVariant)
+
+        Text(value)
+          .font(DSTypography.Body.large)
+          .foregroundColor(DSColor.onBackground)
+      }
+      .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+      .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+      .accessibilityElement(children: .combine)
+    }
+  }
+
+  private struct DeleteCredentialButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+      Button(action: action) {
+        HStack(spacing: DSStyle.Spacers.SPACING_SMALL) {
+          Theme.shared.image.trashCan
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
+
+          Text(title)
+            .font(DSTypography.Label.large)
+        }
+        .foregroundColor(DSColor.error)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
     }
   }
 }

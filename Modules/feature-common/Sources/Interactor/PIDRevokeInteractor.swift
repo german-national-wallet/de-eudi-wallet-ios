@@ -48,7 +48,6 @@ final class PIDRevokeInteractorImpl: PIDRevokeInteractor {
       await walletKitController.deletePopKeys()
 
       prefsController.remove(forKey: .isPinInitialized)
-      prefsController.remove(forKey: .mdvmInstallationIdentifier)
       secureEnclaveController.deleteKeychainItem(keyTag: .rwscaAccountID)
       secureEnclaveController.deleteKeychainItem(keyTag: .pinSessionToken)
       secureEnclaveController.deleteKeychainItem(keyTag: .rwscaAuthPrivateKeySalt)

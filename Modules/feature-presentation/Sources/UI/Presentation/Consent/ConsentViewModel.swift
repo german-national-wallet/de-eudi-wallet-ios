@@ -16,10 +16,18 @@ struct ConsentItem {
   let description: String
 }
 
-struct ConsentItemGroup {
+struct ConsentItemGroup: Identifiable {
   let credentialTitle: String
   let credentialID: String
   let items: [ConsentItem]
+  var issuerName: String = ""
+  var display: [DisplayMetadata]?
+  var isPID: Bool = false
+  var totalClaimCount: Int?
+
+  var logoURL: String? { display?.first?.logo?.urlString }
+
+  var id: String { credentialID }
 }
 
 final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewModel<Router> {
@@ -31,10 +39,6 @@ final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewMod
   private let openURL: @MainActor (URL) -> Void
 
   private let relyingParty: String
-  private let pidDocTypeRawValues: Set<String> = [
-    DocumentTypeIdentifier.mDocPid.rawValue,
-    DocumentTypeIdentifier.sdJwtPid.rawValue
-  ]
 
   init(
     router: Router,
@@ -69,13 +73,18 @@ final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewMod
     case .success(let authenticationRequest):
       reportURL = authenticationRequest.supervisoryAuthorityURI
       consentItemGroups = authenticationRequest.requestDataCells.map { requestDataCell in
-        .init(
+        let summary = interactor.getCredentialSummary(documentID: requestDataCell.section.id)
+        return ConsentItemGroup(
           credentialTitle: requestDataCell.section.title,
-          credentialID: requestDataCell.section.id, 
+          credentialID: requestDataCell.section.id,
           items: flattenConsentItems(
             requestDataCell.section.listItems,
             sectionId: requestDataCell.section.id
-          )
+          ),
+          issuerName: summary?.isPID == true ? LocalizableStringKey.pidCredentialSubline.toString : summary?.issuerName ?? "",
+          display: summary?.display,
+          isPID: summary?.isPID ?? false,
+          totalClaimCount: summary?.claimCount
         )
       }
       consentItems = consentItemGroups.flatMap(\.items)

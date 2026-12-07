@@ -106,6 +106,13 @@
         "identifier" : "push-notification-service-tests",
         "name" : "push-notification-service-tests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Modules\/logic-rasp",
+        "identifier" : "logic_raspTests",
+        "name" : "logic_raspTests"
+      }
     }
   ],
   "version" : 1

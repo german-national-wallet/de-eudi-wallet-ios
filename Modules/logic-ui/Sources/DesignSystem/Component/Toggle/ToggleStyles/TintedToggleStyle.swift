@@ -59,7 +59,7 @@ public extension DesignSystem.Components.Toggles {
             )
             .offset(x: configuration.isOn ? handleOffsetX : -handleOffsetX)
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isOn)
+        .animation(DSStyle.MotionTiming.standard(duration: 0.35), value: configuration.isOn)
         .onTapGesture {
           configuration.isOn.toggle()
         }

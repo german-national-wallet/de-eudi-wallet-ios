@@ -27,17 +27,8 @@ struct DocumentOfferView<Router: RouterHost>: View {
   }
 
   var body: some View {
-    Group {
-      if viewModel.viewState.isLoading {
-        ContentScreenView {
-          ContentLoaderView(
-            loadingText: LocalizableStringKey.eaaIssuanceLoadingTitle.toString
-          )
-        }
-      } else {
-        content
-      }
-    }
+      content
+      .shimmer(isLoading: viewModel.viewState.isLoading)
       .centerDialog(
         isPresented: $viewModel.showCloseConfirmationPopup,
         icon: Theme.shared.image.infoCircleImage,

@@ -16,7 +16,7 @@ public struct OnboardingInfoSheet: View {
   private let action: () -> Void
 
   private let iconSize: CGFloat = 24
-  private let sheetHeight: CGFloat = 317
+  @State private var sheetHeight: CGFloat = 317
 
   public init(
     title: LocalizableStringKey,
@@ -63,6 +63,8 @@ public struct OnboardingInfoSheet: View {
     .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
     .padding(.top, DSStyle.Spacers.SPACING_LARGE)
     .padding(.bottom, DSStyle.Spacers.SPACING_LARGE)
+    .fixedSize(horizontal: false, vertical: true)
+    .onGeometryChange(for: CGFloat.self, of: \.size.height) { sheetHeight = $0 }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(DSColor.background)
     .presentationDetents([.height(sheetHeight)])

@@ -290,16 +290,28 @@ final class PresentationInteractorTests: XCTestCase {
     verify(walletKitController).fetchDocuments(with: equal(to: [Constants.euPidModelId]))
   }
 
-  func testGetClaimCount_WhenDocumentExists_ThenReturnsLeafClaimCount() {
+  func testGetCredentialSummary_WhenPIDDocumentExists_ThenReturnsIssuerAndLeafClaimCount() {
+    var document = Constants.euPidModel
+    document.display = [DisplayMetadata(name: "PID", logo: LogoMetadata(urlString: "https://issuer.example/logo.png"))]
     stub(walletKitController) { mock in
-      when(mock.fetchDocument(with: equal(to: Constants.euPidModelId))).thenReturn(Constants.euPidModel)
+      when(mock.fetchDocument(with: equal(to: Constants.euPidModelId))).thenReturn(document)
     }
 
-    XCTAssertEqual(
-      sut.getClaimCount(documentID: Constants.euPidModelId),
-      Constants.euPidModel.docClaims.leafCount
-    )
+    let summary = sut.getCredentialSummary(documentID: Constants.euPidModelId)
+
+    XCTAssertEqual(summary?.claimCount, Constants.euPidModel.docClaims.leafCount)
+    XCTAssertEqual(summary?.issuerName, Constants.euPidModel.issuerName)
+    XCTAssertEqual(summary?.isPID, true)
+    XCTAssertEqual(summary?.display?.first?.logo?.urlString, "https://issuer.example/logo.png")
     verify(walletKitController).fetchDocument(with: equal(to: Constants.euPidModelId))
+  }
+
+  func testGetCredentialSummary_WhenDocumentMissing_ThenReturnsNil() {
+    stub(walletKitController) { mock in
+      when(mock.fetchDocument(with: any())).thenReturn(nil)
+    }
+
+    XCTAssertNil(sut.getCredentialSummary(documentID: "missing"))
   }
 
   func testOnRejectRequest_ThenSendsRejectionThroughCoordinator() async {

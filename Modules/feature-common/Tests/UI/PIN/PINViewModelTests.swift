@@ -146,6 +146,66 @@ final class PINViewModelTests: XCTestCase {
     XCTAssertEqual(received.get(), "654321")
   }
 
+  func testOnSendData_WhenConfirmNewEIDPinFlowHasCallback_ThenHandsTheNewPinToTheCallbackOnly() async {
+    let received = LockedValue<String?>(nil)
+    sut = makeSUT(
+      config: makeConfig(pinScreenType: .confirmNewEIDPinFlow, pinForConfirmationFlow: "654321"),
+      onPinEntered: PinCallbackWrapper(onEntered: { received.set($0) })
+    )
+    enterPIN("654321")
+
+    await sut.onSendData()
+
+    XCTAssertEqual(received.get(), "654321")
+    verify(router, never()).popTo(with: any())
+  }
+
+  func testChangePinOriginRoute_WhenConsentIsOnBackStack_ThenReturnsConsent() {
+    stub(router) { mock in
+      when(mock.isScreenOnBackStack(with: any())).then { route in
+        route.info.key == AppRoute.featureIssuanceModule(.consentView(issuanceVerificationInteractor: nil)).info.key
+      }
+    }
+    sut = makeSUT(config: makeConfig(pinScreenType: .transportPinFlow))
+
+    let route = sut.changePinOriginRoute()
+
+    guard case .featureIssuanceModule(.consentView) = route else {
+      return XCTFail("Expected the consent screen as origin")
+    }
+  }
+
+  func testChangePinOriginRoute_WhenOnlyPinKnowledgeScreenIsOnBackStack_ThenReturnsIt() {
+    stub(router) { mock in
+      when(mock.isScreenOnBackStack(with: any())).then { route in
+        route.info.key == AppRoute.featureIssuanceModule(.issuanceOnboardingInstructionView(issuanceVerificationInteractor: nil)).info.key
+      }
+    }
+    sut = makeSUT(config: makeConfig(pinScreenType: .transportPinFlow))
+
+    let route = sut.changePinOriginRoute()
+
+    guard case .featureIssuanceModule(.issuanceOnboardingInstructionView) = route else {
+      return XCTFail("Expected the PIN knowledge screen as origin")
+    }
+  }
+
+  func testOnChangePinCompleted_WhenFailed_ThenPopsToOrigin() {
+    stub(router) { mock in
+      when(mock.isScreenOnBackStack(with: any())).thenReturn(false)
+      when(mock.popTo(with: any())).thenDoNothing()
+    }
+    sut = makeSUT(config: makeConfig(pinScreenType: .transportPinFlow))
+
+    sut.onChangePinCompleted(success: false)
+
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(router).popTo(with: captor.capture())
+    guard case .featureIssuanceModule(.issuanceAddDocument) = captor.value else {
+      return XCTFail("Expected add-document as fallback origin")
+    }
+  }
+
   func testDoNavigation_WhenNavigationTypePushes_ThenPushesRoute() {
     stub(router) { mock in
       when(mock.push(with: any())).thenDoNothing()
@@ -281,24 +341,36 @@ final class PINViewModelTests: XCTestCase {
     verify(router).pop()
   }
 
-  func testIssueEidPinFlow_WhenOffline_ThenShowsNoInternetDialogAndRetriesTheRequest() async {
-    let requested = expectation(description: "PAR requested twice")
-    requested.expectedFulfillmentCount = 2
-    sut = makeSUT(config: makeConfig(pinScreenType: .issueEidPinFlow))
-    stub(parInteractor) { mock in
-      when(mock.fetchPushAuthorisationRequest()).then { _ in
-        requested.fulfill()
-        throw NetworkError.noInternet
-      }
+  func testIssueEidPinFlow_WhenAuthenticationIsPrepared_ThenPushesCardScreenWithSameInteractorWithoutPAR() async throws {
+    let tokenURL = try XCTUnwrap(URL(string: "https://issuer.example/authorize"))
+    let verificationInteractor = MockIssuanceVerificationInteractor()
+    stub(verificationInteractor) { mock in
+      when(mock.delegate.set(any())).thenDoNothing()
+      when(mock.authenticationTokenURL.get).thenReturn(tokenURL)
+    }
+    sut = makeSUT(
+      config: makeConfig(pinScreenType: .issueEidPinFlow),
+      issuanceVarificationInteractor: verificationInteractor
+    )
+    stub(router) { mock in
+      when(mock.push(with: any())).thenDoNothing()
     }
 
     enterPIN("123456")
     await sut.onSendData()
-    await waitUntil { self.sut.noInternetDialog.isPresented }
-    XCTAssertFalse(sut.isInvalidPin)
 
-    sut.noInternetDialog.retry()
-    await fulfillment(of: [requested], timeout: 5)
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(router).push(with: captor.capture())
+    guard case .featureIssuanceCardModule(
+      .issuanceCard(_, let requestURI, let eidPin, let eidPinFlow, _, let pushedInteractor)
+    ) = captor.value else {
+      return XCTFail("Expected the card screen to be pushed")
+    }
+    XCTAssertEqual(requestURI, tokenURL.absoluteString)
+    XCTAssertEqual(eidPin, "123456")
+    XCTAssertEqual(eidPinFlow, .authentication)
+    XCTAssertTrue((pushedInteractor as? MockIssuanceVerificationInteractor) === verificationInteractor)
+    verifyNoMoreInteractions(parInteractor)
   }
 
   func testTransportPinFlow_WhenOffline_ThenShowsNoInternetDialog() async {
@@ -537,31 +609,48 @@ final class PINViewModelTests: XCTestCase {
     verify(pinSessionInteractor, times(1)).set(pin: equal(to: "111111"))
   }
 
-  func testIssueEidPinFlow_WhenParRequestTimesOut_ThenOffersToStartAddingTheIdAgain() async {
-    sut = makeSUT(config: makeConfig(pinScreenType: .issueEidPinFlow))
-    stub(parInteractor) { mock in
-      when(mock.fetchPushAuthorisationRequest()).thenThrow(NetworkError.internetFailure(URLError(.timedOut)))
+  func testIssueEidPinFlow_WhenAuthenticationWasNotPrepared_ThenShowsInlineErrorAndStays() async {
+    let verificationInteractor = MockIssuanceVerificationInteractor()
+    stub(verificationInteractor) { mock in
+      when(mock.delegate.set(any())).thenDoNothing()
+      when(mock.authenticationTokenURL.get).thenReturn(nil)
     }
-    stub(router) { mock in
-      when(mock.isScreenOnBackStack(with: any())).thenReturn(true)
-      when(mock.popTo(with: any())).thenDoNothing()
-    }
+    sut = makeSUT(
+      config: makeConfig(pinScreenType: .issueEidPinFlow),
+      issuanceVarificationInteractor: verificationInteractor
+    )
 
     enterPIN("123456")
     await sut.onSendData()
-    await waitUntil { self.sut.isErrorPopupVisible }
-    XCTAssertFalse(sut.isInvalidPin)
-    XCTAssertEqual(sut.errorPopupViewModel.title, LocalizableStringKey.pidIssuanceTimeoutParRequestExpiredTitle.toString)
 
-    sut.errorPopupViewModel.primaryAction?()
+    XCTAssertTrue(sut.isInvalidPin)
+    XCTAssertEqual(sut.errorMessage, LocalizableStringKey.genericErrorDesc.toString)
+    verify(router, never()).push(with: any())
+    verifyNoMoreInteractions(parInteractor)
+  }
 
-    XCTAssertFalse(sut.isErrorPopupVisible)
-    let captor = ArgumentCaptor<AppRoute>()
-    verify(router).popTo(with: captor.capture())
-    guard case .featureIssuanceModule(.issuanceOnboardingCardView) = captor.value else {
-      return XCTFail("Expected to start over from the onboarding card")
+  func testSetCardPinTapped_WhenAuthenticationIsPrepared_ThenStopsItBeforeTheTransportPinFlow() async {
+    let verificationInteractor = MockIssuanceVerificationInteractor()
+    stub(verificationInteractor) { mock in
+      when(mock.delegate.set(any())).thenDoNothing()
+      when(mock.authenticationTokenURL.get).thenReturn(URL(string: "https://issuer.example/authorize"))
+      when(mock.stop()).thenDoNothing()
     }
-    verify(parInteractor, times(1)).fetchPushAuthorisationRequest()
+    sut = makeSUT(
+      config: makeConfig(pinScreenType: .issueEidPinFlow),
+      issuanceVarificationInteractor: verificationInteractor
+    )
+    let pushed = expectation(description: "Wait for the instructions to be pushed")
+    stub(router) { mock in
+      when(mock.push(with: any())).then { _ in
+        pushed.fulfill()
+      }
+    }
+
+    sut.setCardPinTapped()
+
+    await fulfillment(of: [pushed], timeout: 2)
+    verify(verificationInteractor).stop()
   }
 
   func testConfirmNewWalletPinFlow_WhenPinsDoNotMatch_ThenShowsConfiguredInvalidPinMessage() async {
@@ -672,6 +761,7 @@ final class PINViewModelTests: XCTestCase {
     let verificationInteractor = MockIssuanceVerificationInteractor()
     stub(verificationInteractor) { mock in
       when(mock.delegate.set(any())).thenDoNothing()
+      when(mock.authenticationTokenURL.get).thenReturn(nil)
     }
     sut = makeSUT(
       config: makeConfig(pinScreenType: .issueEidPinFlow),

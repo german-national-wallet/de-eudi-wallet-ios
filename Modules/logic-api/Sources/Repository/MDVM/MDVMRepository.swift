@@ -13,11 +13,11 @@ public protocol MDVMRepository {
   /// Returns stored MDVM registration values when both token and wi id are available.
   func getStoredRegistration() throws -> MDVMStoredRegistration?
 
-  func fetchChallenge() async throws -> String
+  func fetchChallenge(payload: MDVMChallengePayload) async throws -> MDVMChallenge
 
   func register(
     payload: MDVMRegistrationPayload,
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     privateKey: SecKey
   ) async throws
@@ -25,7 +25,7 @@ public protocol MDVMRepository {
   func renew(
     payload: MDVMRenewalPayload,
     mdvmWIID: String,
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     privateKey: SecKey
   ) async throws
@@ -59,8 +59,15 @@ final class MDVMRepositoryImpl: MDVMRepository {
 
   // MARK: - Challenge
 
-  func fetchChallenge() async throws -> String {
-    let result = try await networkManager.execute(with: MDVMChallengeRequest(), parameters: nil)
+  func fetchChallenge(payload: MDVMChallengePayload) async throws -> MDVMChallenge {
+    let body = try JSONEncoder().encode(payload)
+    let challengeRequest = MDVMChallengeRequest(
+      body: body,
+      additionalHeaders: [
+        MDVMConstants.Header.contentType: MDVMConstants.Header.ContentType.json
+      ]
+    )
+    let result = try await networkManager.execute(with: challengeRequest, parameters: nil)
     guard let data = result.data else {
       throw MDVMRepositoryError.invalidResponse
     }
@@ -70,7 +77,10 @@ final class MDVMRepositoryImpl: MDVMRepository {
     } catch {
       throw MDVMRepositoryError.decodingFailed
     }
-    return challengeResponse.mdvmAuthChallenge
+    return .init(
+      mdvmAuthChallenge: challengeResponse.mdvmAuthChallenge,
+      mdvmRaspChallenge: challengeResponse.mdvmRaspChallenge
+    )
   }
 
   // MARK: - Registration
@@ -87,7 +97,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
 
   func register(
     payload: MDVMRegistrationPayload,
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     privateKey: SecKey
   ) async throws {
@@ -99,7 +109,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
       contentDigest: contentDigest,
       fields: MDVMConstants.Signature.registerFields,
       signedHeaders: [
-        (MDVMConstants.Header.authChallenge, authChallenge),
+        (MDVMConstants.Header.authChallenge, challenge.mdvmAuthChallenge),
         (MDVMConstants.Header.mdvmToken, storedRegistration?.mdvmToken ?? ""),
         (MDVMConstants.Header.contentDigest, contentDigest),
         (MDVMConstants.Header.skipIntegrityChecks, String(skipIntegrityChecks))
@@ -107,12 +117,12 @@ final class MDVMRepositoryImpl: MDVMRepository {
       privateKey: privateKey
     )
     let headers = makeRegisterHeaders(
-      authChallenge: authChallenge,
+      challenge: challenge,
       skipIntegrityChecks: skipIntegrityChecks,
       contentDigest: signing.contentDigest,
       signatureInput: signing.signatureInput,
       signature: signing.signature,
-      mdvmToken: storedRegistration?.mdvmToken
+      mdvmToken: storedRegistration?.mdvmToken,
     )
 
     let result = try await networkManager.execute(
@@ -125,7 +135,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
   }
 
   private func makeRegisterHeaders(
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     contentDigest: String,
     signatureInput: String,
@@ -134,7 +144,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
   ) -> [String: String] {
     var headers = [
       MDVMConstants.Header.contentType: MDVMConstants.Header.ContentType.json,
-      MDVMConstants.Header.authChallenge: authChallenge,
+      MDVMConstants.Header.authChallenge: challenge.mdvmAuthChallenge,
       MDVMConstants.Header.skipIntegrityChecks: String(skipIntegrityChecks),
       MDVMConstants.Header.contentDigest: contentDigest,
       MDVMConstants.Header.signatureInput: "\(MDVMConstants.Signature.name)=\(signatureInput)",
@@ -162,7 +172,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
   func renew(
     payload: MDVMRenewalPayload,
     mdvmWIID: String,
-    authChallenge: String,
+    challenge: MDVMChallenge,
     skipIntegrityChecks: Bool,
     privateKey: SecKey
   ) async throws {
@@ -174,7 +184,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
       fields: MDVMConstants.Signature.renewalFields,
       signedHeaders: [
         (MDVMConstants.Header.mdvmWIID, mdvmWIID),
-        (MDVMConstants.Header.authChallenge, authChallenge),
+        (MDVMConstants.Header.authChallenge, challenge.mdvmAuthChallenge),
         (MDVMConstants.Header.contentDigest, contentDigest),
         (MDVMConstants.Header.skipIntegrityChecks, String(skipIntegrityChecks))
       ],
@@ -182,7 +192,7 @@ final class MDVMRepositoryImpl: MDVMRepository {
     )
     let headers = makeRenewalHeaders(
       mdvmWIID: mdvmWIID,
-      authChallenge: authChallenge,
+      authChallenge: challenge.mdvmAuthChallenge,
       skipIntegrityChecks: skipIntegrityChecks,
       contentDigest: signing.contentDigest,
       signatureInput: signing.signatureInput,

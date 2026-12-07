@@ -110,6 +110,47 @@ final class AppIntroViewModelTests: XCTestCase {
     verify(router, never()).push(with: any())
   }
 
+  func testOnSwipedToNextPage_WhenNotOnLastPage_ThenPushesNextIntroPage() {
+    let sut = makeSut(page: .benefits)
+
+    sut.onSwipedToNextPage()
+
+    let pushed = capturePushedRoute()
+    guard case .featureStartupModule(.appIntro(let config)) = pushed,
+          let introConfig = config as? AppIntroUiConfig else {
+      return XCTFail("Expected the next intro page, got \(String(describing: pushed))")
+    }
+    XCTAssertEqual(introConfig.page, .trust)
+    verify(interactor, never()).markAppIntroSeen()
+  }
+
+  func testOnSwipedToNextPage_WhenOnLastPage_ThenDoesNothing() {
+    let sut = makeSut(page: .trust)
+
+    sut.onSwipedToNextPage()
+
+    verify(router, never()).push(with: any())
+    verify(interactor, never()).markAppIntroSeen()
+  }
+
+  func testOnSwipedToPreviousPage_WhenNotOnFirstPage_ThenPopsRouter() {
+    let sut = makeSut(page: .trust)
+
+    sut.onSwipedToPreviousPage()
+
+    verify(router).pop()
+    verify(router, never()).push(with: any())
+  }
+
+  func testOnSwipedToPreviousPage_WhenOnFirstPage_ThenDoesNothing() {
+    let sut = makeSut(page: .digitalWallet)
+
+    sut.onSwipedToPreviousPage()
+
+    verify(router, never()).pop()
+    verify(router, never()).push(with: any())
+  }
+
   func testToggleAnimation_ThenFlipsPausedState() {
     let sut = makeSut(page: .digitalWallet)
 

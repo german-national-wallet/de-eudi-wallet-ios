@@ -41,22 +41,34 @@ final class PersonalDetailViewModel<Router: RouterHost>: ViewModel<Router, Perso
 
   }
   
+  var isPID: Bool {
+    viewState.documentType.isPID
+  }
+
+  var title: LocalizableStringKey {
+    isPID ? .pidPersonalDataTitle : .eaaDetailedDataTitle
+  }
+
+  var banner: LocalizableStringKey {
+    isPID ? .pidPersonalDataBanner : .eaaDetailedDataBanner
+  }
+
   func configureClaimDisplay() {
-    let allItems = viewState.document.docClaims.map { claim in
+    credentialDetailItems = listItems(for: viewState.document.docClaims)
+  }
+
+  private func listItems(for claims: [DocClaim]) -> [ListItem] {
+    claims.sorted { $0.order < $1.order }.flatMap { claim -> [ListItem] in
+      let title = claim.displayName ?? claim.name
+      if case .dictionary = claim.dataValue, let children = claim.children, !children.isEmpty {
+        return [ListItem(title: title, detail: "", index: claim.order, isSectionHeader: true)] + listItems(for: children)
+      }
       let rawValue = claim.children?.first?.stringValue ?? claim.stringValue
-      
       let value = rawValue.isValidISODate()
       ? convertDateFormat(rawValue, fromFormat: DateFormatType.iso8601DateTime.rawValue)
       : rawValue
-      
-      return ListItem(
-        title: claim.displayName ?? claim.name,
-        detail: value,
-        index: claim.order
-      )
+      return [ListItem(title: title, detail: value, index: claim.order)]
     }
-    
-    credentialDetailItems = allItems.sorted { $0.index < $1.index }
   }
   
   private func convertDateFormat(_ date: String, fromFormat: String = DateFormatType.yyyyMMdd.rawValue, toFormat: String = "dd. MMM yyyy") -> String {
@@ -86,13 +98,13 @@ final class PersonalDetailViewModel<Router: RouterHost>: ViewModel<Router, Perso
     let title: String
     let detail: String
     let index: Int
-    let showDivider: Bool
-    
-    init(title: String, detail: String, index: Int, showDivider: Bool = false) {
+    let isSectionHeader: Bool
+
+    init(title: String, detail: String, index: Int, isSectionHeader: Bool = false) {
       self.title = title
       self.detail = detail
       self.index = index
-      self.showDivider = showDivider
+      self.isSectionHeader = isSectionHeader
     }
   }
 }

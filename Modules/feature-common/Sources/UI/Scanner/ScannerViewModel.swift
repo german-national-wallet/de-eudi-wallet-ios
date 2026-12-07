@@ -13,20 +13,20 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
+import AVFoundation
 import logic_ui
 import logic_core
 import logic_resources
 import logic_business
 
 @Copyable
-struct ScannerState: ViewState {
+public struct ScannerState: ViewState {
 
   let config: ScannerUiConfig
   let error: LocalizableStringKey?
   let showInformativeText: Bool
   let informativeTest: LocalizableStringKey
   let allowScanning: Bool
-  let failedScanAttempts: Int
 
   var title: LocalizableStringKey {
     return config.flow.title
@@ -37,23 +37,25 @@ struct ScannerState: ViewState {
   }
 }
 
-private extension ScannerState {
-  static let MAX_ALLOWED_FAILED_SCANS = 5
-}
-
-final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState> {
+public final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState> {
 
   private let interactor: ScannerInteractor
+  private let deepLinkController: DeepLinkController
+  private let prefsController: PrefsController
 
-  init(
+  public init(
     config: any UIConfigType,
     router: Router,
-    interactor: ScannerInteractor
+    interactor: ScannerInteractor,
+    deepLinkController: DeepLinkController,
+    prefsController: PrefsController
   ) {
     guard let config = config as? ScannerUiConfig else {
       fatalError("ScannerViewModel:: Invalid configuraton")
     }
     self.interactor = interactor
+    self.deepLinkController = deepLinkController
+    self.prefsController = prefsController
     super.init(
       router: router,
       initialState: .init(
@@ -61,8 +63,7 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
         error: nil,
         showInformativeText: false,
         informativeTest: config.flow.informativeText,
-        allowScanning: true,
-        failedScanAttempts: 0
+        allowScanning: true
       )
     )
   }
@@ -88,18 +89,14 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
         ).isValid
       }.value
 
-      if isValid {
-        await self.onScanResultValidated(scanResult: scanResult)
+      if isValid, let link = supportedLink(for: scanResult) {
+        setState { $0.copy(showInformativeText: false) }
+        await self.onScanResultValidated(scanResult: scanResult, action: link.action)
       } else {
-
-        let updatedFailedAttempts = viewState.failedScanAttempts + 1
-        let maxFailedAttemptsExceeded = updatedFailedAttempts > ScannerState.MAX_ALLOWED_FAILED_SCANS
-
         setState {
           $0.copy(
-            showInformativeText: maxFailedAttemptsExceeded,
-            allowScanning: true,
-            failedScanAttempts: updatedFailedAttempts
+            showInformativeText: true,
+            allowScanning: true
           )
         }
       }
@@ -116,21 +113,37 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
     UIApplication.shared.openAppSettings()
   }
 
-  private func onScanResultValidated(scanResult: String) async {
-    switch viewState.config.flow {
-    case .presentation:
+  func onSceneActive() {
+    guard viewState.error != nil,
+          AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+    else { return }
+    setState { $0.copy(error: nil) }
+  }
+
+  private func supportedLink(for scanResult: String) -> DeepLink.Executable? {
+    guard let url = URL(string: scanResult),
+          let link = deepLinkController.hasDeepLink(url: url)
+    else { return nil }
+    return switch link.action {
+    case .openid4vp, .haip_vp, .credential_offer, .haip_vci: link
+    case .external: nil
+    }
+  }
+
+  private func onScanResultValidated(scanResult: String, action: DeepLink.Action) async {
+    switch action {
+    case .openid4vp, .haip_vp:
       router.push(
-        with: .featurePresentationModule(
-          .presentationRequest(
-            presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
-            originator: .featureDashboardModule(.dashboard)
-          )
+        with: .presentationEntry(
+          presentationCoordinator: await interactor.startCrossDevicePresentation(scanResult: scanResult),
+          originator: .featureDashboardModule(.dashboard),
+          prefsController: prefsController
         )
       )
-    case .issuing(let config):
+    case .credential_offer, .haip_vci:
       router.push(
         with: .featureIssuanceModule(
-          .credentialOfferRequest(
+          .credentialOfferConsentView(
             config: UIConfig.Generic(
               arguments: ["uri": scanResult],
               navigationSuccessType: .popTo(.featureDashboardModule(.dashboard)),
@@ -139,6 +152,8 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
           )
         )
       )
+    case .external:
+      break
     }
   }
 

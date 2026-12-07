@@ -16,6 +16,8 @@ struct CredentialDetailsHeader: View {
     static let logoMaxHeight: CGFloat = 60
     static let logoPadding: CGFloat = DSStyle.Spacers.SPACING_MEDIUM_SMALL
     static let logoTopPadding: CGFloat = DSStyle.Spacers.SPACING_SMALL
+    static let localLogoSize: CGFloat = 68
+    static let backButtonSize: CGFloat = 40
   }
 
   private let title: String
@@ -23,6 +25,8 @@ struct CredentialDetailsHeader: View {
   private let logoURL: String
   private let backgroundColor: Color?
   private let backgroundImageURL: String
+  private let backgroundImage: Image?
+  private let localLogo: Image?
   let onBack: () -> Void
 
   public init(
@@ -31,6 +35,8 @@ struct CredentialDetailsHeader: View {
     logoURL: String = "",
     backgroundColor: Color?,
     backgroundImageURL: String = "",
+    backgroundImage: Image? = nil,
+    logo: Image? = nil,
     onBack: @escaping () -> Void
   ) {
     self.title = title
@@ -38,11 +44,13 @@ struct CredentialDetailsHeader: View {
     self.logoURL = logoURL
     self.backgroundColor = backgroundColor
     self.backgroundImageURL = backgroundImageURL
+    self.backgroundImage = backgroundImage
+    self.localLogo = logo
     self.onBack = onBack
   }
 
   private var hasBackgroundImage: Bool {
-    !backgroundImageURL.isEmpty
+    backgroundImage != nil || !backgroundImageURL.isEmpty
   }
 
   var body: some View {
@@ -59,24 +67,15 @@ struct CredentialDetailsHeader: View {
     ZStack(alignment: .topLeading) {
       GeometryReader { geometry in
         ZStack(alignment: .bottom) {
-          AsyncImage(
-            url: URL(string: backgroundImageURL),
-            transaction: Transaction(animation: .easeInOut(duration: 0.25))
-          ) { phase in
-            switch phase {
-            case .success(let image):
-              image
-                .resizable()
-                .scaledToFill()
-            case .empty:
-              Color.clear
-                .overlay(ProgressView())
-            default:
-              Color.clear
-            }
+          if let backgroundImage {
+            backgroundImage
+              .resizable()
+              .scaledToFill()
+              .frame(width: geometry.size.width, height: geometry.size.height)
+              .clipped()
+          } else {
+            remoteBackground(size: geometry.size)
           }
-          .frame(width: geometry.size.width, height: geometry.size.height)
-          .clipped()
 
           credentialInfoCard
             .frame(width: geometry.size.width)
@@ -88,13 +87,41 @@ struct CredentialDetailsHeader: View {
     }
   }
 
+  private func remoteBackground(size: CGSize) -> some View {
+    AsyncImage(
+      url: URL(string: backgroundImageURL),
+      transaction: Transaction(animation: .easeInOut(duration: 0.25))
+    ) { phase in
+      switch phase {
+      case .success(let image):
+        image
+          .resizable()
+          .scaledToFill()
+      case .empty:
+        Color.clear
+          .overlay(ProgressView())
+      default:
+        Color.clear
+      }
+    }
+    .frame(width: size.width, height: size.height)
+    .clipped()
+  }
+
   private var backButton: some View {
     Button(action: onBack) {
-      Theme.shared.image.backButtonIcon
+      Theme.shared.image.arrowBackIcon
+        .renderingMode(.template)
         .resizable()
         .scaledToFit()
-        .frame(width: DSStyle.Spacers.SPACING_EXTRA_LARGE, height: DSStyle.Spacers.SPACING_EXTRA_LARGE)
+        .foregroundColor(DSColor.onSurface)
+        .frame(width: DSStyle.Sizes.Icons.large, height: DSStyle.Sizes.Icons.large)
+        .frame(width: Layout.backButtonSize, height: Layout.backButtonSize)
+        .background(DSColor.tertiaryContainer)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(DSColor.tertiaryOutline, lineWidth: 1))
     }
+    .accessibilityIdentifier("headerBackButton")
     .padding([.top, .leading], DSStyle.Spacers.SPACING_MEDIUM)
   }
 
@@ -102,24 +129,37 @@ struct CredentialDetailsHeader: View {
     HStack(spacing: 0) {
       VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_EXTRA_SMALL) {
         Text(title)
-          .font(DSTypography.Title.medium)
+          .font(DSTypography.Body.large)
           .foregroundColor(DSColor.onSurface)
           .accessibilityIdentifier("credentialTitleView")
 
         if !issuer.isEmpty {
           Text(issuer)
-            .font(DSTypography.Body.medium)
+            .font(DSTypography.Body.large)
             .foregroundColor(DSColor.onSurfaceVariant)
         }
       }
       .padding(DSStyle.Spacers.SPACING_MEDIUM)
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      logoPanel
+      if let localLogo {
+        localLogo
+          .resizable()
+          .scaledToFit()
+          .frame(width: Layout.localLogoSize, height: Layout.localLogoSize)
+          .padding(.trailing, DSStyle.Spacers.SPACING_MEDIUM)
+          .accessibilityHidden(true)
+      } else {
+        logoPanel
+      }
     }
     .frame(height: Layout.cardHeight)
     .background(DSColor.surface)
-    .clipShape(RoundedCorner(radius: DSStyle.Sizes.CornerRadius.large, corners: [.topLeft, .topRight]))
+    .clipShape(RoundedCorner(radius: DSStyle.Sizes.CornerRadius.xLarge1, corners: [.topLeft, .topRight]))
+    .overlay(
+      RoundedCorner(radius: DSStyle.Sizes.CornerRadius.xLarge1, corners: [.topLeft, .topRight])
+        .stroke(DSColor.outlineVariant, lineWidth: 1)
+    )
     // Light-grey separator underneath the header card.
     .overlay(alignment: .bottom) {
       Rectangle()

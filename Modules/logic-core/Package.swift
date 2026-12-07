@@ -14,12 +14,16 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/german-national-wallet/de-eudi-lib-ios-wallet-kit.git",
-      revision: "ffa947404a6974244e253e0735b6690980257691"
+      revision: "09ee14bf16bb1862fa14c7644c9b570da0c696c3"
     ),
-    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vp-swift.git", exact: "0.44.1"),
-    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vci-swift.git", exact: "0.55.6"),
+    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vp-swift.git", exact: "0.44.3"),
+    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vci-swift.git", exact: "0.55.7"),
     .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.3"),
     .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.0"),
+    .package(
+      name: "logic-rasp",
+      path: "../logic-rasp"
+    ),
     .package(
       name: "logic-resources",
       path: "../logic-resources"
@@ -49,6 +53,7 @@ let package = Package(
     .target(
       name: "logic-core",
       dependencies: [
+        "logic-rasp",
         "logic-resources",
         "logic-business",
         "logic-api",
@@ -74,6 +79,7 @@ let package = Package(
     .testTarget(
       name: "logic-core-tests",
       dependencies: [
+        "logic-rasp",
         "logic-core",
         "logic-business",
         "logic-api",

@@ -16,7 +16,7 @@ public final class ConfirmationPopupViewModel: ObservableObject {
   @Published public var detail: String = ""
   public var errorCode: String = ""
   public var traceId: String = ""
-  @Published public var isTraceIdCopied: Bool = false
+  public var onLogConsent: ((String) -> Void)?
 
   var confirmButtonBackgroundColor: Color = DSColor.primary
   var infoIcon: Image?
@@ -34,6 +34,7 @@ public final class ConfirmationPopupViewModel: ObservableObject {
     detail: String,
     errorCode: String = "",
     traceId: String = "",
+    onLogConsent: ((String) -> Void)? = nil,
     infoIcon: Image? = nil,
     titleIcon: Image? = nil,
     confirmButtonBackgroundColor: Color = DSColor.primary,
@@ -47,16 +48,23 @@ public final class ConfirmationPopupViewModel: ObservableObject {
     self.detail = detail
     self.errorCode = errorCode
     self.traceId = traceId
+    self.onLogConsent = onLogConsent
     self.infoIcon = infoIcon
     self.titleIcon = titleIcon
     self.confirmButtonBackgroundColor = confirmButtonBackgroundColor
     self.primaryAction = primaryAction
     self.secondaryAction = secondaryAction
     self.isVisible = true
-    self.isTraceIdCopied = false
     self.primaryButtontitle = primaryButtontitle
     self.primaryButtonTrailingIcon = primaryButtonTrailingIcon
     self.secondaryButtontitle = secondaryButtontitle
+  }
+
+  var displayedDetail: String {
+    let showsDiagnosticReport = !traceId.isEmpty && onLogConsent != nil
+    return showsDiagnosticReport && detail == LocalizableStringKey.globalErrorParagraph.toString
+      ? LocalizableStringKey.globalErrorParagraphLogs.toString
+      : detail
   }
 
   public func onConfirm() {
@@ -69,20 +77,11 @@ public final class ConfirmationPopupViewModel: ObservableObject {
     isVisible = false
   }
   
-  public func copyTraceId() {
-    UIPasteboard.general.string = traceId
-    isTraceIdCopied = true
-    
-    // Reset the copied state after 2 seconds
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-      self.isTraceIdCopied = false
-    }
-  }
-  
   /// The single way to present a WPB / MDVM / RWSCA failure.
   public func configure(
     backendError: BackendError,
     analyticsTraceId: String = "",
+    onLogConsent: ((String) -> Void)? = nil,
     primaryAction: @escaping () -> Void
   ) {
     let content = backendError.errorContent
@@ -91,6 +90,7 @@ public final class ConfirmationPopupViewModel: ObservableObject {
       detail: content.paragraph.toString,
       errorCode: backendError.errorCode,
       traceId: backendError.traceId.isEmpty ? analyticsTraceId : backendError.traceId,
+      onLogConsent: onLogConsent,
       titleIcon: content.icon.image,
       primaryButtontitle: content.primaryButtonTitle?.toString
         ?? LocalizableStringKey.globalErrorPrimaryButtonTitle.toString,

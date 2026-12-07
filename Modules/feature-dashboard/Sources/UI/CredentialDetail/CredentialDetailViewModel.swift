@@ -10,6 +10,7 @@ import feature_startup
 import feature_common
 import logic_business
 import logic_api
+import logic_analytics
 
 @Copyable
 struct UserProfileState: ViewState {
@@ -21,11 +22,13 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
   private let deepLinkController: DeepLinkController
   private let pidRevokeInteractor: PIDRevokeInteractor
   private let connectivityMonitor: NetworkConnectivityMonitor
+  private let analyticsController: AnalyticsController
 
   @Published var documentName: String = ""
   @Published var validityDate: String = ""
   @Published var documentIssuanceDate: String = ""
   @Published var isErrorPopupVisible = false
+  @Published var isDeleteConfirmationVisible = false
   @Published var noInternetDialog = NoInternetDialogState()
   var errorPopupViewModel = ConfirmationPopupViewModel()
 
@@ -35,12 +38,14 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
     document: DocClaimsDecodable,
     deepLinkController: DeepLinkController,
     pidRevokeInteractor: PIDRevokeInteractor,
-    connectivityMonitor: NetworkConnectivityMonitor
+    connectivityMonitor: NetworkConnectivityMonitor,
+    analyticsController: AnalyticsController
   ) {
     self.interactor = interactor
     self.deepLinkController = deepLinkController
     self.pidRevokeInteractor = pidRevokeInteractor
     self.connectivityMonitor = connectivityMonitor
+    self.analyticsController = analyticsController
 
     super.init(
       router: router,
@@ -54,12 +59,41 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
   func viewProfileDetailTapped() {
     router.push(with: .featureDashboardModule(.personalDetail(viewState.document)))
   }
+
+  func viewIssuerDetailTapped() {
+    guard !isCredentialPID() else {
+      router.push(with: .featureIssuanceModule(.pidIssuerDetailsView))
+      return
+    }
+    let doc = viewState.document
+    let issuerHost = doc.credentialIssuerIdentifier.flatMap { URL(string: $0)?.host } ?? ""
+    router.push(
+      with: .featureIssuanceModule(
+        .documentIssuerDetailsView(
+          issuerURL: doc.credentialIssuerIdentifier,
+          credentialConfigurationId: doc.configurationIdentifier,
+          issuerName: doc.issuerName.isEmpty ? issuerHost : doc.issuerName,
+          issuerLogoURL: doc.issuerLogo?.absoluteString
+        )
+      )
+    )
+  }
   
   func setData() {
     let doc = viewState.document
     setIssuerName(doc)
-    setPIDExpirationDate(doc)
+    setExpirationDate(doc)
     setIssuanceDate(createdDate: doc.createdAt)
+    if isCredentialPID() {
+      Task { await setRefreshTokenExpiryDate(documentId: doc.id) }
+    }
+  }
+
+  func setRefreshTokenExpiryDate(documentId: String) async {
+    guard let expiry = await interactor.getWalletKitController().refreshTokenExpiryDate(documentId: documentId) else {
+      return
+    }
+    validityDate = expiry.formatDate(format: "dd.MM.yyyy")
   }
   
   private func setIssuerName(_ doc: DocClaimsDecodable) {
@@ -70,19 +104,25 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
     }
   }
   
-  private func setPIDExpirationDate(_ doc: DocClaimsDecodable) {
-    if let expirationDate = doc.docClaims.first(where: { $0.name == "exp" || $0.name == "expiry_date" })?.dataValue.description {
+  private func setExpirationDate(_ doc: DocClaimsDecodable) {
+    if let expirationDate = doc.docClaims.first(where: { $0.name == "exp" || $0.name == "expiry_date" })?.dataValue.displayString {
       if let date = Date.convertISO8601String(expirationDate) {
         validityDate = date
       } else {
         validityDate = expirationDate
       }
+    } else if !isCredentialPID(), let validUntil = doc.validUntil {
+      validityDate = validUntil.formatDate(format: "dd.MM.yyyy")
     }
   }
   
   func isCredentialPID() -> Bool {
     let rawValue = viewState.document.documentTypeIdentifier.rawValue
     return DocumentTypeIdentifier(rawValue: rawValue) == .mDocPid || DocumentTypeIdentifier(rawValue: rawValue) == .sdJwtPid
+  }
+
+  func deleteButtonTapped() {
+    isDeleteConfirmationVisible = true
   }
 
   func deleteCredential() async throws {
@@ -101,7 +141,10 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
       )
       return
     } catch let error as BackendError {
-      errorPopupViewModel.configure(backendError: error) { [weak self] in
+      errorPopupViewModel.configure(
+        backendError: error,
+        onLogConsent: analyticsController.sendRecentLogs(traceID:)
+      ) { [weak self] in
         self?.isErrorPopupVisible = false
       }
       isErrorPopupVisible = true

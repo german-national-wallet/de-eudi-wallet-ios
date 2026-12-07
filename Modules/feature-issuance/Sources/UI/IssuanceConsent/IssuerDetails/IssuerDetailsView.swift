@@ -42,55 +42,23 @@ struct IssuerDetailsView<Router: RouterHost>: View {
                   .frame(width: 70, height: 70)
               }
 
-              let details = viewModel.viewState.config.issuerDetails
-              if !details.name.isEmpty {
-                PidIssuerDetailsCell(
-                  title: .name,
-                  value: details.name,
-                  imageIcon: Theme.shared.image.balance
-                )
-              }
-              if !details.address.isEmpty {
-                PidIssuerDetailsCell(
-                  title: .address,
-                  value: details.address,
-                  imageIcon: Theme.shared.image.locationOn
-                )
-              }
-
-              if !details.email.isEmpty {
-                PidIssuerDetailsCell(
-                  title: .email,
-                  value: details.email,
-                  imageIcon: Theme.shared.image.language
-                )
-              }
-
-              if !details.dataProtectionURL.isEmpty {
-                PidIssuerDetailsCell(
-                  title: .privacyPolicy,
-                  value: details.dataProtectionURL,
-                  imageIcon: Theme.shared.image.verifiedUser
-                )
-              }
-
-              if !details.certificateExpirationDate.isEmpty {
-                PidIssuerDetailsCell(
-                  title: .certificateValidUntil,
-                  value: details.certificateExpirationDate,
-                  imageIcon: Theme.shared.image.storefront
-                )
+              if let certificate = viewModel.viewState.config.certificate {
+                certificateDetails(certificate)
+              } else {
+                registrationDetails(viewModel.viewState.config.issuerDetails)
               }
             }
           }
           .padding()
           
-          DSSecondaryButton(
-            title: LocalizableStringKey.reportProblem.toString,
-            trailingIcon: Theme.shared.image.externalLink,
-            action: viewModel.reportProblem
-          )
-          .padding()
+          if viewModel.viewState.config.certificate == nil {
+            DSSecondaryButton(
+              title: LocalizableStringKey.reportProblem.toString,
+              trailingIcon: Theme.shared.image.externalLink,
+              action: viewModel.reportProblem
+            )
+            .padding()
+          }
         }
         .scrollIndicators(.hidden)
         .sheet(isPresented: $showInfoSheet) {
@@ -103,7 +71,88 @@ struct IssuerDetailsView<Router: RouterHost>: View {
       }
     }
   
+    .task {
+      await viewModel.loadIssuerRegistration()
+    }
     .background(EnableSwipeBackGesture())
+  }
+
+  @ViewBuilder
+  private func registrationDetails(_ details: IssuerDetails) -> some View {
+    PidIssuerDetailsCell(
+      title: .issuerTradeName,
+      value: details.tradeName,
+      imageIcon: Theme.shared.image.storefront
+    )
+    PidIssuerDetailsCell(
+      title: .issuerLegalName,
+      value: details.legalName,
+      imageIcon: Theme.shared.image.balance
+    )
+    PidIssuerDetailsCell(
+      title: .issuerIdentifier,
+      value: details.identifier,
+      imageIcon: Theme.shared.image.idCard
+    )
+    PidIssuerDetailsCell(
+      title: .issuerCountry,
+      value: details.country,
+      imageIcon: Theme.shared.image.language
+    )
+    PidIssuerDetailsCell(
+      title: .issuerSupport,
+      value: details.supportURI,
+      imageIcon: Theme.shared.image.help
+    )
+  }
+
+  @ViewBuilder
+  private func certificateDetails(_ certificate: EIDCertificateInfo) -> some View {
+    sectionTitle(.pidIssuanceDataConsentIssuerTitle)
+    PidIssuerDetailsCell(
+      title: .name,
+      value: certificate.subjectName,
+      imageIcon: Theme.shared.image.storefront
+    )
+    if let subjectURL = certificate.subjectURL {
+      PidIssuerDetailsCell(
+        title: .pidIssuanceDataConsentIssuerWebsite,
+        value: subjectURL,
+        imageIcon: Theme.shared.image.language
+      )
+    }
+    PidIssuerDetailsCell(
+      title: .certificateValidUntil,
+      value: viewModel.certificateValidity(certificate),
+      imageIcon: Theme.shared.image.event
+    )
+
+    sectionTitle(.pidIssuanceDataConsentIssuerCertificateIssuerTitle)
+    PidIssuerDetailsCell(
+      title: .name,
+      value: certificate.issuerName,
+      imageIcon: Theme.shared.image.balance
+    )
+    if let issuerURL = certificate.issuerURL {
+      PidIssuerDetailsCell(
+        title: .pidIssuanceDataConsentIssuerWebsite,
+        value: issuerURL,
+        imageIcon: Theme.shared.image.language
+      )
+    }
+
+    if !certificate.termsOfUsage.isEmpty {
+      sectionTitle(.pidIssuanceDataConsentIssuerProviderInformationTitle)
+      Text(verbatim: certificate.termsOfUsage)
+        .foregroundStyle(DSColor.onBackground)
+        .font(DSTypography.Body.large)
+        .kerning(DSStyle.FontKerning.regular)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private func sectionTitle(_ title: LocalizableStringKey) -> some View {
+    DSTitleLabel(title, font: DSTypography.Label.large, color: DSColor.onBackgroundVariant)
   }
   
   private struct PidIssuerDetailsCell: View {
@@ -114,7 +163,10 @@ struct IssuerDetailsView<Router: RouterHost>: View {
     var body: some View {
       HStack {
         imageIcon
-        
+          .resizable()
+          .scaledToFit()
+          .frame(width: DSStyle.Sizes.Icons.large, height: DSStyle.Sizes.Icons.large)
+
         VStack(alignment: .leading) {
           Text(title)
             .foregroundStyle(DSColor.onBackground)
@@ -122,7 +174,7 @@ struct IssuerDetailsView<Router: RouterHost>: View {
             .fontWeight(DSStyle.FontWeight.regular_400)
             .kerning(DSStyle.FontKerning.regular)
           
-          Text(value)
+          Text(value.isEmpty ? " " : value)
             .foregroundStyle(DSColor.onBackground)
             .font(DSTypography.Body.large)
             .kerning(DSStyle.FontKerning.regular)

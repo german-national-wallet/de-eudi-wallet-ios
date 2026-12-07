@@ -11,8 +11,8 @@ import feature_common
 struct PresentationErrorDialogView: View {
   let config: PresentationErrorDialogConfig
   let onAction: (PresentationErrorDialogConfig.Action) -> Void
+  var onLogConsent: ((String) -> Void)?
 
-  @State private var isTraceIdCopied = false
   @AccessibilityFocusState private var isTitleFocused: Bool
 
   var body: some View {
@@ -37,23 +37,13 @@ struct PresentationErrorDialogView: View {
           .accessibilityAddTraits(.isHeader)
           .accessibilityFocused($isTitleFocused)
 
-        Text(config.message.toString)
+        Text((!config.traceId.isEmpty && onLogConsent != nil && config.message == .globalErrorParagraph ? .globalErrorParagraphLogs : config.message).toString)
           .font(DSTypography.Body.large)
           .foregroundStyle(DSColor.onSurfaceVariant)
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
 
-        if config.errorCode != nil || !config.traceId.isEmpty {
-          VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM) {
-            if let errorCode = config.errorCode {
-              diagnosticRow(label: .globalErrorCodeTitle, value: errorCode)
-            }
-            if !config.traceId.isEmpty {
-              traceRow
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        TechnicalErrorDetailsView(errorCode: config.errorCode ?? "", traceId: config.traceId)
 
         VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_SMALL) {
           DSPrimaryButton(title: config.primary.title.toString, trailingIcon: config.primary.trailingIcon) {
@@ -68,6 +58,8 @@ struct PresentationErrorDialogView: View {
             }
             .accessibilityIdentifier("presentationErrorSecondaryButton")
           }
+
+          ErrorSupportButtons(traceId: config.traceId, onSendReport: onLogConsent)
         }
         .padding(.top, DSStyle.Spacers.SPACING_SMALL)
       }
@@ -81,45 +73,6 @@ struct PresentationErrorDialogView: View {
     }
     .onAppear {
       isTitleFocused = true
-    }
-  }
-
-  private var traceRow: some View {
-    HStack(spacing: DSStyle.Spacers.SPACING_SMALL) {
-      diagnosticRow(label: .globalTraceIdTitle, value: config.traceId)
-      Button(action: copyTraceId) {
-        Image(systemName: isTraceIdCopied ? "checkmark" : "doc.on.doc")
-          .font(.system(size: DSStyle.Sizes.Icons.medium))
-          .foregroundStyle(isTraceIdCopied ? DSColor.primary : DSColor.onSurfaceVariant)
-          .iconButtonSlot()
-      }
-      .accessibilityLabel(Text(LocalizableStringKey.settingsRevocationKeyCopyButton.toLocalizedStringKey))
-      .accessibilityIdentifier("presentationErrorCopyTraceIdButton")
-    }
-  }
-
-  private func diagnosticRow(label: LocalizableStringKey, value: String) -> some View {
-    VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_EXTRA_SMALL) {
-      Text(label.toString)
-        .foregroundStyle(DSColor.onSurfaceVariant)
-      Text(value)
-        .foregroundStyle(DSColor.onSurface)
-        .textSelection(.enabled)
-    }
-    .font(DSTypography.Body.medium)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
-  }
-
-  private func copyTraceId() {
-    UIPasteboard.general.string = config.traceId
-    isTraceIdCopied = true
-    UIAccessibility.post(
-      notification: .announcement,
-      argument: LocalizableStringKey.settingsRevocationKeyCopiedButton.toString
-    )
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-      isTraceIdCopied = false
     }
   }
 }

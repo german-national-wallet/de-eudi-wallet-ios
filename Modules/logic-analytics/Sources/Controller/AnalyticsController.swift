@@ -22,6 +22,7 @@ public protocol AnalyticsController {
   @discardableResult
   func endTrace(finalAttributes: [String: String], errorDescription: String?) -> String?
   var currentTraceID: String? { get }
+  func sendRecentLogs(traceID: String)
 }
 
 final class AnalyticsControllerImpl: AnalyticsController {
@@ -64,5 +65,9 @@ final class AnalyticsControllerImpl: AnalyticsController {
 
   var currentTraceID: String? {
     analyticsConfig?.analyticsProviders.values.compactMap(\.currentTraceID).first
+  }
+
+  func sendRecentLogs(traceID: String) {
+    analyticsConfig?.analyticsProviders.values.forEach { $0.sendRecentLogs(traceID: traceID) }
   }
 }

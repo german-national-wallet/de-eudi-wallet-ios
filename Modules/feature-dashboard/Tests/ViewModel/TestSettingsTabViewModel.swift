@@ -8,6 +8,8 @@
 import XCTest
 import Cuckoo
 import logic_business
+import logic_core
+import logic_resources
 @testable import logic_ui
 @testable import feature_dashboard
 
@@ -74,6 +76,25 @@ final class TestSettingsTabViewModel: XCTestCase {
     let captor = ArgumentCaptor<AppRoute>()
     verify(router).push(with: captor.capture())
     XCTAssertEqual(captor.value?.info.key, AppRoute.featureDashboardModule(.debugConfig).info.key)
+  }
+
+  func testLegalSection_WhenBuilt_ThenAccessibilityStatementFollowsAbout() throws {
+    let sut = makeSUT()
+
+    let legal = try XCTUnwrap(sut.viewState.sections.first { $0.id == "settingsLegalSection" })
+    let ids = legal.items.map(\.id)
+    let aboutIndex = try XCTUnwrap(ids.firstIndex(of: "settingsAboutItem"))
+
+    XCTAssertEqual(ids[aboutIndex + 1], "settingsAccessibilityItem")
+    XCTAssertEqual(try item("settingsAccessibilityItem", in: sut).title, .settingsOverviewListAccessibility)
+  }
+
+  func testAccessibilityItem_WhenTapped_ThenPresentsAccessibilityStatementLink() throws {
+    let sut = makeSUT()
+
+    try item("settingsAccessibilityItem", in: sut).action()
+
+    XCTAssertEqual(sut.viewState.presentedWebLink?.url, AppEnvironment.accessibilityStatementLink)
   }
 
   private func makeSUT() -> SettingsTabViewModel<MockRouterHost> {

@@ -73,6 +73,9 @@ public final class DashboardRouter {
           ),
           connectivityMonitor: DIGraph.resolver.force(
             NetworkConnectivityMonitor.self
+          ),
+          analyticsController: DIGraph.resolver.force(
+            AnalyticsController.self
           )
         )
       ).eraseToAnyView()

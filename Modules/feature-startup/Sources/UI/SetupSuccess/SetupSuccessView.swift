@@ -6,56 +6,62 @@
 import SwiftUI
 import logic_ui
 import logic_resources
-import logic_business
+import feature_common
 
 struct SetupSuccessView<Router: RouterHost>: View {
-
   @ObservedObject private var viewModel: SetupSuccessViewModel<Router>
-
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  private let animationSize: CGFloat = 200
-  private let titlePullUp: CGFloat = DSStyle.Spacers.SPACING_EXTRA_LARGE
-  private let reducedMotionDisplayDuration: TimeInterval = 1.5
+  private let reducedMotionDisplayDuration: Duration = .seconds(1.5)
 
   init(with viewModel: SetupSuccessViewModel<Router>) {
     self.viewModel = viewModel
   }
 
   var body: some View {
-    ContentScreenView(allowBackGesture: false) {
-      VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM) {
-        Spacer()
-
-        LottieAnimationView(
-          asset: .successInline,
-          size: animationSize,
-          isPaused: reduceMotion,
+    Group {
+      if reduceMotion {
+        reducedMotionContent
+      } else {
+        ContentSuccessView(
+          successText: successText,
           onFinished: viewModel.onAnimationFinished
         )
-
-        Text(.appOnboardingSetupSuccessTitle)
-          .font(DSTypography.Title.medium)
-          .foregroundStyle(DSColor.onBackground)
-          .multilineTextAlignment(.center)
-          .offset(y: -titlePullUp)
-          .accessibilityAddTraits(.isHeader)
-          .accessibilityIdentifier("setupSuccessTitle")
-
-        Spacer()
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(DSColor.background)
+    .navigationBarHidden(true)
+    .navigationBarBackButtonHidden()
+    .background(DisableSwipeBackGesture())
     .onAppear {
-      UIAccessibility.post(
-        notification: .screenChanged,
-        argument: LocalizableStringKey.appOnboardingSetupSuccessTitle.toString
-      )
+      UIAccessibility.post(notification: .screenChanged, argument: successText)
     }
-    .task {
+    .task(id: reduceMotion) {
       guard reduceMotion else { return }
-      try? await Task.sleep(nanoseconds: reducedMotionDisplayDuration.nanoseconds)
+      do {
+        try await Task.sleep(for: reducedMotionDisplayDuration)
+      } catch {
+        return
+      }
       viewModel.onAnimationFinished()
     }
+  }
+
+  private var successText: String {
+    LocalizableStringKey.appOnboardingSetupSuccessTitle.toString
+  }
+
+  private var reducedMotionContent: some View {
+    VStack {
+      Spacer()
+      VideoAnimationView(asset: .successInline, size: 260, isPaused: true)
+        .frame(width: 50, height: 50)
+      DSTitleLabel(successText, alignment: .center)
+        .padding(.top, DSStyle.Spacers.SPACING_LARGE_MEDIUM)
+        .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+        .frame(maxWidth: .infinity)
+      Spacer()
+    }
+    .frame(maxWidth: .infinity)
   }
 }

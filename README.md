@@ -53,8 +53,9 @@ xcodebuild build -project IDGo.xcodeproj -scheme "IDGo Dev" \
   -skipMacroValidation -skipPackagePluginValidation
 ```
 
-The only omission that changes the build is the brand typeface, which degrades
-typography but nothing else — see [Fonts](#fonts).
+Two omissions change the build: the brand typeface, which degrades typography
+but nothing else — see [Fonts](#fonts) — and the runtime application
+self-protection SDK — see [RASP](#rasp).
 
 ## Supplying your own services
 
@@ -83,7 +84,12 @@ internal one, so this list cannot silently rot.
 | `PID_PRIVACY_POLICY_LINK_EN`, `PID_PRIVACY_POLICY_LINK_DE` | Privacy policy shown on the PID issuance overview screen, picked by the app's UI language |
 | `TERMS_AND_CONDITIONS_LINK_EN`, `TERMS_AND_CONDITIONS_LINK_DE` | Terms of use shown in-app, picked by the app's UI language |
 | `FAQ_LINK_EN`, `FAQ_LINK_DE` | FAQ opened from Settings → Support, picked by the app's UI language |
+| `FIRST_STEPS_LINK_EN`, `FIRST_STEPS_LINK_DE` | First steps page opened from the dashboard help button, the NFC scanning tips and the empty activities screen, picked by the app's UI language |
+| `FAQ_SETUP_LINK_EN`, `FAQ_SETUP_LINK_DE` | FAQ setup section opened from the PID issuance card PIN and Digital ID code help buttons, picked by the app's UI language |
+| `FAQ_DEVICE_LOSS_LINK_EN`, `FAQ_DEVICE_LOSS_LINK_DE` | FAQ device loss section opened from the lost phone onboarding help button, picked by the app's UI language |
+| `FAQ_DATA_PROTECTION_LINK_EN`, `FAQ_DATA_PROTECTION_LINK_DE` | FAQ data protection section opened from the PID preview help button, picked by the app's UI language |
 | `ABOUT_LINK_EN`, `ABOUT_LINK_DE` | About page shown in-app, picked by the app's UI language |
+| `ACCESSIBILITY_STATEMENT_LINK_EN`, `ACCESSIBILITY_STATEMENT_LINK_DE` | Accessibility statement opened from Settings, picked by the app's UI language |
 | `IMPRINT_LINK_EN`, `IMPRINT_LINK_DE` | Imprint shown in-app, picked by the app's UI language |
 
 Values left real are structural and identify nothing: `BUILD_VARIANT`,
@@ -94,7 +100,7 @@ marketing and build version.
 
 ### Secrets
 
-Three tokens reach the app through a `.env` file at the repository root, copied
+Four tokens reach the app through a `.env` file at the repository root, copied
 in as a resource. The published `.env` carries `PLACEHOLDER_*` values; replace
 them with your own:
 
@@ -103,7 +109,7 @@ them with your own:
 | `API_KEY` | Authenticates the app against your wallet backend |
 | `X_AUTH_API_TOKEN` | Bearer token for the telemetry/analytics endpoint |
 | `FEATURE_FLAG_API_KEY` | Auth for the feature-flag service |
-| `RASP_KEY_ID` | Id of the app attestation key a shielded build carries; empty in an unshielded build |
+| `RASP_KEY_ID` | Id of the app attestation key a shielded build carries |
 
 ### Telemetry
 
@@ -168,6 +174,16 @@ redistributed. No substitute is supplied, so text falls back to the system font
 and typography will not match production. To restore it, drop the six licensed
 `.ttf` files into `Modules/logic-ui/Sources/DesignSystem/Resources/EUDI Diatype/`,
 keeping the filenames `CustomFonts.swift` registers.
+
+## RASP
+
+The released app is hardened with a commercial runtime application
+self-protection product, whose SDK is pulled in at build time and is not
+published. `Modules/logic-rasp` builds against that SDK when it is present
+and against `Sources/Stub` otherwise; this mirror carries only the stub, which
+answers an attestation challenge the way the SDK does in an app that was not
+hardened. Everything else in the package is the source the released app is
+built from.
 
 ## Relationship to the released app
 

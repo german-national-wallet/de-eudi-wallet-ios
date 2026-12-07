@@ -7,6 +7,7 @@ import Foundation
 import CryptoKit
 import UIKit
 import logic_api
+import logic_rasp
 import logic_business
 
 public protocol MDVMInteractor {
@@ -29,27 +30,27 @@ public final class MDVMInteractorImpl: MDVMInteractor {
   }
 
   private let mdvmRepository: MDVMRepository
+  private let raspManager: RASPManager
   private let platformAttestationInteractor: PlatformAttestationInteractor
   private let secureEnclaveController: SecureEnclaveController
   private let configLogic: ConfigLogic
-  private let prefsController: PrefsController
   private let walletRevocationStore: WalletRevocationStore
   private let logger: Logging?
 
   public init(
     mdvmRepository: MDVMRepository,
+    raspManager: RASPManager,
     platformAttestationInteractor: PlatformAttestationInteractor,
     secureEnclaveController: SecureEnclaveController,
     configLogic: ConfigLogic,
-    prefsController: PrefsController,
     walletRevocationStore: WalletRevocationStore,
     logger: Logging?
   ) {
     self.mdvmRepository = mdvmRepository
+    self.raspManager = raspManager
     self.platformAttestationInteractor = platformAttestationInteractor
     self.secureEnclaveController = secureEnclaveController
     self.configLogic = configLogic
-    self.prefsController = prefsController
     self.walletRevocationStore = walletRevocationStore
     self.logger = logger
   }
@@ -67,15 +68,15 @@ public final class MDVMInteractorImpl: MDVMInteractor {
   }
 
   private func register() async throws {
-    prefsController.remove(forKey: .mdvmInstallationIdentifier)
     secureEnclaveController.deleteKeychainItem(keyTag: .mdvmAppAttestKeyID)
     _ = secureEnclaveController.deletePrivateKey(with: .wiMdvmAuthPrivateKey)
     let mdvmPrivateKey = try secureEnclaveController.getOrCreatePrivateKey(with: .wiMdvmAuthPrivateKey)
-    let mdvmAuthChallenge = try await mdvmRepository.fetchChallenge()
+    let challengePayload = createChallengePayload()
+    let mdvmChallenge = try await mdvmRepository.fetchChallenge(payload: challengePayload)
     let publicKey = try secureEnclaveController.getPublicKeyInfo(from: mdvmPrivateKey)
 
     let attestationInput = createInput(
-      challenge: mdvmAuthChallenge,
+      challenge: mdvmChallenge,
       publicKeyX963: publicKey.x963
     )
 
@@ -87,17 +88,21 @@ public final class MDVMInteractorImpl: MDVMInteractor {
       platformAssertion = try await platformAttestationInteractor.fetchAssertion(for: attestationInput)
     }
 
+    let rasp = createRASPFields(keyID: challengePayload.wiRASPSymkKid, challenge: mdvmChallenge)
+
     let payload = MDVMRegistrationPayload(
       wiDeviceClass: getDeviceClass(),
       wiMDVMAuthPubk: publicKey.derBase64,
       papDeviceCheckAttestation: platformAttestation,
-      papDeviceCheckAssertion: platformAssertion
+      papDeviceCheckAssertion: platformAssertion,
+      wiRASPSymkKid: rasp?.keyID,
+      wiRASPResponse: rasp?.response
     )
 
-    try await markRevocationIfConfirmed {
+    try await handleBlockingErrors {
       try await mdvmRepository.register(
         payload: payload,
-        authChallenge: mdvmAuthChallenge,
+        challenge: mdvmChallenge,
         skipIntegrityChecks: isSkipIntegrityChecksEnabled,
         privateKey: mdvmPrivateKey
       )
@@ -106,11 +111,12 @@ public final class MDVMInteractorImpl: MDVMInteractor {
 
   private func renew(using storedRegistration: MDVMStoredRegistration) async throws {
     let mdvmPrivateKey = try secureEnclaveController.getOrCreatePrivateKey(with: .wiMdvmAuthPrivateKey)
-    let mdvmAuthChallenge = try await mdvmRepository.fetchChallenge()
+    let challengePayload = createChallengePayload()
+    let mdvmChallenge = try await mdvmRepository.fetchChallenge(payload: challengePayload)
     let publicKey = try secureEnclaveController.getPublicKeyInfo(from: mdvmPrivateKey)
 
     let attestationInput = createInput(
-      challenge: mdvmAuthChallenge,
+      challenge: mdvmChallenge,
       publicKeyX963: publicKey.x963
     )
 
@@ -120,27 +126,40 @@ public final class MDVMInteractorImpl: MDVMInteractor {
       platformAssertion = try await platformAttestationInteractor.fetchAssertion(for: attestationInput)
     }
 
+    let rasp = createRASPFields(keyID: challengePayload.wiRASPSymkKid, challenge: mdvmChallenge)
     let payload = MDVMRenewalPayload(
       wiDeviceClass: getDeviceClass(),
-      papDeviceCheckAssertion: platformAssertion
+      papDeviceCheckAssertion: platformAssertion,
+      wiRASPSymkKid: rasp?.keyID,
+      wiRASPResponse: rasp?.response
     )
 
-    try await markRevocationIfConfirmed {
+    try await handleBlockingErrors {
       try await mdvmRepository.renew(
         payload: payload,
         mdvmWIID: storedRegistration.mdvmWIID,
-        authChallenge: mdvmAuthChallenge,
+        challenge: mdvmChallenge,
         skipIntegrityChecks: isSkipIntegrityChecksEnabled,
         privateKey: mdvmPrivateKey
       )
     }
   }
 
-  private func markRevocationIfConfirmed(_ operation: () async throws -> Void) async throws {
+  private func createChallengePayload() -> MDVMChallengePayload {
+    MDVMChallengePayload(wiRASPSymkKid: configLogic.raspKeyID)
+  }
+
+  private func handleBlockingErrors(_ operation: () async throws -> Void) async throws {
     do {
       try await operation()
     } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.revoked {
       walletRevocationStore.markRevoked()
+      throw error
+    } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.outdatedAppVersion {
+      /// AppState drives SwiftUI, so it is updated on the main actor
+      await MainActor.run {
+        AppState.shared.isAppVersionOutdated = true
+      }
       throw error
     }
   }
@@ -154,8 +173,8 @@ public final class MDVMInteractorImpl: MDVMInteractor {
     return expirationDate.timeIntervalSinceNow <= bufferSeconds
   }
 
-  private func createInput(challenge: String, publicKeyX963: Data) -> Data {
-    let challengeHash = SHA256.hash(data: Data(challenge.utf8))
+  private func createInput(challenge: MDVMChallenge, publicKeyX963: Data) -> Data {
+    let challengeHash = SHA256.hash(data: Data(challenge.mdvmAuthChallenge.utf8))
     let encodedChallengeHash = Data(challengeHash).base64EncodedString().toBase64URL()
     let encodedPublicKey = publicKeyX963.base64EncodedString().toBase64URL()
     let clientDataJSON =
@@ -165,14 +184,27 @@ public final class MDVMInteractorImpl: MDVMInteractor {
     return Data(clientDataJSON.utf8)
   }
 
+  private func createRASPFields(keyID: String?, challenge: MDVMChallenge) -> (keyID: String, response: String)? {
+    guard
+      let keyID,
+      let raspChallenge = challenge.mdvmRaspChallenge
+    else { return nil }
+
+    guard let response = raspManager.challenge(raspChallenge), response != raspChallenge else {
+      logger?.d("MDVM RASP response unavailable, request is sent without RASP fields")
+      return nil
+    }
+    return (keyID, response)
+  }
+
   private func getDeviceClass() -> MDVMDeviceClass {
     MDVMDeviceClass(
       systemVersion: UIDevice.current.systemVersion,
       model: UIDevice.current.model,
       hardwareModel: hardwareModelIdentifier(),
-      identifierForVendor: installationIdentifier(),
-      uname: ProcessInfo.processInfo.environment["COMPUTERNAME"] ?? "",
-      osVersion: ProcessInfo.processInfo.operatingSystemVersionString
+      osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+      appVersion: configLogic.appVersion,
+      appBuild: configLogic.appBuild
     )
   }
 
@@ -185,16 +217,6 @@ public final class MDVMInteractorImpl: MDVMInteractor {
       }
     }
     return hardwareModel
-  }
-
-  private func installationIdentifier() -> String {
-    if let identifier = prefsController.getString(forKey: .mdvmInstallationIdentifier), !identifier.isEmpty {
-      return identifier
-    }
-
-    let identifier = UUID().uuidString
-    prefsController.setValue(identifier, forKey: .mdvmInstallationIdentifier)
-    return identifier
   }
 }
 

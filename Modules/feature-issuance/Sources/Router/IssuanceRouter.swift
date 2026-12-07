@@ -102,7 +102,7 @@ public final class IssuanceRouter {
           config: config
         )
       ).eraseToAnyView()
-    case .issuanceCard(config: let config, requestURI: let requestURI, let eidPin, let eidPinFlow, let delegate):
+    case .issuanceCard(config: let config, requestURI: let requestURI, let eidPin, let eidPinFlow, let delegate, let issuanceVerificationInteractor):
       IssuanceCardView(
         with: .init(
           router: host,
@@ -111,7 +111,7 @@ public final class IssuanceRouter {
           ), parInteractor: DIGraph.resolver.force(
             PARInteractor.self
           ),
-          issuanceVarificationInteractor: DIGraph.resolver.force(
+          issuanceVarificationInteractor: issuanceVerificationInteractor ?? DIGraph.resolver.force(
             IssuanceVerificationInteractor.self
           ),
           secureEnclaveController: DIGraph.resolver.force(
@@ -311,6 +311,9 @@ public final class IssuanceRouter {
           config: config,
           issuanceCancellationInteractor: DIGraph.resolver.force(
             IssuanceCancellationInteractor.self
+          ),
+          pidIssuerRegistrationInteractor: DIGraph.resolver.force(
+            PidIssuerRegistrationInteractor.self
           )
         )
       ).eraseToAnyView()
@@ -438,7 +441,14 @@ public final class IssuanceRouter {
           ),
           issuanceCancellationInteractor: DIGraph.resolver.force(
             IssuanceCancellationInteractor.self
-          )
+          ),
+          parInteractor: DIGraph.resolver.force(
+            PARInteractor.self
+          ),
+          connectivityMonitor: DIGraph.resolver.force(
+            NetworkConnectivityMonitor.self
+          ),
+          logger: DIGraph.resolver.force(Logging.self)
         )
       ).eraseToAnyView()
     case .walletPinSetupInstructionView(config: let config):
@@ -480,6 +490,39 @@ public final class IssuanceRouter {
     case .issuerDetailsView(config: let config):
       IssuerDetailsView(with: .init(router: host, config: config))
         .eraseToAnyView()
+    case .pidIssuerDetailsView:
+      IssuerDetailsView(
+        with: .init(
+          router: host,
+          config: UIConfig.IssuerDetailsViewConfig(
+            issuerDetails: .init(registration: nil, logo: Theme.shared.image.buildingBlocks)
+          ),
+          registrationLoader: {
+            await DIGraph.resolver.force(PidIssuerRegistrationInteractor.self).pidIssuerRegistration()
+          }
+        )
+      )
+      .eraseToAnyView()
+    case .documentIssuerDetailsView(let issuerURL, let credentialConfigurationId, let issuerName, let issuerLogoURL):
+      IssuerDetailsView(
+        with: .init(
+          router: host,
+          config: UIConfig.IssuerDetailsViewConfig(
+            issuerDetails: .init(
+              registration: nil,
+              fallbackTradeName: issuerName,
+              logo: Theme.shared.image.building,
+              logoURL: issuerLogoURL
+            )
+          ),
+          registrationLoader: {
+            guard let issuerURL, let credentialConfigurationId else { return nil }
+            return await DIGraph.resolver.force(IssuerRegistrationInteractor.self)
+              .issuerRegistration(issuerURL: issuerURL, credentialConfigurationId: credentialConfigurationId)
+          }
+        )
+      )
+      .eraseToAnyView()
     case .credentialOfferConsentView(config: let config):
       CredentialOfferConsentView(with:
           .init(

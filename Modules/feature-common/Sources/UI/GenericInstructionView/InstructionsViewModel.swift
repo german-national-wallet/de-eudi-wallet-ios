@@ -26,6 +26,7 @@ public extension UIConfig {
     let issuanceInteractor: IssuanceVerificationInteractor?
     public let onBack: (() -> Void)?
     public let onClose: (() -> Void)?
+    public let helpURL: URL?
     public let finishAuthorizationResponse: FinishAuthorizationResponse?
     
     public let primaryRoute: AppRoute
@@ -47,6 +48,7 @@ public extension UIConfig {
       issuanceInteractor: IssuanceVerificationInteractor? = nil,
       onBack: (() -> Void)? = nil,
       onClose: (() -> Void)? = nil,
+      helpURL: URL? = nil,
       finishAuthorizationResponse: FinishAuthorizationResponse? = nil
     ) {
       self.mainTitle = mainTitle
@@ -62,6 +64,7 @@ public extension UIConfig {
       self.issuanceInteractor = issuanceInteractor
       self.onBack = onBack
       self.onClose = onClose
+      self.helpURL = helpURL
       self.finishAuthorizationResponse = finishAuthorizationResponse
     }
   }

@@ -109,9 +109,11 @@ struct WalletKitConfigImpl: WalletKitConfig {
         clientId: getBundleNullableValue(key: "VCI_CLIENT_ID"),
         keyAttestationsConfig: .init(walletAttestationsProvider: walletKitAttestationProvider),
         authFlowRedirectionURI: URL(string: vciRedirectURI)!,
+        authResponseIssChecking: .ifSupported,
         allowPlainJwtProof: true,
         requireDpop: true,
         issuerMetadataPolicy: trustConfiguration.issuerMetadataPolicy,
+        validateRegistrationCertificate: true,
         encryptionSupportConfig: Self.responseEncryptionConfig
       )
     ]
@@ -145,7 +147,7 @@ struct WalletKitConfigImpl: WalletKitConfig {
     .init(
       clientIdSchemes: [.x509SanDns, .x509Hash],
       preferredResponseMode: .directPostJWT,
-      validateRegistrationCertificate: !AppEnvironment.skipsRegistrationCertificateValidation
+      validateRegistrationCertificate: true
     )
   }
 

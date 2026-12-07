@@ -23,6 +23,7 @@ import logic_resources
 import feature_issuance
 import wallet_backend
 import push_notification_service
+import logic_analytics
 
 @Copyable
 struct StartupState: ViewState {
@@ -40,6 +41,7 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
   private let deepLinkController: DeepLinkController
   private let connectivityMonitor: NetworkConnectivityMonitor
   private let logger: Logging?
+  private let analyticsController: AnalyticsController
 
   @Published var isErrorPopupVisible = false
   @Published var noInternetDialog = NoInternetDialogState()
@@ -54,6 +56,7 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
     deepLinkController: DeepLinkController,
     connectivityMonitor: NetworkConnectivityMonitor,
     logger: Logging?,
+    analyticsController: AnalyticsController,
     splashDuration: TimeInterval = 1.5
   ) {
     self.interactor = interactor
@@ -63,6 +66,7 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
     self.deepLinkController = deepLinkController
     self.connectivityMonitor = connectivityMonitor
     self.logger = logger
+    self.analyticsController = analyticsController
     CustomFonts().loadFonts()
 
     super.init(
@@ -234,7 +238,10 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
   }
 
   func configureErrorPopupViewModel(error: BackendError) {
-    errorPopupViewModel.configure(backendError: error) {
+    errorPopupViewModel.configure(
+      backendError: error,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) {
       self.isErrorPopupVisible = false
       self.closeButtonTapped()
     }

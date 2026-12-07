@@ -23,13 +23,16 @@ public final class WPBInteractorImpl: WPBInteractor {
 
   private let repository: WPBRepository
   private let mdvmInteractor: MDVMInteractor
+  private let walletRevocationInteractor: WalletRevocationInteractor
 
   init(
     repository: WPBRepository,
-    mdvmInteractor: MDVMInteractor
+    mdvmInteractor: MDVMInteractor,
+    walletRevocationInteractor: WalletRevocationInteractor
   ) {
     self.repository = repository
     self.mdvmInteractor = mdvmInteractor
+    self.walletRevocationInteractor = walletRevocationInteractor
   }
 
   public func walletInstanceID() throws -> String? {
@@ -53,6 +56,12 @@ public final class WPBInteractorImpl: WPBInteractor {
   }
 
   public func issueAttestation(wiaPrivateKey: SecKey) async throws -> String {
+    try await walletRevocationInteractor.confirmingRevocation(whenFailingWith: WPBServerErrorCode.accountRevoked) {
+      try await requestAttestation(wiaPrivateKey: wiaPrivateKey)
+    }
+  }
+
+  private func requestAttestation(wiaPrivateKey: SecKey) async throws -> String {
     guard let mdvmStoredRegistration = try await mdvmInteractor.ensureFreshMDVMToken() else {
       throw WPBRepositoryError.notRegistered
     }

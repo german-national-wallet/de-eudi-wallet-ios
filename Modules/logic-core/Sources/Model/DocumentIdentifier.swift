@@ -48,6 +48,10 @@ public enum DocumentTypeIdentifier: RawRepresentable, Equatable, Sendable, Hasha
       self = .other(formatType: rawValue)
     }
   }
+
+  public var isPID: Bool {
+    self == .mDocPid || self == .sdJwtPid
+  }
 }
 
 private extension DocumentTypeIdentifier {

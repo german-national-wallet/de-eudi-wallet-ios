@@ -60,6 +60,20 @@ public final class FeatureIssuanceAssembly: Assembly {
     }
     .inObjectScope(ObjectScope.transient)
 
+    container.register(PidIssuerRegistrationInteractor.self) { r in
+      PidIssuerRegistrationInteractorImpl(
+        walletController: r.force(WalletKitController.self)
+      )
+    }
+    .inObjectScope(ObjectScope.transient)
+
+    container.register(IssuerRegistrationInteractor.self) { r in
+      IssuerRegistrationInteractorImpl(
+        walletController: r.force(WalletKitController.self)
+      )
+    }
+    .inObjectScope(ObjectScope.transient)
+
     container.register(DocumentOfferInteractor.self) { r in
       DocumentOfferInteractorImpl(
         walletController: r.force(WalletKitController.self),

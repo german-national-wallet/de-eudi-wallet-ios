@@ -116,23 +116,13 @@ final class DeepLinkControllerImpl: DeepLinkController {
           )
         )
       ) {
-        if let invalidPINResponse = try? prefsController.getObject(forKey: .invalidPinResponse, as: InvalidPasswordResponse.self),
-            invalidPINResponse.isBlocked || invalidPINResponse.tryAllowedAfter?.isInFuture() == true {
-          routerHost.push(
-            with: .featurePresentationModule(
-              .pinRetryCounterView(config: getInvalidPinRetryMessageConfig(response: invalidPINResponse, remoteSessionCoordinator: remoteSessionCoordinator))
-            )
+        routerHost.push(
+          with: .presentationEntry(
+            presentationCoordinator: remoteSessionCoordinator,
+            originator: .featureDashboardModule(.dashboard),
+            prefsController: prefsController
           )
-        } else {
-          routerHost.push(
-            with: .featurePresentationModule(
-              .presentationRPInfo(
-                presentationCoordinator: remoteSessionCoordinator,
-                originator: .featureDashboardModule(.dashboard)
-              )
-            )
-          )
-        }
+        )
       } else {
         postNotification(
           with: NSNotification.PresentationVC,
@@ -156,16 +146,6 @@ final class DeepLinkControllerImpl: DeepLinkController {
         )
       }
     }
-  }
-
-  private func getInvalidPinRetryMessageConfig(response: InvalidPasswordResponse, remoteSessionCoordinator: RemoteSessionCoordinator) -> UIConfig.InvalidPinRetryMessageConfig {
-    UIConfig.InvalidPinRetryMessageConfig(
-      mainTitle: .walletPinMultipleWrongEntry,
-      retryMessage: .walletPinTryAgainIn,
-      primaryButtonTitle: .walletPinForgotten,
-      remoteSessionCoordinator: remoteSessionCoordinator,
-      invalidPasswordResponse: response
-    )
   }
 
   public func clearFirstRunFlag() {

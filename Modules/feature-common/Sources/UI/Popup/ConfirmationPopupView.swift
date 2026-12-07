@@ -41,7 +41,7 @@ public struct ConfirmationPopupView: View {
           }
             VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_SMALL) {
               HStack {
-                Text(viewModel.detail)
+                Text(viewModel.displayedDetail)
                   .font(DSTypography.Body.medium)
                   .fontWeight(DSStyle.FontWeight.regular_400)
                   .foregroundStyle(DSColor.onSurface)
@@ -50,41 +50,7 @@ public struct ConfirmationPopupView: View {
                 Spacer()
               }
           
-              VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_SMALL) {
-                if !viewModel.errorCode.isEmpty {
-                  VStack(alignment: .leading) {
-                    Text("Error code:")
-                    Text(viewModel.errorCode)
-                  }
-                  .font(DSTypography.Body.medium)
-                  .fontWeight(DSStyle.FontWeight.regular_400)
-                  .foregroundStyle(DSColor.onSurface)
-                }
-                
-                if !viewModel.traceId.isEmpty {
-                  HStack {
-                    VStack(alignment: .leading) {
-                      Text("Trace ID:")
-                      Text(viewModel.traceId)
-                    }
-                    .font(DSTypography.Body.medium)
-                    .fontWeight(DSStyle.FontWeight.regular_400)
-                    .foregroundStyle(DSColor.onSurface)
-                    
-                    Spacer()
-                    
-                    Button(action: {
-                        viewModel.copyTraceId()
-                    }, label: {
-                        Image(systemName: viewModel.isTraceIdCopied ? "checkmark" : "doc.on.doc.fill")
-                            .foregroundStyle(viewModel.isTraceIdCopied ? DSColor.primary : DSColor.onSurfaceVariant)
-                            .font(.system(size: 16))
-                    })
-                    .buttonStyle(PlainButtonStyle())
-                    .animation(.easeInOut(duration: 0.3), value: viewModel.isTraceIdCopied)
-                  }
-                }
-              }
+              TechnicalErrorDetailsView(errorCode: viewModel.errorCode, traceId: viewModel.traceId)
             
           }
           .frame(maxWidth: .infinity)
@@ -101,6 +67,7 @@ public struct ConfirmationPopupView: View {
                 action: viewModel.onCancel
               )
             }
+            ErrorSupportButtons(traceId: viewModel.traceId, onSendReport: viewModel.onLogConsent)
           }
         }
         .padding(24)

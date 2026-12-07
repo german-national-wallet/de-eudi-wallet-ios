@@ -21,8 +21,21 @@ struct IssuanceConsentView<Router: RouterHost>: View {
     self.isShowingAllData = false
   }
 
+  private let placeholderConsentItems: [ConsentItem] = [
+    LocalizableStringKey.eIDAttributeName,
+    .eIDAttributeFirstNames,
+    .eIDAttributeBirthDate,
+    .eIDAttributePlaceOfBirth,
+    .eIDAttributeNationality,
+    .eIDAttributeAddress
+  ].map { ConsentItem(title: $0.toString) }
+
+  private var isLoading: Bool {
+    viewModel.viewState.isLoading
+  }
+
   private var consentItems: [ConsentItem] {
-    viewModel.viewState.config.consentItems
+    isLoading ? placeholderConsentItems : viewModel.viewState.consentItems
   }
 
   private var visibleConsentItems: [ConsentItem] {
@@ -36,7 +49,7 @@ struct IssuanceConsentView<Router: RouterHost>: View {
   var body: some View {
     ContentScreenView(padding: .zero) {
       HeaderContentView(
-        onBack: viewModel.backButtonTapped,
+        onBack: viewModel.backTapped,
         onClose: { isCancelDialogPresented = true },
         progress: (current: 1, total: 4)
       )
@@ -54,9 +67,11 @@ struct IssuanceConsentView<Router: RouterHost>: View {
               .fixedSize(horizontal: false, vertical: true)
 
             consentListView
+              .shimmer(isLoading: isLoading)
           }
 
           pidIssuerView
+            .shimmer(isLoading: isLoading)
         }
         .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
         .padding(.top, DSStyle.Spacers.SPACING_MEDIUM)
@@ -65,6 +80,15 @@ struct IssuanceConsentView<Router: RouterHost>: View {
       .scrollIndicators(.hidden)
 
       bottomActions
+    }
+    .overlay {
+      if viewModel.isErrorPopupVisible {
+        ConfirmationPopupView(viewModel: viewModel.errorPopupViewModel)
+      }
+    }
+    .noInternetDialog($viewModel.noInternetDialog)
+    .onAppear {
+      viewModel.onViewAppeared()
     }
     .centerDialog(
       isPresented: $viewModel.isRejectSheetOpen,
@@ -96,8 +120,6 @@ struct IssuanceConsentView<Router: RouterHost>: View {
       isPresented: $isCancelDialogPresented,
       onConfirm: viewModel.rejectConfirmed
     )
-
-    .background(EnableSwipeBackGesture())
   }
 
   private var consentListView: some View {
@@ -151,23 +173,24 @@ struct IssuanceConsentView<Router: RouterHost>: View {
     .accessibilityIdentifier("issuanceConsentViewToggleDataButton")
   }
 
+  @ViewBuilder
   private var pidIssuerView: some View {
+    if let certificate = viewModel.viewState.certificate {
+      providerView(name: certificate.subjectName)
+    } else if isLoading {
+      providerView(name: LocalizableStringKey.pidIssuanceDataConsentIssuerTitle.toString)
+        .allowsHitTesting(false)
+    }
+  }
+
+  private func providerView(name: String) -> some View {
     VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_SMALL) {
       DSTitleLabel(.issuedBy, font: DSTypography.Label.large, color: DSColor.onBackgroundVariant)
 
-      HStack(spacing: DSStyle.Spacers.SPACING_SMALL) {
-        Theme.shared.image.bdrLogo
-          .clipShape(Circle())
-          .overlay(
-            Circle()
-              .stroke(DSColor.surfaceContainerHighest, lineWidth: 1)
-          )
-
-        Text(verbatim: "Bundesdruckerei")
-          .foregroundStyle(DSColor.onBackground)
-          .font(DSTypography.Body.large)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      Text(verbatim: name)
+        .foregroundStyle(DSColor.onBackground)
+        .font(DSTypography.Body.large)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     .contentShape(Rectangle())
     .onTapGesture {
@@ -187,8 +210,10 @@ struct IssuanceConsentView<Router: RouterHost>: View {
         title: LocalizableStringKey.issuanceConsentViewPrimaryButtonTitle.toString,
         action: viewModel.doWork
       )
+      .disabled(isLoading)
       .accessibilityIdentifier("issuanceConsentViewPrimaryButton")
     }
+    .shimmer(isLoading: isLoading)
     .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
     .padding(.top, DSStyle.Spacers.SPACING_SMALL)
     .padding(.bottom, DSStyle.Spacers.SPACING_LARGE)

@@ -55,7 +55,11 @@ public extension PresentationSession {
   func makePresentationRequest() -> PresentationRequest {
     PresentationRequest(
       itemSets: disclosedDocumentSets.map(\.docElements),
-      relyingParty: readerCertIssuer ?? LocalizableStringKey.unknownVerifier.toString,
+      relyingParty: Self.relyingPartyName(
+        registrationCertificateName: wrpVerifierPolicy?.name,
+        legalName: readerLegalName,
+        certificateIssuer: readerCertIssuer
+      ),
       dataRequestInfo: readerCertValidationMessage ?? LocalizableStringKey.requestDataInfoNotice.toString,
       isTrusted: readerAuthenticationStatus == .authenticated,
       policyViolations: allPolicyViolations,
@@ -65,6 +69,16 @@ public extension PresentationSession {
       serviceProviderURL: wrpVerifierPolicy?.serviceProviderURL,
       purpose: wrpVerifierPolicy?.localizedPurpose(languageCode: Locale.preferredLanguages.first?.components(separatedBy: "-").first)
     )
+  }
+
+  static func relyingPartyName(
+    registrationCertificateName: String?,
+    legalName: String?,
+    certificateIssuer: String?
+  ) -> String {
+    [registrationCertificateName, legalName, certificateIssuer]
+      .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .first { !$0.isEmpty } ?? LocalizableStringKey.unknownVerifier.toString
   }
 
   var allPolicyViolations: [PresentationPolicyViolation] {

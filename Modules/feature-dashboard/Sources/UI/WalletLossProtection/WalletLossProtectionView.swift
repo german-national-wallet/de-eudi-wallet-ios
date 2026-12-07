@@ -107,7 +107,7 @@ struct WalletLossProtectionView<Router: RouterHost>: View {
           .frame(width: Constants.shareIconSize, height: Constants.shareIconSize)
           .accessibilityHidden(true)
 
-        Text(.menuRevocationKeyShareButton)
+        Text(.settingsRevocationKeySecondaryButton)
           .font(DSTypography.Label.large)
       }
       .foregroundStyle(DSColor.onSecondaryContainer)

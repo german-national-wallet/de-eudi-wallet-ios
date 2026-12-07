@@ -39,8 +39,18 @@ final class TestIssuanceCardRemoteRepository: XCTestCase {
          
         XCTAssertNotNil(result)
         XCTAssertEqual(result.nonce, expectedHeaders["dpop-nonce"])
+        XCTAssertNil(result.iss)
     }
-    
+
+    func testExecuteFinishAuthorizationRequest_WhenLocationHasIss_ThenReturnsIt() async throws {
+        let headers = ["dpop-nonce": "test_nonce", "Location": "https://uri.example.com?code=abc&state=xyz&iss=https%3A%2F%2Fissuer.example.com"]
+        mockNetworkManager.mockResponse = NetworkResponse(data: nil, headers: headers)
+
+        let result = try await sut.executeFinishAuthorizationRequest(with: "https://example.com")
+
+        XCTAssertEqual(result.iss, "https://issuer.example.com")
+    }
+
     func testExecuteFinishAuthorizationRequest_ShouldThrowErrorForInvalidResponse() async {
         let testURL = "https://example.com"
         

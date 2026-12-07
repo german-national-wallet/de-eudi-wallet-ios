@@ -54,7 +54,7 @@ struct PresentationLoadingView<Router: RouterHost, RequestItem: Sendable>: View 
       }
       .overlay {
           if let dialog = viewModel.errorDialog {
-              PresentationErrorDialogView(config: dialog, onAction: viewModel.onErrorDialogAction)
+              PresentationErrorDialogView(config: dialog, onAction: viewModel.onErrorDialogAction, onLogConsent: viewModel.sendRecentLogs)
           }
       }
       .noInternetDialog(

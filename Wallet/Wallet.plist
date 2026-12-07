@@ -60,14 +60,34 @@
 	<string>$(FAQ_LINK_EN)</string>
 	<key>FAQ_LINK_DE</key>
 	<string>$(FAQ_LINK_DE)</string>
+	<key>FIRST_STEPS_LINK_EN</key>
+	<string>$(FIRST_STEPS_LINK_EN)</string>
+	<key>FIRST_STEPS_LINK_DE</key>
+	<string>$(FIRST_STEPS_LINK_DE)</string>
+	<key>FAQ_SETUP_LINK_EN</key>
+	<string>$(FAQ_SETUP_LINK_EN)</string>
+	<key>FAQ_SETUP_LINK_DE</key>
+	<string>$(FAQ_SETUP_LINK_DE)</string>
+	<key>FAQ_DEVICE_LOSS_LINK_EN</key>
+	<string>$(FAQ_DEVICE_LOSS_LINK_EN)</string>
+	<key>FAQ_DEVICE_LOSS_LINK_DE</key>
+	<string>$(FAQ_DEVICE_LOSS_LINK_DE)</string>
+	<key>FAQ_DATA_PROTECTION_LINK_EN</key>
+	<string>$(FAQ_DATA_PROTECTION_LINK_EN)</string>
+	<key>FAQ_DATA_PROTECTION_LINK_DE</key>
+	<string>$(FAQ_DATA_PROTECTION_LINK_DE)</string>
 	<key>ABOUT_LINK_EN</key>
 	<string>$(ABOUT_LINK_EN)</string>
 	<key>ABOUT_LINK_DE</key>
 	<string>$(ABOUT_LINK_DE)</string>
-	<key>ACCESSIBILITY_STATEMENT_LINK</key>
-	<string>$(ACCESSIBILITY_STATEMENT_LINK)</string>
+	<key>ACCESSIBILITY_STATEMENT_LINK_EN</key>
+	<string>$(ACCESSIBILITY_STATEMENT_LINK_EN)</string>
+	<key>ACCESSIBILITY_STATEMENT_LINK_DE</key>
+	<string>$(ACCESSIBILITY_STATEMENT_LINK_DE)</string>
 	<key>REPORT_ISSUE_URL</key>
 	<string>$(REPORT_ISSUE_URL)</string>
+	<key>SUPPORT_FORM_LINK</key>
+	<string>$(SUPPORT_FORM_LINK)</string>
 	<key>TERMS_AND_CONDITIONS_LINK_EN</key>
 	<string>$(TERMS_AND_CONDITIONS_LINK_EN)</string>
 	<key>TERMS_AND_CONDITIONS_LINK_DE</key>

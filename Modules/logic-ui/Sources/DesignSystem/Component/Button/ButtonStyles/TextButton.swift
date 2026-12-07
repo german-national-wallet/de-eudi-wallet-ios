@@ -29,7 +29,7 @@ public extension DesignSystem.Components.Buttons {
       let isPressed = configuration.isPressed
       
       return configuration.label
-        .padding()
+        .padding(.horizontal)
         .contentShape(Rectangle())
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         .overlay(

@@ -14,6 +14,21 @@ public protocol WalletRevocationInteractor: Sendable {
   func resetAfterRevocation()
 }
 
+public extension WalletRevocationInteractor {
+
+  func confirmingRevocation<T>(
+    whenFailingWith revokedCode: String,
+    _ operation: () async throws -> T
+  ) async throws -> T {
+    do {
+      return try await operation()
+    } catch let error as BackendError where error.errorCode == revokedCode && !isWalletRevoked {
+      await confirmRevocation()
+      throw error
+    }
+  }
+}
+
 public final class WalletRevocationInteractorImpl: WalletRevocationInteractor {
 
   private static let propagationRetryDelay: TimeInterval = 3
@@ -66,7 +81,6 @@ public final class WalletRevocationInteractorImpl: WalletRevocationInteractor {
   }
 
   public func resetAfterRevocation() {
-    prefsController.remove(forKey: .mdvmInstallationIdentifier)
     prefsController.remove(forKey: .biometryEnabled)
     prefsController.remove(forKey: .hasSeenRevocationCode)
     store.clearRevoked()

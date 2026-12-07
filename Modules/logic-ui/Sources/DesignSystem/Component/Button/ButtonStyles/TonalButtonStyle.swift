@@ -41,7 +41,7 @@ public extension DesignSystem.Components.Buttons {
           RoundedRectangle(cornerRadius: 100)
             .fill(isPressed ? pressedBackgroundColor : defaultBackgroundColor)
         )
-        .animation(.easeInOut, value: 0.33)
+        .pressFeedback(isPressed: isPressed)
     }
   }
 }

@@ -44,18 +44,18 @@ final class LocalizableManager: LocalizableManagerType {
   private func mapKey(_ oldKey: String) -> String {
     let keyMapping: [String: String] = [
       // Basic UI elements
-      "search": "app_onboarding.welcome.prim_button", // Placeholder - need to find actual search key
-      "add_doc": "app_onboarding.no_cards.prim_button", // Placeholder - need to find actual add_doc key
+      "search": "pid_presentation.rp_info.prim_button", // Placeholder - need to find actual search key
+      "add_doc": "pid_presentation.rp_info.prim_button", // Placeholder - need to find actual add_doc key
       "cancel_button": "global.cancel_button",
       "ok_button": "pid_presentation.rp_info.prim_button", // "Weiter"
       "share_button": "pid_presentation.success.prim_button", // Placeholder
       "try_again": "pid_issuance.dialog_server_error.prim_button", // Completed
-      "next": "app_onboarding.welcome.prim_button", // "Weiter"
+      "next": "pid_presentation.rp_info.prim_button", // "Weiter"
       "back": "pid_presentation.dialog_rp_rejection.sec_button", // "Abbrechen"
       "close": "pid_presentation.dialog_rp_rejection.sec_button", // "Abbrechen"
       "done_button": "pid_presentation.success.prim_button", // Placeholder
       "delete_button": "pid_inspection.pid_details.sec_button", // Completed
-      
+
       // Success/Error messages
       "success": "pid_presentation.success.title", // Placeholder
       "generic_error_title": "pid_presentation.dialog_server_error.server_error_title",
@@ -93,13 +93,13 @@ final class LocalizableManager: LocalizableManagerType {
       
       // QR/Scanner related
       "scan_qr_code": "overview.qr_scanner.title",
-      "scanner_qr_title": "pid_presentation.rp_info.title", // Placeholder
-      "scanner_qr_caption": "pid_presentation.rp_info.paragraph_1", // Placeholder
-      "scanner_qr_title_issuing": "pid_issuance.onboarding_cards.title", // Placeholder
-      "scanner_qr_title_presentation": "pid_presentation.rp_info.title", // Placeholder
-      "scanner_qr_caption_issuing": "pid_issuance.onboarding_cards.paragraph", // Placeholder
-      "scanner_qr_caption_presentation": "pid_presentation.rp_info.paragraph_1", // Placeholder
-      "qr_scan_informative_text": "pid_presentation.rp_info.paragraph_2", // Placeholder
+      "scanner_qr_title": "overview.qr_scanner.title",
+      "scanner_qr_caption": "overview.qr_scanner.paragraph",
+      "scanner_qr_title_issuing": "overview.qr_scanner.title",
+      "scanner_qr_title_presentation": "overview.qr_scanner.title",
+      "scanner_qr_caption_issuing": "overview.qr_scanner.paragraph",
+      "scanner_qr_caption_presentation": "overview.qr_scanner.paragraph",
+      "qr_scan_informative_text": "overview.qr_scanner.banner_warning_1",
       
       // Authentication
       "login_title": "pid_presentation.wallet_pin_entry.title",
@@ -325,7 +325,7 @@ final class LocalizableManager: LocalizableManagerType {
       "security_check_alert_description": "pid_issuance.card_pin_entry.error", // Placeholder
       "security_check_button_title": "app_onboarding.pa_not_set.prim_button",
       "issuance_eid_pin_entry_title": "pid_issuance.card_pin_entry.title",
-      "issuance_scanning_title": "nfc_scanning.nfc_tap.title_card_pin", // Complete
+      "issuance_scanning_title": "nfc_scanning.nfc_tap.title_card_pin_android_ios", // Complete
       "issuance_button_karten_pin": "pid_issuance.sheet_eID_PIN_not_set.prim_button", // Placeholder
       "issuance_button_find_burgeramt": "pid_issuance.sheet_eID_PIN_not_set.sec_button", // Completed
       "issuance_eid_unkown_paragraph_1": "pid_issuance.sheet_eID_PIN_not_set.paragraph_1",
@@ -447,7 +447,7 @@ final class LocalizableManager: LocalizableManagerType {
       "ble_disabled_modal_button": "pid_presentation.dialog_rp_unkown.sec_button", // Placeholder
       
       // Camera and scanning
-      "camera_error": "pid_presentation.dialog_rp_unkown.title", // Placeholder
+      "camera_error": "overview.no_camera_access.title",
       "missing_pid": "pid_presentation.dialog_rp_unkown.title", // Placeholder
       "show_qr_tap": "pid_presentation.rp_info.prim_button", // Placeholder
       
@@ -661,7 +661,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .missingMetadata:
         bundle.localizedString(forKey: "missing_metadata")
       case .issuerMetadataNotVerified:
-        bundle.localizedString(forKey: "issuance.dialog_issuer_not_verified.paragraph")
+        bundle.localizedString(forKey: "eaa_issuance.issuer_not_trustworthy.paragraph")
       case .issueButton:
         bundle.localizedString(forKey: mapKey("issue_button"))
       case .cancelIssueSheetTitle:
@@ -772,8 +772,6 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: mapKey("from_device"))
       case .autodashboardAuthenticateDialogMessage:
         bundle.localizedString(forKey: mapKey("autodashboard_authenticate_dialog_message"))
-      case .deleteButton:
-        bundle.localizedString(forKey: mapKey("delete_button"))
       case .savedToFavorites:
         bundle.localizedString(forKey: mapKey("saved_to_favorites"))
       case .succesfullyAddedFollowingToWallet:
@@ -992,6 +990,8 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "pid_inspection.pid_details.label_1")
       case .deletePID:
         bundle.localizedString(forKey: mapKey("var-label-delete-card"))
+      case .deleteEAA:
+        bundle.localizedString(forKey: "eaa_inspection.eaa_details.sec_button")
       case .createWithPersonalAusweis(let args):
         bundle.localizedStringWithArguments(forKey: mapKey("var-date-of-creation"), arguments: args)
       case .dashboardCardTitle:
@@ -1009,7 +1009,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .nationality:
         bundle.localizedString(forKey: mapKey("nationality"))
       case .dateOfBirth:
-        bundle.localizedString(forKey: "pid_inspection.pid_personal_data.label_birth_date")
+        bundle.localizedString(forKey: "pid_presentation.data_consent.label_birth_date")
       case .placeOfBirth:
         bundle.localizedString(forKey: mapKey("place_of_birth"))
       case .issuingCountry:
@@ -1048,10 +1048,16 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: mapKey("back"))
       case .showDetails:
         bundle.localizedString(forKey: mapKey("show_details"))
-      case .hideDetails:
-        bundle.localizedString(forKey: mapKey("hide_details"))
-      case .consentViewHeader(let arg1, let arg2, let arg3):
-        bundle.localizedStringWithArguments(forKey: "pid_presentation.data_consent.headline_credential", arguments: [arg1, arg2, arg3])
+      case .presentationPreparingVerification:
+        bundle.localizedString(forKey: "pid_presentation.loading_credential.title_2")
+      case .presentationLoadingPid:
+        bundle.localizedString(forKey: "pid_presentation.loading.title_2")
+      case .presentationLoadingEaa:
+        bundle.localizedString(forKey: "eaa_presentation.loading.title")
+      case .eaaDataConsentShareButton:
+        bundle.localizedString(forKey: "eaa_presentation.data_consent.prim_button")
+      case .pidCredentialSubline:
+        bundle.localizedString(forKey: "pid_presentation.data_consent.credential_subline")
       case .whyIsThisDataNeededTitle:
         bundle.localizedString(forKey: mapKey("why_is_data_needed_title"))
       case .whyIsThisDataNeededDescription:
@@ -1141,7 +1147,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .scanningGuidePara3:
         bundle.localizedString(forKey: mapKey("scanning-guide-para3"))
       case .scanningBannerIOS:
-        bundle.localizedString(forKey: "nfc_scanning.nfc_tap.banner_iOS")
+        bundle.localizedString(forKey: "nfc_scanning.nfc_tap.banner_android_ios")
       case .restartScanning:
         bundle.localizedString(forKey: mapKey("restart-scanning"))
       case .scanningHelpPopupTitle:
@@ -1242,15 +1248,15 @@ final class LocalizableManager: LocalizableManagerType {
       case .pidProcessOverviewList3:
         bundle.localizedString(forKey: "pid_issuance.process_overview.list_3")
       case .pidProcessOverviewList4:
-        bundle.localizedString(forKey: "pid_issuance.process_overview.list_4")
+        bundle.localizedString(forKey: "pid_issuance.process_overview.list_4_inital")
       case .pidProcessOverviewTertButton:
         bundle.localizedString(forKey: "pid_issuance.process_overview.tert_button")
       case .pidProcessOverviewPrimButton:
         bundle.localizedString(forKey: "pid_issuance.process_overview.prim_button")
       case .pidIDPreviewTitle:
-        bundle.localizedString(forKey: "pid_issuance.ID_preview.title")
+        bundle.localizedString(forKey: "pid_issuance.digital_id_consent.title")
       case .pidIDPreviewIssuerLabel:
-        bundle.localizedString(forKey: "pid_issuance.ID_preview.label")
+        bundle.localizedString(forKey: "pid_issuance.digital_id_consent.label")
       case .pidIDPreviewCredentialSubline:
         bundle.localizedString(forKey: "overview.initial_pid_teaser.pid_issuer")
       case .pidIDPreviewIssuerName:
@@ -1297,6 +1303,10 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "global.close_hint_button")
       case .globalCloseButton:
         bundle.localizedString(forKey: "global.close_button")
+      case .noCameraAccessParagraph:
+        bundle.localizedString(forKey: "overview.no_camera_access.paragraph")
+      case .noCameraAccessPrimaryButton:
+        bundle.localizedString(forKey: "overview.no_camera_access.prim_button")
       case .kartenPinCorrect:
         bundle.localizedString(forKey: mapKey("nfc_scanning.success_error.success_card_pin_title_ios"))
       case .walletPinSetupTitle:
@@ -1360,9 +1370,9 @@ final class LocalizableManager: LocalizableManagerType {
       case .issuanceConsentViewSecondaryButtonTitle:
         bundle.localizedString(forKey: mapKey("issuance_consent_view_secondary_button_title"))
       case .issuanceConsentViewShowMoreDataButtonTitle:
-        bundle.localizedString(forKey: "pid_issuance.data_consent.toggle_visible_button")
+        bundle.localizedString(forKey: "pid_issuance.data_consent.more_button")
       case .issuanceConsentViewShowLessDataButtonTitle:
-        bundle.localizedString(forKey: "pid_issuance.data_consent.toggle_unvisible_button")
+        bundle.localizedString(forKey: "pid_issuance.data_consent.less_button")
       case .issuanceConsentRejectInfoTitle:
         bundle.localizedString(forKey: "pid_issuance.data_consent_reject_info.title")
       case .issuanceConsentRejectInfoParagraph:
@@ -1375,6 +1385,18 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: mapKey("privacy_policy"))
       case .certificateValidUntil:
         bundle.localizedString(forKey: mapKey("certificate_valid_until"))
+      case .issuerTradeName:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_trade_name")
+      case .issuerLegalName:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_legal_name")
+      case .issuerIdentifier:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_identifier")
+      case .issuerCountry:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_country")
+      case .issuerPrivacyPolicy:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_privacy_policy")
+      case .issuerSupport:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_support_uri")
       case .issuedBy:
         bundle.localizedString(forKey: mapKey("issued_by"))
       case .loginTitle:
@@ -1404,6 +1426,12 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "pid_issuance.wallet_pin_reenter.prim_button")
       case .pidIssuanceDataConsentIssuerTitle:
         bundle.localizedString(forKey: "pid_issuance.data_consent_issuer.title")
+      case .pidIssuanceDataConsentIssuerCertificateIssuerTitle:
+        bundle.localizedString(forKey: "pid_issuance.data_consent_issuer.title_2")
+      case .pidIssuanceDataConsentIssuerProviderInformationTitle:
+        bundle.localizedString(forKey: "pid_issuance.data_consent_issuer.headline_3")
+      case .pidIssuanceDataConsentIssuerWebsite:
+        bundle.localizedString(forKey: "pid_issuance.data_consent_issuer.label_website")
       case .pidPresentationWalletPinEntryPrimButton:
         bundle.localizedString(forKey: "pid_presentation.wallet_pin_entry.prim_button")
       case .eidSetupCardPinIntroParagraph:
@@ -1413,7 +1441,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .eidSetupCardPinReenterPrimButton:
         bundle.localizedString(forKey: "eid_setup.card_pin_reenter.prim_button")
       case .cardPinSetSuccesfully:
-        bundle.localizedString(forKey: "card-pin-set")
+        bundle.localizedString(forKey: "eid_setup.card_pin_reenter.success")
       case .pidIssuanceWalletPinReenterSucces:
         bundle.localizedString(forKey: "pid_issuance.wallet_pin_reenter.succes")
       case .pidIssuanceDataConsentLabelAgeEqualOrOverYes:
@@ -1476,6 +1504,16 @@ final class LocalizableManager: LocalizableManagerType {
           bundle.localizedString(forKey: "pid_issuance.data_consent.label_auxiliary_conditions")
       case .eIDAttributeResidentCountry:
         bundle.localizedString(forKey: "pid_issuance.data_consent.label_resident_country")
+      case .eIDAttributeResidencePermitI:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_residence_permit_1")
+      case .eIDAttributeResidencePermitII:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_residence_permit_2")
+      case .eIDAttributeAddressVerification:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_address_verification")
+      case .eIDAttributeAgeVerification:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_age_verification")
+      case .eIDAttributePseudonym:
+        bundle.localizedString(forKey: "pid_issuance.data_consent.label_pseudonym")
       
       // MARK: - Error cases
       case .walletRegistrationServiceUnavailableTitle:
@@ -1545,12 +1583,28 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "global.error.paragraph")
       case .globalErrorPrimaryButtonTitle:
         bundle.localizedString(forKey: "global.error.prim_button")
+      case .globalErrorParagraphLogs:
+        bundle.localizedString(forKey: "global.error.paragraph_logs")
+      case .globalErrorDropdownTitle:
+        bundle.localizedString(forKey: "global.error.dropdown")
+      case .globalErrorSecondaryButtonTitle:
+        bundle.localizedString(forKey: "global.error.sec_button")
+      case .globalErrorTertiaryButtonTitle:
+        bundle.localizedString(forKey: "global.error.ter_button")
+      case .globalErrorTertiaryButtonSuccessTitle:
+        bundle.localizedString(forKey: "global.error.ter_button_success")
+      case .globalCopyCodeIdButtonTitle:
+        bundle.localizedString(forKey: "global.copy_code_id_button")
       case .pidPresentationRetryCounterResetOverlayTitle:
         bundle.localizedString(forKey: "pid_presentation.retry_counter.reset_overlay_title")
       case .pidPresentationRetryCounterResetOverlayParagraph:
         bundle.localizedString(forKey: "pid_presentation.retry_counter.reset_overlay_paragraph")
       case .pidPresentationRetryCounterResetOverlayButton:
         bundle.localizedString(forKey: "pid_presentation.retry_counter.reset_overlay_button")
+      case .pidInspectionDialogDeletePidTitle:
+        bundle.localizedString(forKey: "pid_inspection.dialog_delete_pid.title")
+      case .pidInspectionDialogDeletePidSecButton:
+        bundle.localizedString(forKey: "pid_inspection.dialog_delete_pid.sec_button")
 
       case .globalTraceIdTitle:
         bundle.localizedString(forKey: "global.trace_id_title")
@@ -1623,13 +1677,13 @@ final class LocalizableManager: LocalizableManagerType {
       case .pidPresentationTimeoutRpSecButton:
         bundle.localizedString(forKey: "pid_presentation.timeout_rp.sec_button")
       case .pidPresentationTimeoutSlowInternetTitle:
-        bundle.localizedString(forKey: "pid_presentation.timeout_slow_internet.title")
+        bundle.localizedString(forKey: "global.timeout_slow_internet_error.title")
       case .pidPresentationTimeoutSlowInternetParagraph:
-        bundle.localizedString(forKey: "pid_presentation.timeout_slow_internet.paragraph")
+        bundle.localizedString(forKey: "global.timeout_slow_internet_error.paragraph")
       case .pidPresentationTimeoutSlowInternetPrimButton:
-        bundle.localizedString(forKey: "pid_presentation.timeout_slow_internet.prim_button")
+        bundle.localizedString(forKey: "global.timeout_too_many_requests.prim_button")
       case .pidPresentationTimeoutTooManyRequestsTitle:
-        bundle.localizedString(forKey: "pid_presentation.timeout_too_many_requests.title")
+        bundle.localizedString(forKey: "global.timeout_too_many_requests.title")
       case .globalTimeoutSlowInternetErrorTitle:
         bundle.localizedString(forKey: "global.timeout_slow_internet_error.title")
       case .globalTimeoutSlowInternetErrorParagraph:
@@ -1639,7 +1693,10 @@ final class LocalizableManager: LocalizableManagerType {
       case .globalTimeoutTooManyRequestsTitle:
         bundle.localizedString(forKey: "global.timeout_too_many_requests.title")
       case .globalTimeoutTooManyRequestsParagraph(let args):
-        bundle.localizedStringWithArguments(forKey: "global.timeout_too_many_requests.paragraph", arguments: args)
+        bundle.localizedStringWithArguments(
+          forKey: "global.timeout_too_many_requests.paragraph_dev",
+          arguments: args
+        ).replacingOccurrences(of: "**", with: "")
       case .globalTimeoutTooManyRequestsPrimButton:
         bundle.localizedString(forKey: "global.timeout_too_many_requests.prim_button")
       case .pidIssuanceTimeoutParRequestExpiredTitle:
@@ -1672,22 +1729,22 @@ final class LocalizableManager: LocalizableManagerType {
       case .globalMenuItemSettings:
         bundle.localizedString(forKey: "global.menu_item.settings")
       case .globalRetrieveLogs:
-        bundle.localizedString(forKey: "global.menu_item.retrieve_logs")
-      case .globalErrorWalletRevoked:
-        bundle.localizedString(forKey: "global.error.Wallet_revoked")
-      case .globalErrorWalletRevokedBody:
-        bundle.localizedString(forKey: "global.error.Wallet_revoked_body")
-      case .globalErrorWalletRevokedPrimButton:
-        bundle.localizedString(forKey: "global.error.Wallet_revoked_prim_button")
-        
+        bundle.localizedString(forKey: "settings.overview.list_retrieve_logs_dev_sb_only")
+      case .appOnboardingAccountRevokedTitle:
+        bundle.localizedString(forKey: "app_onboarding.account_revoked.title")
+      case .appOnboardingWalletRevokedParagraph:
+        bundle.localizedString(forKey: "app_onboarding.account_revoked.paragraph")
+      case .appOnboardingWalletRevokedPrimButton:
+        bundle.localizedString(forKey: "app_onboarding.account_revoked.prim_button")
+
       case .transactionCodeViewTitle:
-        bundle.localizedString(forKey: "trasaction_code_view_title")
+        bundle.localizedString(forKey: "eaa_issuance.transaction_code_entry.title")
       case .transactionCodeViewDescription:
-        bundle.localizedString(forKey: "trasaction_code_view_description")
+        bundle.localizedString(forKey: "eaa_issuance.transaction_code_intro.paragraph")
       case .logsDownloadDisclaimer:
         bundle.localizedString(forKey: "menu_item.retrieve_logs.disclaimer")
       case .globalMenu:
-        bundle.localizedString(forKey: "global.menu_title")
+        bundle.localizedString(forKey: "settings.overview.title")
       case .globalNext:
         bundle.localizedString(forKey: "global.next")
       case .globalTryAgainButton:
@@ -1696,7 +1753,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .eaaOfferViewTitle:
         bundle.localizedString(forKey: "eaa_issuance.eaa_info.title")
       case .eaaOfferViewSubTitle:
-        bundle.localizedString(forKey: "eaa.offer_view.subtitle")
+        bundle.localizedString(forKey: "eaa_issuance.transaction_code_intro.paragraph")
       case .eaaOfferViewTxCodeInfo(let args):
         bundle.localizedStringWithArguments(forKey: "eaa.offer_view.tx_code_info", arguments: args)
       case .eaaOfferViewPrimaryButtonTitle:
@@ -1712,11 +1769,11 @@ final class LocalizableManager: LocalizableManagerType {
       case .eaaConsentViewSubTitle:
         bundle.localizedString(forKey: "eaa.consent_view.subtitle")
       case .eaaConsentPrimaryButtonTitle:
-        bundle.localizedString(forKey: "eaa.consent.primary_button_title")
+        bundle.localizedString(forKey: "eaa_issuance.eaa_info.prim_button_code")
       case .eaaConsentCancelPopupTitle:
-        bundle.localizedString(forKey: "eaa.consent.cancel_popup.title")
+        bundle.localizedString(forKey: "eaa_issuance.dialog_issuer_rejection.title")
       case .eaaConsentCancelPopupSubTitle:
-        bundle.localizedString(forKey: "eaa.consent.cancel_popup.subtitle")
+        bundle.localizedString(forKey: "eaa_issuance.dialog_issuer_rejection.paragraph")
       case .eaaIssuanceDialogCancelTitle:
         bundle.localizedString(forKey: "eaa_issuance.dialog_cancel.title")
       case .eaaIssuanceDialogCancelSubTitle:
@@ -1741,6 +1798,30 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "pid_presentation.dialog_cancel.prim_button")
       case .pidPresentationDialogCancelSecButton:
         bundle.localizedString(forKey: "pid_presentation.dialog_cancel.sec_button")
+      case .pidInspectionDialogDeleteTitle:
+        bundle.localizedString(forKey: "pid_inspection.dialog_delete_pid.title")
+      case .pidInspectionDialogDeleteParagraph:
+        bundle.localizedString(forKey: "pid_inspection.dialog_delete_pid.paragraph")
+      case .pidInspectionDialogDeletePrimButton:
+        bundle.localizedString(forKey: "pid_inspection.dialog_delete_pid.prim_button")
+      case .pidInspectionDialogDeleteSecButton:
+        bundle.localizedString(forKey: "pid_inspection.dialog_delete_pid.sec_button")
+      case .eaaInspectionDialogDeleteTitle:
+        bundle.localizedString(forKey: "eaa_inspection.dialog_delete_eaa.title")
+      case .eaaInspectionDialogDeleteParagraph:
+        bundle.localizedString(forKey: "eaa_inspection.dialog_delete_eaa.paragraph")
+      case .eaaInspectionDialogDeletePrimButton:
+        bundle.localizedString(forKey: "eaa_inspection.dialog_delete_eaa.prim_button")
+      case .eaaInspectionDialogDeleteSecButton:
+        bundle.localizedString(forKey: "eaa_inspection.dialog_delete_eaa.sec_button")
+      case .pidPersonalDataTitle:
+        bundle.localizedString(forKey: "pid_inspection.pid_personal_data.title")
+      case .pidPersonalDataBanner:
+        bundle.localizedString(forKey: "pid_inspection.pid_personal_data.banner")
+      case .eaaDetailedDataTitle:
+        bundle.localizedString(forKey: "eaa_inspection.eaa_detailed_data.title")
+      case .eaaDetailedDataBanner:
+        bundle.localizedString(forKey: "eaa_inspection.eaa_detailed_data.banner")
       case .eaaIssuanceTransactionCodeEntryPrimButton:
         bundle.localizedString(forKey: "eaa_issuance.transaction_code_entry.prim_button")
       case .eaaIssuanceLoadingTitle:
@@ -1758,7 +1839,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .eaaOfferViewTxCodeFlowInstruction:
         bundle.localizedString(forKey: "eaa_issuance.transaction_code_intro.paragraph")
       case .pidPresentationRetryCounterRouteToOverview:
-        bundle.localizedString(forKey: "pid_presentation.retry_counter.route_to_overview")
+        bundle.localizedString(forKey: "global.to_overview_button")
 
       case .globalBackButtonA11y:
         bundle.localizedString(forKey: "global.back_button_a11y")
@@ -1770,15 +1851,15 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "global.hide_digits_button_a11y")
 
       case .headerAccessibilityHelp:
-        bundle.localizedString(forKey: "header.accessibility.help")
+        bundle.localizedString(forKey: "global.help_button_a11y")
       case .headerAccessibilityProgress(let args):
-        bundle.localizedStringWithArguments(forKey: "header.accessibility.progress", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "pid_issuance.data_consent.progress_a11y", arguments: args)
       case .pinAccessibilityFieldLabel:
-        bundle.localizedString(forKey: "pin.accessibility.field_label")
+        bundle.localizedString(forKey: "global.pin_label_a11y")
       case .pinAccessibilityDigitsEntered(let args):
-        bundle.localizedStringWithArguments(forKey: "pin.accessibility.digits_entered", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "global.input_digit_a11y", arguments: args)
       case .pinAccessibilityCharactersEntered(let args):
-        bundle.localizedStringWithArguments(forKey: "pin.accessibility.characters_entered", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "global.input_characters_a11y", arguments: args)
 
       case .appOnboardingOnboarding1Title:
         bundle.localizedString(forKey: "app_onboarding.onboarding_1.title")
@@ -1918,7 +1999,7 @@ final class LocalizableManager: LocalizableManagerType {
       case .settingsRevocationKeyTitle:
         bundle.localizedString(forKey: "settings.revocation_key.title")
       case .settingsRevocationSetupParagraph:
-        bundle.localizedString(forKey: "settings.revocation_setup.paragraph")
+        bundle.localizedString(forKey: "settings.revocation_key.paragraph")
       case .settingsRevocationKeyBanner:
         bundle.localizedString(forKey: "settings.revocation_key.banner")
       case .settingsRevocationKeyHeadlineKey:
@@ -1927,8 +2008,8 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "settings.revocation_key.button_inital")
       case .settingsRevocationKeyCopiedButton:
         bundle.localizedString(forKey: "settings.revocation_key.button_activated")
-      case .menuRevocationKeyShareButton:
-        bundle.localizedString(forKey: "menu.revocation_key.sec_button")
+      case .settingsRevocationKeySecondaryButton:
+        bundle.localizedString(forKey: "settings.revocation_key.sec_button")
       case .eaaIssuerInfoTitle:
         bundle.localizedString(forKey: "eaa_issuance.eaa_info_issuer.title")
         
@@ -1943,8 +2024,8 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "tap_navigation.label_4")
 
       // MARK: Activities
-      case .globalPaUsageParagraphActivities:
-        bundle.localizedString(forKey: "global.pa_usage.paragraph_activities_ios")
+      case .globalNativeBioConsentParagraphIos:
+        bundle.localizedString(forKey: "global.native_bio_consent.paragraph_ios")
       case .activitiesOverviewTitle:
         bundle.localizedString(forKey: "activities.overview.title")
       case .activitiesOverviewEmptyHeadline:
@@ -1976,39 +2057,39 @@ final class LocalizableManager: LocalizableManagerType {
       case .activitiesDetailSupport:
         bundle.localizedString(forKey: "activities.detail.label_4")
       case .activitiesDetailValuesOf(let args):
-        bundle.localizedStringWithArguments(forKey: "activities.detail.values_of", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "activities.detail.amount_of_values_dev", arguments: args)
       case .activitiesDetailValues(let args):
-        bundle.localizedStringWithArguments(forKey: "activities.detail.values_shared", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "activities.detail.amount_of_values_shared_dev", arguments: args)
       case .activitiesDetailReportSuspicion:
         bundle.localizedString(forKey: "activities.detail.sec_button")
       case .activitiesDetailDeleteActivity:
-        bundle.localizedString(forKey: "activities.detail.delete_button")
+        bundle.localizedString(forKey: "activities.panel_delete_entries.button_3")
       case .activitiesDetailDeleteTitle:
-        bundle.localizedString(forKey: "activities.detail.delete_title")
+        bundle.localizedString(forKey: "activities.panel_delete_entries.dialogue_single")
       case .activitiesDetailIssuedOn:
-        bundle.localizedString(forKey: "activities.detail.issued_on")
+        bundle.localizedString(forKey: "activities.detail.label_pid_issuance")
       case .activitiesDetailDeletedOn:
-        bundle.localizedString(forKey: "activities.detail.deleted_on")
+        bundle.localizedString(forKey: "activities.detail.label_eaa_issuance_deleted")
       case .activitiesDetailIdCreated:
-        bundle.localizedString(forKey: "activities.detail.id_created")
+        bundle.localizedString(forKey: "activities.detail.label_pid_issuance_credential")
       case .activitiesDetailIdDeleted:
-        bundle.localizedString(forKey: "activities.detail.id_deleted")
+        bundle.localizedString(forKey: "activities.detail.label_pid_issuance_credential_deleted")
       case .activitiesDetailIssuerInformation:
-        bundle.localizedString(forKey: "activities.detail.issuer_information")
+        bundle.localizedString(forKey: "activities.detail.label_3_issuance")
       case .activitiesDetailCredentialCreated:
-        bundle.localizedString(forKey: "activities.detail.credential_created")
+        bundle.localizedString(forKey: "activities.detail.label_issuance_credential")
       case .activitiesDetailCredentialDeleted:
-        bundle.localizedString(forKey: "activities.detail.credential_deleted")
+        bundle.localizedString(forKey: "activities.detail.label_issuance_credential_deleted")
       case .activitiesDetailRejectedOn:
-        bundle.localizedString(forKey: "activities.detail.rejected_on")
+        bundle.localizedString(forKey: "activities.detail.label_1_rejected")
       case .activitiesDetailFailureDeclined:
-        bundle.localizedString(forKey: "activities.detail.failure_declined")
+        bundle.localizedString(forKey: "activities.detail.banner_rejection")
       case .activitiesDetailFailureGeneric:
-        bundle.localizedString(forKey: "activities.detail.failure_generic")
+        bundle.localizedString(forKey: "activities.detail.banner_rejection_general")
       case .activitiesDetailFailureServiceRejected:
-        bundle.localizedString(forKey: "activities.detail.failure_service_rejected")
+        bundle.localizedString(forKey: "activities.detail.banner_service_rejection")
       case .activitiesDetailNoDataShared:
-        bundle.localizedString(forKey: "activities.detail.no_data_shared")
+        bundle.localizedString(forKey: "activities.detail.label_2_rejected")
       case .activitiesLogTypePresentation:
         bundle.localizedString(forKey: "activities.log.type_presentation")
       case .activitiesLogTypeIssuance:
@@ -2026,15 +2107,15 @@ final class LocalizableManager: LocalizableManagerType {
       case .activitiesLogDetailCompleted:
         bundle.localizedString(forKey: "activities.log.detail_completed")
       case .activitiesLogDetailPurpose:
-        bundle.localizedString(forKey: "activities.log.detail_purpose")
+        bundle.localizedString(forKey: "pid_presentation.rp_info.label")
       case .activitiesLogDetailIssuer:
         bundle.localizedString(forKey: "activities.log.detail_issuer")
       case .activitiesLogDetailCredential:
         bundle.localizedString(forKey: "activities.log.detail_credential")
       case .activitiesLogCredentialCreated(let args):
-        bundle.localizedStringWithArguments(forKey: "activities.log.credential_created", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "activities.detail.title_eaa_issuance_dev", arguments: args)
       case .activitiesLogCredentialDeleted(let args):
-        bundle.localizedStringWithArguments(forKey: "activities.log.credential_deleted", arguments: args)
+        bundle.localizedStringWithArguments(forKey: "activities.detail.title_eaa_issuance_deleted_dev", arguments: args)
       case .activitiesLogMultipleCredentials:
         bundle.localizedString(forKey: "activities.log.multiple_credentials")
       case .activitiesLogTime(let args):
@@ -2045,6 +2126,9 @@ final class LocalizableManager: LocalizableManagerType {
         bundle.localizedString(forKey: "activities.log.delete_all_title")
       case .activitiesDeleteAllConfirm:
         bundle.localizedString(forKey: "activities.log.delete_all_confirm")
+
+      case .pidPresentationRPInfoPrimButton:
+        bundle.localizedString(forKey: "pid_presentation.rp_info.prim_button")
       }
     }
   }
@@ -2053,11 +2137,13 @@ fileprivate extension Bundle {
   func localizedString(forKey key: String) -> String {
     Bundle.localizedAssetsBundle().localizedString(forKey: key, value: nil, table: nil)
   }
-  
+
   func localizedStringWithArguments(forKey key: String, arguments: [CVarArg]) -> String {
-    String(format: Bundle.localizedAssetsBundle().localizedString(forKey: key, value: nil, table: nil), locale: nil, arguments: arguments)
+    let format = Bundle.localizedAssetsBundle().localizedString(forKey: key, value: nil, table: nil)
+    let specifiers = arguments.allSatisfy { $0 is String } ? "sd" : "s"
+    return String(format: format.normalizedSpecifiers(specifiers), locale: nil, arguments: arguments)
   }
-  
+
   static func localizedAssetsBundle() -> Bundle {
       guard let languageCode = Locale.preferredLanguages.first?.components(separatedBy: "-").first,
             let path = Bundle.assetsBundle.path(forResource: languageCode, ofType: "lproj"),
@@ -2065,5 +2151,11 @@ fileprivate extension Bundle {
           return Bundle.assetsBundle
       }
       return bundle
+  }
+}
+
+private extension String {
+  func normalizedSpecifiers(_ specifiers: String) -> String {
+    replacingOccurrences(of: "%(\\d+\\$)?[\(specifiers)]", with: "%$1@", options: .regularExpression)
   }
 }

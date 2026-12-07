@@ -80,7 +80,6 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
   private let deviceOwnerAuthenticationController: DeviceOwnerAuthenticationController
 
   @Published var selectedTab: DashboardTab = .overview
-  @Published var shouldPresentQRReader: Bool = false
   @Published private(set) var isActivityUnlocked: Bool = false
 
   private var tabBeforeActivity: DashboardTab = .overview
@@ -194,6 +193,10 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
 
     func onTabRequested(_ tab: DashboardTab) async {
       guard tab != selectedTab else { return }
+      guard tab != .qrReader else {
+        router.push(with: .featureCommonModule(.qrScanner(config: ScannerUiConfig(flow: .presentation))))
+        return
+      }
       guard tab == .activity else {
         isActivityUnlocked = false
         selectedTab = tab
@@ -224,7 +227,7 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
       isAuthenticating = true
       defer { isAuthenticating = false }
       let result = await deviceOwnerAuthenticationController.authenticate(
-        localizedReason: LocalizableStringKey.globalPaUsageParagraphActivities.toString
+        localizedReason: LocalizableStringKey.globalNativeBioConsentParagraphIos.toString
       )
       isActivityUnlocked = result == .authenticated
       return result

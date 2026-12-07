@@ -27,8 +27,14 @@ struct InvalidPinRetryMessageView<Router: RouterHost>: View {
           .transition(.opacity)
           .zIndex(1)
       }
+      if viewModel.showDeletePidPopupDestination != nil {
+        ConfirmationPopupView(viewModel: viewModel.deletePidPopupViewModel)
+          .transition(.opacity)
+          .zIndex(1)
+      }
     }
     .animation(.easeInOut, value: viewModel.showForgotPinPopup)
+    .animation(.easeInOut, value: viewModel.showDeletePidPopupDestination)
     .sheet(isPresented: $viewModel.showInfoSheet) {
       forgotPinBottomSheet
     }
@@ -86,10 +92,10 @@ struct InvalidPinRetryMessageView<Router: RouterHost>: View {
       title: .pidPresentationRetryCounterLockedTitle,
       message: .pidPresentationRetryCounterBlockedParagraph,
       primary: .init(title: .pidPresentationRetryCounterLockedPrimButton) {
-        viewModel.showForgotPinPopup = true
+        viewModel.requestPidDeletion(navigatingTo: .addDocument)
       },
       secondary: .init(title: .pidPresentationRetryCounterLockedSecButton) {
-        viewModel.sendUserToDashboard()
+        viewModel.requestPidDeletion(navigatingTo: .overview)
       },
       onClose: nil
     )
