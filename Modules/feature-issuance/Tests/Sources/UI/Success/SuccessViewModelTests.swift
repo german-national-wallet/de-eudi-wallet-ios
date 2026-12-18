@@ -29,4 +29,24 @@ final class SuccessViewModelTests: XCTestCase {
 
     wait(for: [expectation], timeout: 1)
   }
+
+  func testNavigateTo_WhenNoNextRouteButACallback_ThenRunsTheCallbackInsteadOfGoingToStartup() async {
+    let callbackRan = expectation(description: "Wait for the callback")
+    let router = MockRouterHost()
+    let deepLinkController = MockDeepLinkController()
+    stub(deepLinkController) { mock in
+      when(mock.setDeeplinkFlowFlag(any())).thenDoNothing()
+    }
+    let sut = SuccessViewModel(
+      config: UIConfig.Success(title: .init(value: .cardPinSetSuccesfully)),
+      callback: { callbackRan.fulfill() },
+      deepLinkController: deepLinkController,
+      router: router
+    )
+
+    sut.navigateTo()
+
+    await fulfillment(of: [callbackRan], timeout: 4)
+    verifyNoMoreInteractions(router)
+  }
 }

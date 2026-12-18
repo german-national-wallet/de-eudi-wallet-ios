@@ -27,9 +27,19 @@ public struct RecentLogsHandler: LogHandler {
 
   public func log(event: LogEvent) {
     guard label != logger.label, event.level >= logLevel else { return }
+    let text = "\(event.message)\(formattedMetadata(event.metadata))"
     recentLogs.append(
-      "[\(event.level.rawValue.uppercased())] [\(label)] \(LogRedaction.redactedFreeText("\(event.message)", variant: variant))",
+      "[\(event.level.rawValue.uppercased())] [\(label)] \(LogRedaction.redactedFreeText(text, variant: variant))",
       level: event.level >= .error ? .error : .debug
     )
+  }
+
+  private func formattedMetadata(_ eventMetadata: Logger.Metadata?) -> String {
+    let merged = metadata.merging(eventMetadata ?? [:]) { _, event in event }
+    guard !merged.isEmpty else { return "" }
+    return " " + merged
+      .sorted { $0.key < $1.key }
+      .map { "\($0.key)=\(LogRedaction.metadataValue($0.value, variant: variant))" }
+      .joined(separator: " ")
   }
 }

@@ -5,6 +5,7 @@
 
 import Foundation
 import Logging
+import SensitivityAttribute
 
 public enum LogRedaction {
 
@@ -36,6 +37,16 @@ public enum LogRedaction {
           withTemplate: rule.template
         ) ?? redactedValue
       }
+    }
+  }
+
+  // Outside dev and sandbox only values the library tagged public are kept, so untagged ones are redacted too.
+  public static func metadataValue(_ value: Logger.MetadataValue, variant: AppBuildVariant = .current) -> String {
+    switch variant {
+    case .DEV, .SANDBOX:
+      "\(value)"
+    case .STAGING, .PROD:
+      value.attributes[Sensitivity.self] == .public ? "\(value)" : redactedValue
     }
   }
 
@@ -88,6 +99,7 @@ public enum LogRedaction {
     "rwsca_account_id",
     "rwsca-account-id",
     "rwsca_pin_enc_pubk",
+    "rwsca_wi_enc_pubk",
     "rwsca_pin_retry_counter"
   ]
 

@@ -152,6 +152,21 @@ struct RPInfoView<Router: RouterHost>: View {
         .font(DSTypography.Title.large)
         .foregroundColor(DSColor.onSurface)
         .frame(maxWidth: .infinity, alignment: .leading)
+
+      if viewModel.registration != nil {
+        Button(action: viewModel.onInfo) {
+          Theme.shared.image.infoCircleImage
+            .resizable()
+            .scaledToFit()
+            .frame(width: DSStyle.Sizes.Icons.medium, height: DSStyle.Sizes.Icons.medium)
+            .foregroundColor(DSColor.onSurface)
+            // 44pt minimum touch target (accessibility checklist §9)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(LocalizableStringKey.globalInfoButton.toString)
+        .accessibilityIdentifier("rpInfoDetailsButton")
+      }
     }
     .frame(minHeight: DSStyle.Sizes.Icons.xxLarge)
   }

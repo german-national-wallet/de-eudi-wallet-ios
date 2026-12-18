@@ -17,6 +17,8 @@ struct IssuerDetails {
   let supportURI: String
   let logo: Image
   let logoURL: String?
+  // Valid HTTPS DPA page from the registration; the report button is shown only when present
+  let reportURL: URL?
 }
 
 extension IssuerDetails {
@@ -33,7 +35,8 @@ extension IssuerDetails {
       country: registration?.country ?? "",
       supportURI: registration?.supportURI ?? "",
       logo: logo,
-      logoURL: logoURL
+      logoURL: logoURL,
+      reportURL: registration?.supervisoryAuthority?.uri.flatMap { URL(string: $0) }
     )
   }
 }
@@ -69,16 +72,19 @@ public extension UIConfig {
 final class IssuerDetailsViewModel<Router: RouterHost>: ViewModel<Router, IssuerDetailsViewState> {
 
   private let registrationLoader: (() async -> WrpRegistrationPolicy?)?
+  private let openURL: @MainActor (URL) -> Void
 
   init(
     router: Router,
     config: any UIConfigType,
-    registrationLoader: (() async -> WrpRegistrationPolicy?)? = nil
+    registrationLoader: (() async -> WrpRegistrationPolicy?)? = nil,
+    openURL: @escaping @MainActor (URL) -> Void = { UIApplication.shared.open($0) }
   ) {
     guard let config = config as? UIConfig.IssuerDetailsViewConfig else {
       fatalError("Config error :: config must be of type UIConfig.IssuerDetailsViewState")
     }
     self.registrationLoader = registrationLoader
+    self.openURL = openURL
     super.init(
       router: router,
       initialState: .init(
@@ -118,7 +124,8 @@ final class IssuerDetailsViewModel<Router: RouterHost>: ViewModel<Router, Issuer
   }
   
   func reportProblem() {
-   // TODO: - Provide action here
+    guard let url = viewState.config.issuerDetails.reportURL else { return }
+    openURL(url)
   }
   
 }

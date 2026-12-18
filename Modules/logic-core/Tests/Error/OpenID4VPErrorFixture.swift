@@ -17,7 +17,9 @@ enum OpenID4VPErrorFixture {
         let walletErrorCode: WalletError.Code?
         let validationError: ValidationError?
         let transportFailure: TransportFailure?
-        
+        var walletErrorDescription: String?
+        var wrapperDescription: String?
+
         struct ForeignError: Error {}
 
         static func walletError(_ code: WalletError.Code, _ validationError: ValidationError? = nil) -> Input {
@@ -30,9 +32,30 @@ enum OpenID4VPErrorFixture {
         
         static let foreign = Input(walletErrorCode: nil, validationError: nil, transportFailure: nil)
 
+        // What wallet-kit throws when the verifier answers the response with an error and no redirect_uri.
+        static let verifierRejected = Input(
+            walletErrorCode: .internalError,
+            validationError: nil,
+            transportFailure: nil,
+            walletErrorDescription: "Dispatch rejected"
+        )
+
+        // Same error behind a wrapper with different text, so only the inner-error walk can find it.
+        static let verifierRejectedBehindWrapper = Input(
+            walletErrorCode: .internalError,
+            validationError: nil,
+            transportFailure: nil,
+            walletErrorDescription: "Dispatch rejected",
+            wrapperDescription: "Presentation failed"
+        )
+
         func makeError() -> Error {
             guard let walletErrorCode else {
                 return ForeignError()
+            }
+            if let walletErrorDescription {
+                let thrown = WalletError(description: walletErrorDescription, code: walletErrorCode)
+                return WalletError(description: wrapperDescription ?? thrown.localizedDescription, code: walletErrorCode, innerError: thrown)
             }
             if let transportFailure {
                 return WalletError(description: "transport fixture", code: walletErrorCode, innerError: transportFailure)
@@ -159,6 +182,9 @@ extension OpenID4VPErrorFixture {
         .synthetic("wallet-unavailable", .walletInternal, .walletError(.walletUnavailable), reason: "wallet_unavailable is a wallet-side protocol error."),
         .synthetic("wallet-kit-own-query-resolution", .relyingPartyRequestInvalid, .walletError(.invalidQueryResolution), reason: "The wallet-kit's own checks (malformed QR data, unsupported presentation query) keep .invalidQueryResolution without a ValidationError."),
         .synthetic("internal-error", .unclassified, .walletError(.internalError), reason: "Wallet-side failure with no verifier attribution."),
+        .synthetic("verifier-rejected-response", .relyingPartyRejected, .verifierRejected, reason: "The verifier answered the response with an error and no redirect_uri, e.g. HTTP 400 for an expired session."),
+        .synthetic("verifier-rejected-response-behind-wrapper", .relyingPartyRejected, .verifierRejectedBehindWrapper, reason: "A wrapper with its own text must not hide the rejection thrown underneath it."),
+        .synthetic("offline-does-not-override-verifier-rejection", .relyingPartyRejected, .verifierRejected, online: false, reason: "The verifier answered, so the network worked; the rejection must not be relabelled as offline."),
         .synthetic("access-denied-without-attribution", .unclassified, .walletError(.accessDenied), reason: "A bare access_denied carries no credential or user context, so it cannot be attributed."),
         .synthetic("not-secured-request", .relyingPartyRequestInvalid, .walletError(.notSecuredRequest), reason: "Plain request from a client id scheme that requires a signed request."),
         .synthetic("foreign-error-type", .unclassified, .foreign, reason: "Anything that is not a WalletError cannot be attributed."),

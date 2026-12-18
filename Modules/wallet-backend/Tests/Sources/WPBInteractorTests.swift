@@ -375,11 +375,14 @@ private struct StubError: Error, Equatable {}
 
 private final class WalletRevocationInteractorSpy: WalletRevocationInteractor, @unchecked Sendable {
   var isWalletRevoked = false
+  var isRevocationRecheckPending = false
   private(set) var confirmRevocationCallCount = 0
 
   func confirmRevocation() async {
     confirmRevocationCallCount += 1
   }
+
+  func runPendingRecheck() async {}
 
   func resetAfterRevocation() {}
 }

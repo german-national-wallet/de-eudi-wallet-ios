@@ -7,6 +7,7 @@ import logic_ui
 import logic_core
 import logic_resources
 import logic_business
+import feature_common
 
 struct PersonalDetailState: ViewState {
   let document: DocClaimsDecodable
@@ -16,7 +17,8 @@ struct PersonalDetailState: ViewState {
 final class PersonalDetailViewModel<Router: RouterHost>: ViewModel<Router, PersonalDetailState> {
   private let interactor: DashboardInteractor
   @Published var credentialDetailItems: [ListItem] = []
-  
+  private var claimLabels: ClaimDisplayNames = .empty
+
   init(
     router: Router,
     interactor: DashboardInteractor,
@@ -57,24 +59,34 @@ final class PersonalDetailViewModel<Router: RouterHost>: ViewModel<Router, Perso
     credentialDetailItems = listItems(for: viewState.document.docClaims)
   }
 
+  func loadClaimLabels() async {
+    let labels = await interactor.getWalletKitController().claimDisplayNames(documentId: viewState.document.id)
+    applyClaimLabels(labels)
+  }
+
+  func applyClaimLabels(_ labels: ClaimDisplayNames) {
+    guard labels != claimLabels else { return }
+    claimLabels = labels
+    configureClaimDisplay()
+  }
+
+  private var formatter: ClaimValueFormatter {
+    ClaimValueFormatter(claimLabels: claimLabels)
+  }
+
   private func listItems(for claims: [DocClaim]) -> [ListItem] {
     claims.sorted { $0.order < $1.order }.flatMap { claim -> [ListItem] in
-      let title = claim.displayName ?? claim.name
+      let title = formatter.label(for: claim)
       if case .dictionary = claim.dataValue, let children = claim.children, !children.isEmpty {
         return [ListItem(title: title, detail: "", index: claim.order, isSectionHeader: true)] + listItems(for: children)
       }
-      let rawValue = claim.children?.first?.stringValue ?? claim.stringValue
-      let value = rawValue.isValidISODate()
-      ? convertDateFormat(rawValue, fromFormat: DateFormatType.iso8601DateTime.rawValue)
-      : rawValue
-      return [ListItem(title: title, detail: value, index: claim.order)]
+      // Any other claim is one row. An array lists every element, as Android's CredentialDataTransformer does:
+      // scalars one per line (e.g. `nationality: ["DE", "FR"]`), structured elements (e.g. mDL `driving_privileges`)
+      // as their `key: value` lines.
+      return [ListItem(title: title, detail: formatter.formattedValue(of: claim), index: claim.order)]
     }
   }
-  
-  private func convertDateFormat(_ date: String, fromFormat: String = DateFormatType.yyyyMMdd.rawValue, toFormat: String = "dd. MMM yyyy") -> String {
-    return (date.toFormattedDateString(from: fromFormat, to: toFormat, locale: Locale.current) ?? "")
-  }
-  
+
   private func convertDEToFullName(code: String) -> String {
     code.uppercased() == "DE" ? "Deutschland" : code
   }

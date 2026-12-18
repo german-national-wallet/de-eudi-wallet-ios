@@ -33,6 +33,7 @@ enum MDVMConstants {
 
   enum Signature {
     static let name = "mdvm-auth-sig"
+    static let nameResponseSig = "mdvm-resp-sig"
     static let keyID = "wi-mdvm-auth-key"
     static let algorithm = "ecdsa-p256-sha256"
     static let registerFields = [

@@ -6,6 +6,8 @@
 //
 
 import XCTest
+import MdocDataModel18013
+import eudi_lib_sdjwt_swift
 @testable import EudiWalletKit
 @testable import logic_core
 
@@ -77,6 +79,57 @@ final class RemoteSessionCoordinatorTests: XCTestCase {
     XCTAssertEqual(service.receiveRequestCallCount, 2)
   }
 
+  func testInitialize_WhenAQueryNamesNoClaims_ThenLogsItRequestingNone() async throws {
+    let logger = RecordingTransactionLogger()
+    let service = ClaimlessPresentationService()
+    let sut = RemoteSessionCoordinatorImpl(session: try makeClaimlessSession(with: service, logger: logger))
+
+    await sut.initialize()
+
+    let expected = [ClaimInfo(credentialIdentifier: ClaimlessPresentationService.vct, claims: [])]
+    XCTAssertEqual(service.presentation?.listOfClaimsRequested, expected)
+    let lastLogged = await logger.logged.last
+    XCTAssertEqual(lastLogged, service.transactionLog)
+  }
+
+  func testSendResponse_WhenAQueryNamesNoClaims_ThenLogsItPresentingNone() async throws {
+    let logger = RecordingTransactionLogger()
+    let service = ClaimlessPresentationService()
+    let sut = RemoteSessionCoordinatorImpl(session: try makeClaimlessSession(with: service, logger: logger))
+    await sut.initialize()
+
+    try await sut.sendResponse(response: RequestItemsWrapper())
+
+    let expected = [ClaimInfo(credentialIdentifier: ClaimlessPresentationService.vct, claims: [])]
+    XCTAssertEqual(service.presentation?.transactionResult, .completed)
+    XCTAssertEqual(service.presentation?.listOfClaimsRequested, expected)
+    XCTAssertEqual(service.presentation?.listOfClaimsPresented, expected)
+    let lastLogged = await logger.logged.last
+    XCTAssertEqual(lastLogged, service.transactionLog)
+  }
+
+  func testSendResponse_WhenDispatchFails_ThenStillLogsPresentingNoneAndThrows() async throws {
+    let logger = RecordingTransactionLogger()
+    let service = ClaimlessPresentationService(sendFailure: ClaimlessPresentationService.SendFailure())
+    let sut = RemoteSessionCoordinatorImpl(session: try makeClaimlessSession(with: service, logger: logger))
+    await sut.initialize()
+
+    do {
+      try await sut.sendResponse(response: RequestItemsWrapper())
+      XCTFail("Expected sendResponse to throw")
+    } catch {
+      XCTAssertTrue(error is ClaimlessPresentationService.SendFailure)
+    }
+
+    XCTAssertEqual(service.presentation?.transactionResult, .notCompleted)
+    XCTAssertEqual(
+      service.presentation?.listOfClaimsPresented,
+      [ClaimInfo(credentialIdentifier: ClaimlessPresentationService.vct, claims: [])]
+    )
+    let lastLogged = await logger.logged.last
+    XCTAssertEqual(lastLogged, service.transactionLog)
+  }
+
   private func makeSession(with service: DecliningPresentationService) -> PresentationSession {
     PresentationSession(
       presentationService: service,
@@ -86,6 +139,117 @@ final class RemoteSessionCoordinatorTests: XCTestCase {
       localAuthenticationContext: ThreadSafeAuthContext()
     )
   }
+
+  private func makeClaimlessSession(
+    with service: ClaimlessPresentationService,
+    logger: RecordingTransactionLogger
+  ) throws -> PresentationSession {
+    let presentInfo = DocPresentInfo(
+      docType: ClaimlessPresentationService.vct,
+      secureAreaName: nil,
+      docDataFormat: .sdjwt,
+      displayName: nil,
+      docClaims: [],
+      typedData: .sdJwt(try CompactParser().getSignedSdJwt(serialisedString: Self.unsignedSdJwt))
+    )
+    return PresentationSession(
+      presentationService: service,
+      docIdToPresentInfo: ["pid": presentInfo],
+      documentKeyIndexes: [:],
+      userAuthenticationRequired: false,
+      localAuthenticationContext: ThreadSafeAuthContext(),
+      transactionLogger: logger
+    )
+  }
+
+  // Only parsed, never verified, so the signature is a placeholder.
+  private static let unsignedSdJwt: String = {
+    let encode: (String) -> String = {
+      Data($0.utf8).base64EncodedString()
+        .replacingOccurrences(of: "+", with: "-")
+        .replacingOccurrences(of: "/", with: "_")
+        .replacingOccurrences(of: "=", with: "")
+    }
+    let header = encode(#"{"alg":"ES256","typ":"dc+sd-jwt"}"#)
+    let payload = encode(#"{"vct":"\#(ClaimlessPresentationService.vct)","iss":"https://issuer.example","family_name":"Doe"}"#)
+    return "\(header).\(payload).c2lnbmF0dXJl~"
+  }()
+}
+
+private actor RecordingTransactionLogger: TransactionLogger {
+  private(set) var logged: [MdocDataModel18013.TransactionEntry] = []
+
+  func log(transaction: MdocDataModel18013.TransactionEntry) async throws {
+    logged.append(transaction)
+  }
+}
+
+// Logs the way wallet-kit does for a claim-less query: every claim held as requested, the always-sent ones as presented.
+private final class ClaimlessPresentationService: PresentationService, @unchecked Sendable {
+
+  struct SendFailure: Error {}
+
+  static let vct = "urn:eudi:pid:1"
+
+  private let sendFailure: Error?
+
+  init(sendFailure: Error? = nil) {
+    self.sendFailure = sendFailure
+  }
+
+  var flow: FlowType { .other }
+
+  var transactionLog: MdocDataModel18013.TransactionEntry = .presentation(
+    .init(
+      transactionIdentifier: "presentation-1",
+      time: Date(timeIntervalSince1970: 1_790_000_000),
+      transactionResult: .notCompleted,
+      listOfClaimsRequested: [
+        ClaimInfo(credentialIdentifier: vct, claims: ["family_name", "given_name"].map { MdocDataModel18013.ClaimPath([.claim(name: $0)]) })
+      ],
+      listOfClaimsPresented: []
+    )
+  )
+
+  var transactionLogger: (any MdocDataModel18013.TransactionLogger)?
+
+  var presentation: MdocDataModel18013.TransactionEntry.Presentation? {
+    guard case .presentation(let presentation) = transactionLog else { return nil }
+    return presentation
+  }
+
+  var zkpDocumentIds: [WalletStorage.Document.ID]? { nil }
+  var wrpVerifierPolicy: WrpRegistrationPolicy? { nil }
+  var wrpVerifierWarnings: [String: [PresentationPolicyViolation]]? { nil }
+
+  func startQrEngagement(secureAreaName: String?, keyOptions: KeyOptions) async throws -> String {
+    ""
+  }
+
+  func receiveRequest() async throws -> [MdocDataTransfer18013.UserRequestInfo] {
+    [UserRequestInfo(docDataFormats: [Self.vct: .sdjwt], itemsRequested: [Self.vct: [:]])]
+  }
+
+  func sendResponse(
+    userAccepted: Bool,
+    itemsToSend: EudiWalletKit.RequestItems,
+    deviceNameSpacesToSend: RequestDeviceNameSpaces?,
+    authenticationContext: ThreadSafeAuthContext,
+    onSuccess: (@Sendable (URL?) -> Void)?
+  ) async throws {
+    let alwaysSent = ["iss", "vct"].map { MdocDataModel18013.ClaimPath([.claim(name: $0)]) }
+    TransactionLogUtils.withResult(
+      sendFailure == nil ? .completed : .notCompleted,
+      presented: [ClaimInfo(credentialIdentifier: Self.vct, claims: alwaysSent)],
+      transactionLog: &transactionLog
+    )
+    if let sendFailure {
+      throw sendFailure
+    }
+    onSuccess?(nil)
+  }
+
+  func waitForDisconnect() async throws {}
 }
 
 private final class DecliningPresentationService: PresentationService, @unchecked Sendable {

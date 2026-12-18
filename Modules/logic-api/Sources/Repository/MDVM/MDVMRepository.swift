@@ -43,17 +43,20 @@ final class MDVMRepositoryImpl: MDVMRepository {
   private let networkManager: NetworkManager
   private let httpSignatureService: HTTPSignatureService
   private let secureEnclaveController: SecureEnclaveController
+  private let responseSignatureVerifier: HTTPResponseSignatureVerifier
   private let logger: Logging?
 
   init(
     networkManager: NetworkManager,
     httpSignatureService: HTTPSignatureService,
     secureEnclaveController: SecureEnclaveController,
+    responseSignatureVerifier: HTTPResponseSignatureVerifier,
     logger: Logging? = nil
   ) {
     self.networkManager = networkManager
     self.httpSignatureService = httpSignatureService
     self.secureEnclaveController = secureEnclaveController
+    self.responseSignatureVerifier = responseSignatureVerifier
     self.logger = logger
   }
 
@@ -202,6 +205,13 @@ final class MDVMRepositoryImpl: MDVMRepository {
     let result = try await networkManager.execute(
       with: MDVMRenewalRequest(body: body, additionalHeaders: headers),
       parameters: nil
+    )
+    try responseSignatureVerifier.verify(
+      result,
+      label: MDVMConstants.Signature.nameResponseSig,
+      method: MDVMConstants.Header.Method.post,
+      path: "/\(MDVMConstants.Path.renewal)",
+      authChallenge: challenge.mdvmAuthChallenge
     )
 
     let response: MDVMRenewalResponse = try decodeResponse(from: result.data)

@@ -14,6 +14,7 @@ struct PresentationErrorDialogView: View {
   var onLogConsent: ((String) -> Void)?
 
   @AccessibilityFocusState private var isTitleFocused: Bool
+  @State private var unlockedAt: Date?
 
   var body: some View {
     ZStack {
@@ -37,21 +38,36 @@ struct PresentationErrorDialogView: View {
           .accessibilityAddTraits(.isHeader)
           .accessibilityFocused($isTitleFocused)
 
-        Text((!config.traceId.isEmpty && onLogConsent != nil && config.message == .globalErrorParagraph ? .globalErrorParagraphLogs : config.message).toString)
-          .font(DSTypography.Body.large)
-          .foregroundStyle(DSColor.onSurfaceVariant)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
+        if let message = config.message {
+          Text((!config.traceId.isEmpty && onLogConsent != nil && message == .globalErrorParagraph ? .globalErrorParagraphLogs : message).toString)
+            .font(DSTypography.Body.large)
+            .foregroundStyle(DSColor.onSurfaceVariant)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
 
         TechnicalErrorDetailsView(errorCode: config.errorCode ?? "", traceId: config.traceId)
 
         VStack(spacing: DSStyle.Spacers.SPACING_MEDIUM_SMALL) {
+          let isLocked = config.primaryAvailableAt.map { unlockedAt != $0 && $0 > Date() } ?? false
           DSPrimaryButton(title: config.primary.title.toString, trailingIcon: config.primary.trailingIcon) {
             onAction(config.primary.action)
           }
+          .disabled(isLocked)
           .accessibilityIdentifier("presentationErrorPrimaryButton")
           .accessibilityAddTraits(config.primary.action.opensExternalLink ? .isLink : [])
-          
+          .onChange(of: isLocked) { _, locked in
+            if !locked {
+              AccessibilityNotification.Announcement(config.primary.title.toString).post()
+            }
+          }
+          .task(id: config.primaryAvailableAt) {
+            guard let availableAt = config.primaryAvailableAt else { return }
+            try? await Task.sleep(for: .seconds(max(0, availableAt.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            unlockedAt = availableAt
+          }
+
           if let secondary = config.secondary {
             DSSecondaryButton(title: secondary.title.toString, trailingIcon: secondary.trailingIcon) {
               onAction(secondary.action)
@@ -76,6 +92,7 @@ struct PresentationErrorDialogView: View {
     }
   }
 }
+
 #if DEBUG
 #Preview("Generic") {
   CustomFonts().loadFonts()

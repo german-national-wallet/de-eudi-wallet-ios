@@ -18,6 +18,7 @@ public enum PresentationErrorClass: String, Sendable, Equatable, CaseIterable {
   case walletInternal
   case walletPinBlocked
   case relyingPartyRequestInvalid
+  case relyingPartyRejected
   case relyingPartyNotTrusted
   case relyingPartyUnreachable
   case connectionTimedOut
@@ -29,7 +30,7 @@ public enum PresentationErrorClass: String, Sendable, Equatable, CaseIterable {
     switch self {
     case .userDeclined, .walletPinBlocked: .user
     case .credentialNotAvailable, .walletInternal: .wallet
-    case .relyingPartyRequestInvalid, .relyingPartyNotTrusted, .relyingPartyUnreachable: .relyingParty
+    case .relyingPartyRequestInvalid, .relyingPartyRejected, .relyingPartyNotTrusted, .relyingPartyUnreachable: .relyingParty
     case .networkUnavailable: .device
     // Transport failures get their origin from the failing endpoint in the classifier.
     case .connectionTimedOut, .rateLimited, .unclassified: .unknown

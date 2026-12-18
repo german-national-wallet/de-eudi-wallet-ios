@@ -67,12 +67,14 @@ private func makeMockPrivateKey() -> SecKey {
 private func makeSUT(
   networkManager: FakeNetworkManager = FakeNetworkManager(),
   httpSignatureService: MockHTTPSignatureService = makeSigningServiceMock(),
-  secureEnclaveController: FakeSecureEnclaveController = FakeSecureEnclaveController()
+  secureEnclaveController: FakeSecureEnclaveController = FakeSecureEnclaveController(),
+  responseSignatureVerifier: HTTPResponseSignatureVerifier = SpyResponseSignatureVerifier()
 ) -> RWSCARepositoryImpl {
   RWSCARepositoryImpl(
     networkManager: networkManager,
     httpSignatureService: httpSignatureService,
-    secureEnclaveController: secureEnclaveController
+    secureEnclaveController: secureEnclaveController,
+    responseSignatureVerifier: responseSignatureVerifier
   )
 }
 
@@ -98,6 +100,76 @@ private func makeSigningServiceMock(
       .thenReturn(multiSignatureHeaders)
   }
   return mock
+}
+
+private func makeTestPinEncryptionKey() throws -> ECPublicKey {
+  try ECPublicKey(publicKey: SecKeyCopyPublicKey(makeMockPrivateKey())!, additionalParameters: ["kid": "1"])
+}
+
+private func encrypt(_ plaintext: String, toKeyIn publicKeyDERBase64: String, type: String) throws -> String {
+  let der = try #require(Data(base64Encoded: publicKeyDERBase64))
+  let publicKey = try P256.KeyAgreement.PublicKey(derRepresentation: der)
+  let attributes: [String: Any] = [
+    kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+    kSecAttrKeyClass as String: kSecAttrKeyClassPublic
+  ]
+  let secKey = try #require(SecKeyCreateWithData(publicKey.x963Representation as CFData, attributes as CFDictionary, nil))
+  var header = JWEHeader(keyManagementAlgorithm: .ECDH_ES, contentEncryptionAlgorithm: .A256GCM)
+  header.typ = type
+  let encrypter = try #require(Encrypter(
+    keyManagementAlgorithm: .ECDH_ES,
+    contentEncryptionAlgorithm: .A256GCM,
+    encryptionKey: try ECPublicKey(publicKey: secKey)
+  ))
+  return try JWE(header: header, payload: Payload(Data(plaintext.utf8)), encrypter: encrypter).compactSerializedString
+}
+
+/// Answers session-start requests like the RWSCA: the token is encrypted to the `wi_rwsca_enc_pubk` sent in the body.
+private final class PinSessionNetworkManager: FakeNetworkManager {
+  let token = "eyJraWQiOiIxIiwidHlwIjoicndzY2EtcGluLXNlc3Npb24tdG9rZW4iLCJhbGciOiJIUzI1NiJ9.test.signature"
+  var jweType = RWSCAConstants.JWEType.pinSessionTokenResponse
+  var encryptsToken = true
+  private(set) var capturedBody: Data?
+  private(set) var capturedHeaders: [String: String] = [:]
+
+  override func execute<R: NetworkRequest>(
+    with request: R,
+    parameters: [NetworkParameter]?
+  ) async throws -> NetworkResponse {
+    capturedBody = request.body
+    capturedHeaders = request.additionalHeaders
+    let body = try #require(request.body)
+    let payload = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+    let publicKey = try #require(payload["wi_rwsca_enc_pubk"] as? String)
+    let returnedToken = encryptsToken ? try encrypt(token, toKeyIn: publicKey, type: jweType) : token
+    return NetworkResponse(
+      data: try JSONEncoder().encode(RWSCAPinSessionResponse(rwscaPinSessionToken: returnedToken)),
+      headers: nil
+    )
+  }
+}
+
+/// Serves the RWSCA metadata with a key the test holds, and `mockResponse` for every other request.
+private final class SignDataNetworkManager: FakeNetworkManager {
+  let encryptionPrivateKey = makeMockPrivateKey()
+  private(set) var metadataRequestCount = 0
+  private(set) var capturedBody: Data?
+  private(set) var capturedHeaders: [String: String] = [:]
+
+  override func execute<R: NetworkRequest>(
+    with request: R,
+    parameters: [NetworkParameter]?
+  ) async throws -> NetworkResponse {
+    if request is RWSCAWiMetaDataRequest {
+      metadataRequestCount += 1
+      let key = try ECPublicKey(publicKey: SecKeyCopyPublicKey(encryptionPrivateKey)!, additionalParameters: ["kid": "1"])
+      let jwk = try #require(key.jsonString())
+      return NetworkResponse(data: Data(#"{"rwsca_wi_enc_pubk":\#(jwk)}"#.utf8), headers: nil)
+    }
+    capturedBody = request.body
+    capturedHeaders = request.additionalHeaders
+    return try await super.execute(with: request, parameters: parameters)
+  }
 }
 
 @Suite("RWSCARepositoryImpl")
@@ -189,7 +261,7 @@ struct RWSCARepositoryImplTests {
       }
       let spy = SpyNetworkManager()
       spy.mockResponse = NetworkResponse(
-        data: Data(#"{"rwsca_pin_enc_pubk":{"kty":"EC","crv":"P-256","x":"qQNMuzMT08YiDVgoayr6glNk_uaIQ2DAJli7ybBOJJA","y":"kehDTJKvD16PZ4QRE7Te-Ecm99y8plrLaINnqabvjj8","kid":"1"}}"#.utf8),
+        data: Data(#"{"rwsca_wi_enc_pubk":{"kty":"EC","crv":"P-256","x":"qQNMuzMT08YiDVgoayr6glNk_uaIQ2DAJli7ybBOJJA","y":"kehDTJKvD16PZ4QRE7Te-Ecm99y8plrLaINnqabvjj8","kid":"1"}}"#.utf8),
         headers: nil
       )
       let sut = makeSUT(networkManager: spy)
@@ -394,12 +466,6 @@ struct RWSCARepositoryImplTests {
   @Suite("initializePinAndStartPinSession")
   struct InitializePinAndStartPinSession {
 
-    private func makeValidPinSessionResponseData() throws -> Data {
-      try JSONEncoder().encode(RWSCAPinSessionResponse(
-        rwscaPinSessionToken: "eyJraWQiOiIxIiwidHlwIjoicndzY2EtcGluLXNlc3Npb24tdG9rZW4iLCJhbGciOiJIUzI1NiJ9.test.signature"
-      ))
-    }
-
     private func makePinEncryptionKey(from privateKey: SecKey = makeMockPrivateKey()) throws -> ECPublicKey {
       try ECPublicKey(publicKey: SecKeyCopyPublicKey(privateKey)!, additionalParameters: ["kid": "1"])
     }
@@ -414,10 +480,9 @@ struct RWSCARepositoryImplTests {
 
     // MARK: - Success
 
-    @Test("returns RWSCAPinSessionResponse on success")
-    func success_returnsResponse() async throws {
-      let network = FakeNetworkManager()
-      network.mockResponse = NetworkResponse(data: try makeValidPinSessionResponseData(), headers: nil)
+    @Test("returns the PIN session token decrypted with the key sent in the body")
+    func success_returnsDecryptedToken() async throws {
+      let network = PinSessionNetworkManager()
       let sut = makeSUT(networkManager: network)
 
       let response = try await sut.initializePinAndStartPinSession(
@@ -429,23 +494,48 @@ struct RWSCARepositoryImplTests {
         pinEncryptionKey: makePinEncryptionKey()
       )
 
-      #expect(response.rwscaPinSessionToken.isEmpty == false)
+      #expect(response.rwscaPinSessionToken == network.token)
+    }
+
+    @Test("throws decodingFailed when the PIN session token is not encrypted")
+    func plainToken_throwsDecodingFailed() async throws {
+      let network = PinSessionNetworkManager()
+      network.encryptsToken = false
+      let sut = makeSUT(networkManager: network)
+
+      await #expect(throws: RWSCARepositoryError.decodingFailed) {
+        try await sut.initializePinAndStartPinSession(
+          mdvmToken: "token",
+          challenge: "challenge",
+          rwscaID: "id",
+          pinPrivateKey: makeECKey(),
+          mdvmPrivateKey: makeECKey(),
+          pinEncryptionKey: makePinEncryptionKey()
+        )
+      }
+    }
+
+    @Test("throws decodingFailed when the JWE type is wrong")
+    func wrongJWEType_throwsDecodingFailed() async throws {
+      let network = PinSessionNetworkManager()
+      network.jweType = RWSCAConstants.JWEType.pinSignature
+      let sut = makeSUT(networkManager: network)
+
+      await #expect(throws: RWSCARepositoryError.decodingFailed) {
+        try await sut.initializePinAndStartPinSession(
+          mdvmToken: "token",
+          challenge: "challenge",
+          rwscaID: "id",
+          pinPrivateKey: makeECKey(),
+          mdvmPrivateKey: makeECKey(),
+          pinEncryptionKey: makePinEncryptionKey()
+        )
+      }
     }
 
     @Test("encrypts the PIN public key to the PIN encryption key")
     func success_encryptsPinPublicKey() async throws {
-      class SpyNetworkManager: FakeNetworkManager {
-        var capturedBody: Data?
-        override func execute<R: NetworkRequest>(
-          with request: R,
-          parameters: [NetworkParameter]?
-        ) async throws -> NetworkResponse {
-          capturedBody = (request as? RWSCAPinSessionRequest)?.body
-          return try await super.execute(with: request, parameters: parameters)
-        }
-      }
-      let spy = SpyNetworkManager()
-      spy.mockResponse = NetworkResponse(data: try makeValidPinSessionResponseData(), headers: nil)
+      let spy = PinSessionNetworkManager()
       let sut = makeSUT(networkManager: spy)
       let pinPrivateKey = makeECKey()
       let recipientPrivateKey = makeECKey()
@@ -477,18 +567,7 @@ struct RWSCARepositoryImplTests {
 
     @Test("sends both rwsca-auth-sig and rwsca-pin-sig in Signature header")
     func success_sendsBothSignatures() async throws {
-      class SpyNetworkManager: FakeNetworkManager {
-        var capturedHeaders: [String: String] = [:]
-        override func execute<R: NetworkRequest>(
-          with request: R,
-          parameters: [NetworkParameter]?
-        ) async throws -> NetworkResponse {
-          capturedHeaders = (request as? RWSCAPinSessionRequest)?.additionalHeaders ?? [:]
-          return try await super.execute(with: request, parameters: parameters)
-        }
-      }
-      let spy = SpyNetworkManager()
-      spy.mockResponse = NetworkResponse(data: try makeValidPinSessionResponseData(), headers: nil)
+      let spy = PinSessionNetworkManager()
       let signingService = makeSigningServiceMock(
         multiSignatureHeaders: [
           MDVMConstants.Header.signature: "rwsca-auth-sig=:mock-auth-signature:,rwsca-pin-sig=:mock-pin-signature:"
@@ -513,18 +592,7 @@ struct RWSCARepositoryImplTests {
 
     @Test("sends Content-Digest header")
     func success_sendsContentDigest() async throws {
-      class SpyNetworkManager: FakeNetworkManager {
-        var capturedHeaders: [String: String] = [:]
-        override func execute<R: NetworkRequest>(
-          with request: R,
-          parameters: [NetworkParameter]?
-        ) async throws -> NetworkResponse {
-          capturedHeaders = (request as? RWSCAPinSessionRequest)?.additionalHeaders ?? [:]
-          return try await super.execute(with: request, parameters: parameters)
-        }
-      }
-      let spy = SpyNetworkManager()
-      spy.mockResponse = NetworkResponse(data: try makeValidPinSessionResponseData(), headers: nil)
+      let spy = PinSessionNetworkManager()
       let signingService = makeSigningServiceMock(
         multiSignatureHeaders: [
           MDVMConstants.Header.contentDigest: "sha-256=:mock-digest:"
@@ -632,6 +700,28 @@ struct RWSCARepositoryImplTests {
       }
     }
 
+    @Test("throws a PIN verification error with the remaining tries when the PIN is wrong")
+    func wrongPin_throwsPinVerificationErrorWithTryCounter() async throws {
+      let network = FakeNetworkManager()
+      let body = #"{"code":"PIN_VERIFICATION_FAILED","description":"wrong PIN","trace_id":"trace-1","try_counter":1}"#
+      network.mockResponse = NetworkResponse(data: Data(body.utf8), headers: nil)
+      let sut = makeSUT(networkManager: network)
+
+      await #expect(throws: RWSCAPinVerificationError(
+        backendError: .serverError(code: "PIN_VERIFICATION_FAILED", description: "wrong PIN", traceID: "trace-1"),
+        tryCounter: 1
+      )) {
+        try await sut.initializePinAndStartPinSession(
+          mdvmToken: "token",
+          challenge: "challenge",
+          rwscaID: "id",
+          pinPrivateKey: makeECKey(),
+          mdvmPrivateKey: makeECKey(),
+          pinEncryptionKey: makePinEncryptionKey()
+        )
+      }
+    }
+
     @Test("throws decodingFailed when response is malformed JSON")
     func malformedResponse_throwsDecodingFailed() async throws {
       let network = FakeNetworkManager()
@@ -668,6 +758,74 @@ struct RWSCARepositoryImplTests {
       }
     }
 
+  }
+
+  @Suite("startPinSession")
+  struct StartPinSession {
+
+    private func startPinSession(
+      network: PinSessionNetworkManager,
+      httpSignatureService: HTTPSignatureService = makeSigningServiceMock()
+    ) async throws -> RWSCAPinSessionResponse {
+      let sut = RWSCARepositoryImpl(
+        networkManager: network,
+        httpSignatureService: httpSignatureService,
+        secureEnclaveController: FakeSecureEnclaveController(),
+        responseSignatureVerifier: SpyResponseSignatureVerifier()
+      )
+      return try await sut.startPinSession(
+        mdvmToken: "token",
+        challenge: "challenge",
+        privateKey: makeMockPrivateKey(),
+        pinPrivateKey: makeMockPrivateKey(),
+        rwscaID: "rwsca-id",
+        pinEncryptionKey: try makeTestPinEncryptionKey()
+      )
+    }
+
+    @Test("returns the PIN session token decrypted with the key sent in the body")
+    func success_returnsDecryptedToken() async throws {
+      let network = PinSessionNetworkManager()
+
+      let response = try await startPinSession(network: network)
+
+      #expect(response.rwscaPinSessionToken == network.token)
+    }
+
+    @Test("covers the JSON body with content-digest in both signatures")
+    func success_signsBody() async throws {
+      let network = PinSessionNetworkManager()
+
+      _ = try await startPinSession(network: network, httpSignatureService: HTTPSignatureServiceImpl())
+
+      let body = try #require(network.capturedBody)
+      let payload = try JSONDecoder().decode(RWSCAStartPinSessionPayload.self, from: body)
+      let signatureInput = try #require(network.capturedHeaders[RWSCAConstants.Header.signatureInput])
+      #expect(Data(base64Encoded: payload.wiRwscaEncPubk) != nil)
+      #expect(network.capturedHeaders[RWSCAConstants.Header.contentDigest] == HTTPSignatureServiceImpl().createContentDigest(for: body))
+      #expect(network.capturedHeaders[RWSCAConstants.Header.contentType] == RWSCAConstants.Header.ContentType.json)
+      #expect(signatureInput.components(separatedBy: "\"content-digest\"").count == 3)
+    }
+
+    @Test("throws decodingFailed when the PIN session token is not encrypted")
+    func plainToken_throwsDecodingFailed() async throws {
+      let network = PinSessionNetworkManager()
+      network.encryptsToken = false
+
+      await #expect(throws: RWSCARepositoryError.decodingFailed) {
+        _ = try await startPinSession(network: network)
+      }
+    }
+
+    @Test("throws decodingFailed when the JWE type is wrong")
+    func wrongJWEType_throwsDecodingFailed() async throws {
+      let network = PinSessionNetworkManager()
+      network.jweType = RWSCAConstants.JWEType.pinSignature
+
+      await #expect(throws: RWSCARepositoryError.decodingFailed) {
+        _ = try await startPinSession(network: network)
+      }
+    }
   }
 
   @Suite("createKeys")
@@ -854,13 +1012,17 @@ struct RWSCARepositoryImplTests {
       )
     }
 
-    @Test("returns RWSCASignDataResponse on success")
-    func success_returnsResponse() async throws {
-      let network = FakeNetworkManager()
-      network.mockResponse = NetworkResponse(data: try makeValidSignDataData(), headers: nil)
-      let sut = makeSUT(networkManager: network)
-
-      let response = try await sut.signData(
+    private func signData(
+      network: SignDataNetworkManager,
+      httpSignatureService: HTTPSignatureService = makeSigningServiceMock()
+    ) async throws -> RWSCASignDataResponse {
+      let sut = RWSCARepositoryImpl(
+        networkManager: network,
+        httpSignatureService: httpSignatureService,
+        secureEnclaveController: FakeSecureEnclaveController(),
+        responseSignatureVerifier: SpyResponseSignatureVerifier()
+      )
+      return try await sut.signData(
         mdvmToken: "mdvm-token",
         challenge: "challenge",
         rwscaID: "rwsca-id",
@@ -868,80 +1030,73 @@ struct RWSCARepositoryImplTests {
         mdvmPrivateKey: makeMockPrivateKey(),
         payload: makePayload()
       )
+    }
+
+    @Test("returns RWSCASignDataResponse on success")
+    func success_returnsResponse() async throws {
+      let network = SignDataNetworkManager()
+      network.mockResponse = NetworkResponse(data: try makeValidSignDataData(), headers: nil)
+
+      let response = try await signData(network: network)
 
       #expect(response.rwscdKeyBindingSignature == "MEYCIQDmock-signature")
     }
 
-    @Test("encodes payload as request body")
-    func success_encodesPayloadAsBody() async throws {
-      class SpyNetworkManager: FakeNetworkManager {
-        var capturedBody: Data?
-        override func execute<R: NetworkRequest>(
-          with request: R,
-          parameters: [NetworkParameter]?
-        ) async throws -> NetworkResponse {
-          capturedBody = (request as? RWSCASignDataRequest)?.body
-          return try await super.execute(with: request, parameters: parameters)
-        }
-      }
+    @Test("sends the PIN session token in the body, encrypted to the metadata key")
+    func success_encryptsPinSessionTokenIntoBody() async throws {
+      let network = SignDataNetworkManager()
+      network.mockResponse = NetworkResponse(data: try makeValidSignDataData(), headers: nil)
 
-      let spy = SpyNetworkManager()
-      spy.mockResponse = NetworkResponse(data: try makeValidSignDataData(), headers: nil)
-      let payload = makePayload()
-      let sut = makeSUT(networkManager: spy)
+      _ = try await signData(network: network)
 
-      _ = try await sut.signData(
-        mdvmToken: "mdvm-token",
-        challenge: "challenge",
-        rwscaID: "rwsca-id",
-        pinSessionToken: "pin-session-token",
-        mdvmPrivateKey: makeMockPrivateKey(),
-        payload: payload
-      )
-
-      let capturedPayload = try JSONDecoder().decode(RWSCASignDataPayload.self, from: spy.capturedBody!)
-      #expect(capturedPayload == payload)
+      let payload = try JSONDecoder().decode(RWSCASignDataPayload.self, from: try #require(network.capturedBody))
+      let jwe = try JWE(compactSerialization: try #require(payload.rwscaPinSessionToken))
+      let decrypter = try #require(Decrypter(
+        keyManagementAlgorithm: .ECDH_ES,
+        contentEncryptionAlgorithm: .A256GCM,
+        decryptionKey: try ECPrivateKey(privateKey: network.encryptionPrivateKey)
+      ))
+      #expect(payload.rwscaWIWrappedPrvk == "wrapped-prvk")
+      #expect(payload.wiKeyBindingDataHash == "binding-hash")
+      #expect(jwe.header.typ == RWSCAConstants.JWEType.pinSessionTokenRequest)
+      #expect(jwe.header.kid == "1")
+      #expect(String(data: try jwe.decrypt(using: decrypter).data(), encoding: .utf8) == "pin-session-token")
     }
 
-    @Test("sends pin session token header")
-    func success_sendsPinSessionTokenHeader() async throws {
-      class SpyNetworkManager: FakeNetworkManager {
-        var capturedHeaders: [String: String] = [:]
-        override func execute<R: NetworkRequest>(
-          with request: R,
-          parameters: [NetworkParameter]?
-        ) async throws -> NetworkResponse {
-          capturedHeaders = (request as? RWSCASignDataRequest)?.additionalHeaders ?? [:]
-          return try await super.execute(with: request, parameters: parameters)
-        }
+    @Test("does not send or sign the PIN session token header")
+    func success_doesNotSendPinSessionTokenHeader() async throws {
+      let network = SignDataNetworkManager()
+      network.mockResponse = NetworkResponse(data: try makeValidSignDataData(), headers: nil)
+
+      _ = try await signData(network: network, httpSignatureService: HTTPSignatureServiceImpl())
+
+      let signatureInput = try #require(network.capturedHeaders[RWSCAConstants.Header.signatureInput])
+      #expect(network.capturedHeaders.keys.contains { $0.lowercased() == "rwsca-pin-session-token" } == false)
+      #expect(signatureInput.contains("rwsca-pin-session-token") == false)
+      #expect(signatureInput.contains("\"content-digest\""))
+    }
+
+    @Test("drops the cached encryption key on UNKNOWN_ENCRYPTION_KID")
+    func unknownEncryptionKid_refetchesKey() async throws {
+      let network = SignDataNetworkManager()
+      network.mockResponse = NetworkResponse(
+        data: try makeServerErrorData(code: RWSCAServerErrorCode.unknownEncryptionKid),
+        headers: nil
+      )
+      let sut = makeSUT(networkManager: network)
+
+      for _ in 0..<2 {
+        _ = try? await sut.signData(
+          mdvmToken: "mdvm-token",
+          challenge: "challenge",
+          rwscaID: "rwsca-id",
+          pinSessionToken: "pin-session-token",
+          mdvmPrivateKey: makeMockPrivateKey(),
+          payload: makePayload()
+        )
       }
 
-      let spy = SpyNetworkManager()
-      spy.mockResponse = NetworkResponse(data: try makeValidSignDataData(), headers: nil)
-      let signingService = makeSigningServiceMock(
-        signatureHeaders: [
-          RWSCAConstants.Header.authChallenge: "challenge",
-          RWSCAConstants.Header.mdvmToken: "mdvm-token",
-          RWSCAConstants.Header.rwscaAccountId: "rwsca-id",
-          RWSCAConstants.Header.rwscaPinSessionToken: "pin-session-token",
-          MDVMConstants.Header.contentDigest: "sha-256=:mock-digest:",
-          MDVMConstants.Header.signatureInput: "rwsca-auth-sig=mock-signature-input",
-          MDVMConstants.Header.signature: "rwsca-auth-sig=:mock-signature:"
-        ]
-      )
-      let sut = makeSUT(networkManager: spy, httpSignatureService: signingService)
-
-      _ = try await sut.signData(
-        mdvmToken: "mdvm-token",
-        challenge: "challenge",
-        rwscaID: "rwsca-id",
-        pinSessionToken: "pin-session-token",
-        mdvmPrivateKey: makeMockPrivateKey(),
-        payload: makePayload()
-      )
-
-      #expect(spy.capturedHeaders[RWSCAConstants.Header.rwscaPinSessionToken] == "pin-session-token")
-      #expect(spy.capturedHeaders[MDVMConstants.Header.signatureInput]?.contains(RWSCAConstants.Signature.nameAuthSig) == true)
+      #expect(network.metadataRequestCount == 2)
     }
 
     @Test("maps missing signed header errors")
@@ -950,99 +1105,59 @@ struct RWSCARepositoryImplTests {
       stub(signingService) { stub in
         when(
           stub.makeSignatureHeaders(context: any(), signatures: signatures(count: 1))
-        ).thenThrow(HTTPMessageSigningError.missingSignedHeader("rwsca-pin-session-token"))
+        ).thenThrow(HTTPMessageSigningError.missingSignedHeader("content-digest"))
       }
-      let sut = makeSUT(httpSignatureService: signingService)
 
-      await #expect(throws: RWSCARepositoryError.missingSignedHeader("rwsca-pin-session-token")) {
-        try await sut.signData(
-          mdvmToken: "mdvm-token",
-          challenge: "challenge",
-          rwscaID: "rwsca-id",
-          pinSessionToken: "pin-session-token",
-          mdvmPrivateKey: makeMockPrivateKey(),
-          payload: makePayload()
-        )
+      await #expect(throws: RWSCARepositoryError.missingSignedHeader("content-digest")) {
+        _ = try await signData(network: SignDataNetworkManager(), httpSignatureService: signingService)
       }
     }
 
     @Test("throws decodingFailed when response is malformed JSON")
     func malformedResponse_throwsDecodingFailed() async throws {
-      let network = FakeNetworkManager()
+      let network = SignDataNetworkManager()
       network.mockResponse = NetworkResponse(data: "not-json".data(using: .utf8), headers: nil)
-      let sut = makeSUT(networkManager: network)
 
       await #expect(throws: RWSCARepositoryError.decodingFailed) {
-        try await sut.signData(
-          mdvmToken: "mdvm-token",
-          challenge: "challenge",
-          rwscaID: "rwsca-id",
-          pinSessionToken: "pin-session-token",
-          mdvmPrivateKey: makeMockPrivateKey(),
-          payload: makePayload()
-        )
+        _ = try await signData(network: network)
       }
     }
 
     @Test("throws invalidResponse when network returns nil data")
     func nilData_throwsInvalidResponse() async throws {
-      let network = FakeNetworkManager()
+      let network = SignDataNetworkManager()
       network.mockResponse = NetworkResponse(data: nil, headers: nil)
-      let sut = makeSUT(networkManager: network)
 
       await #expect(throws: RWSCARepositoryError.invalidResponse) {
-        try await sut.signData(
-          mdvmToken: "mdvm-token",
-          challenge: "challenge",
-          rwscaID: "rwsca-id",
-          pinSessionToken: "pin-session-token",
-          mdvmPrivateKey: makeMockPrivateKey(),
-          payload: makePayload()
-        )
+        _ = try await signData(network: network)
       }
     }
 
     @Test("throws serverError when API returns error payload")
     func serverError_throwsServerError() async throws {
-      let network = FakeNetworkManager()
+      let network = SignDataNetworkManager()
       network.mockResponse = NetworkResponse(data: try makeServerErrorData(
         code: "SIGN_FAIL",
         description: "Sign denied",
         traceID: "trace-sign"
       ), headers: nil)
-      let sut = makeSUT(networkManager: network)
 
       await #expect(throws: RWSCARepositoryError.serverError(
         code: "SIGN_FAIL",
         description: "Sign denied",
         traceID: "trace-sign"
       )) {
-        try await sut.signData(
-          mdvmToken: "mdvm-token",
-          challenge: "challenge",
-          rwscaID: "rwsca-id",
-          pinSessionToken: "pin-session-token",
-          mdvmPrivateKey: makeMockPrivateKey(),
-          payload: makePayload()
-        )
+        _ = try await signData(network: network)
       }
     }
 
     @Test("propagates network errors")
     func networkFailure_propagates() async throws {
-      let network = FakeNetworkManager()
+      let network = SignDataNetworkManager()
       network.error = URLError(.timedOut)
-      let sut = makeSUT(networkManager: network)
 
       await #expect(throws: URLError.self) {
-        try await sut.signData(
-          mdvmToken: "mdvm-token",
-          challenge: "challenge",
-          rwscaID: "rwsca-id",
-          pinSessionToken: "pin-session-token",
-          mdvmPrivateKey: makeMockPrivateKey(),
-          payload: makePayload()
-        )
+        _ = try await signData(network: network)
       }
     }
   }
@@ -1216,5 +1331,103 @@ private final class FakeSecureEnclaveController: SecureEnclaveController {
 
   func getPublicKeyInfo(from privateKey: SecKey) throws -> PublicKeyInfo {
     PublicKeyInfo(x963: SecKeyCopyExternalRepresentation(SecKeyCopyPublicKey(privateKey)!, nil)! as Data, derBase64: "")
+  }
+}
+
+@Suite("RWSCARepositoryImpl response signatures")
+struct RWSCARepositoryResponseSignatureTests {
+
+  private let metadata = Data(#"{"rwsca_wi_enc_pubk":{"kty":"EC","crv":"P-256","x":"qQNMuzMT08YiDVgoayr6glNk_uaIQ2DAJli7ybBOJJA","y":"kehDTJKvD16PZ4QRE7Te-Ecm99y8plrLaINnqabvjj8","kid":"1"}}"#.utf8)
+
+  @Test("verifies the metadata response without a challenge")
+  func metadata_isVerified() async throws {
+    let network = FakeNetworkManager()
+    network.mockResponse = NetworkResponse(data: metadata, headers: nil)
+    let verifier = SpyResponseSignatureVerifier()
+    let sut = makeSUT(networkManager: network, responseSignatureVerifier: verifier)
+
+    _ = try await sut.fetchPinEncryptionKey()
+
+    #expect(verifier.calls == [
+      .init(label: "rwsca-resp-sig", method: "GET", path: "/v2/rwsca/wiMetaData", authChallenge: nil)
+    ])
+  }
+
+  @Test("does not cache the key when the metadata signature is invalid")
+  func metadata_invalidSignature_isNotCached() async throws {
+    let network = FakeNetworkManager()
+    network.mockResponse = NetworkResponse(data: metadata, headers: nil)
+    let verifier = SpyResponseSignatureVerifier()
+    verifier.error = RWSCARepositoryError.invalidResponseSignature
+    let sut = makeSUT(networkManager: network, responseSignatureVerifier: verifier)
+
+    await #expect(throws: RWSCARepositoryError.invalidResponseSignature) {
+      _ = try await sut.fetchPinEncryptionKey()
+    }
+    verifier.error = nil
+    _ = try await sut.fetchPinEncryptionKey()
+
+    #expect(verifier.calls.count == 2)
+  }
+
+  @Test("verifies the initializePinAndStartPinSession response with the request challenge")
+  func initializePinAndStartPinSession_isVerified() async throws {
+    let verifier = SpyResponseSignatureVerifier()
+    let sut = makeSUT(networkManager: PinSessionNetworkManager(), responseSignatureVerifier: verifier)
+
+    _ = try await sut.initializePinAndStartPinSession(
+      mdvmToken: "token",
+      challenge: "challenge-1",
+      rwscaID: "id",
+      pinPrivateKey: makeMockPrivateKey(),
+      mdvmPrivateKey: makeMockPrivateKey(),
+      pinEncryptionKey: try makeTestPinEncryptionKey()
+    )
+
+    #expect(verifier.calls == [
+      .init(
+        label: "rwsca-resp-sig",
+        method: "POST",
+        path: "/v2/rwsca/initializePinAndStartPinSession",
+        authChallenge: "challenge-1"
+      )
+    ])
+  }
+
+  @Test("verifies the startPinSession response with the request challenge")
+  func startPinSession_isVerified() async throws {
+    let verifier = SpyResponseSignatureVerifier()
+    let sut = makeSUT(networkManager: PinSessionNetworkManager(), responseSignatureVerifier: verifier)
+
+    _ = try await sut.startPinSession(
+      mdvmToken: "token",
+      challenge: "challenge-1",
+      privateKey: makeMockPrivateKey(),
+      pinPrivateKey: makeMockPrivateKey(),
+      rwscaID: "id",
+      pinEncryptionKey: try makeTestPinEncryptionKey()
+    )
+
+    #expect(verifier.calls == [
+      .init(label: "rwsca-resp-sig", method: "POST", path: "/v2/rwsca/startPinSession", authChallenge: "challenge-1")
+    ])
+  }
+
+  @Test("throws invalidResponseSignature instead of using an unsigned session start response")
+  func startPinSession_invalidSignature_throws() async throws {
+    let verifier = SpyResponseSignatureVerifier()
+    verifier.error = RWSCARepositoryError.invalidResponseSignature
+    let sut = makeSUT(networkManager: PinSessionNetworkManager(), responseSignatureVerifier: verifier)
+
+    await #expect(throws: RWSCARepositoryError.invalidResponseSignature) {
+      _ = try await sut.startPinSession(
+        mdvmToken: "token",
+        challenge: "challenge-1",
+        privateKey: makeMockPrivateKey(),
+        pinPrivateKey: makeMockPrivateKey(),
+        rwscaID: "id",
+        pinEncryptionKey: try makeTestPinEncryptionKey()
+      )
+    }
   }
 }

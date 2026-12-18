@@ -19,6 +19,7 @@ public struct AnalyticsConstants {
   public struct TraceName {
     public static let issuance = "Issuance"
     public static let presentation = "Presentation"
+    public static let error = "Error"
   }
 
   public struct TraceAttribute {

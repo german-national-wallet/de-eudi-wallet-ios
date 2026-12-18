@@ -16,10 +16,12 @@ import logic_ui
 final class IssuerDetailsViewModelTests: XCTestCase {
 
   private var router: MockRouterHost!
+  private var openedURLs: [URL] = []
 
   override func setUp() {
     super.setUp()
     router = MockRouterHost()
+    openedURLs = []
   }
 
   override func tearDown() {
@@ -141,6 +143,68 @@ final class IssuerDetailsViewModelTests: XCTestCase {
     )
   }
 
+  func testLoadIssuerRegistration_WhenSupervisoryAuthorityURIIsPresent_ThenSetsReportURL() async {
+    let registration = makeRegistration(supervisoryAuthorityURI: "https://www.bfdi.bund.de")
+    let sut = makeSUT(registrationLoader: { registration })
+
+    await sut.loadIssuerRegistration()
+
+    XCTAssertEqual(sut.viewState.config.issuerDetails.reportURL, URL(string: "https://www.bfdi.bund.de"))
+  }
+
+  func testLoadIssuerRegistration_WhenSupervisoryAuthorityURIIsHTTP_ThenSetsReportURL() async {
+    let registration = makeRegistration(supervisoryAuthorityURI: "http://www.bfdi.bund.de")
+    let sut = makeSUT(registrationLoader: { registration })
+
+    await sut.loadIssuerRegistration()
+
+    XCTAssertEqual(sut.viewState.config.issuerDetails.reportURL, URL(string: "http://www.bfdi.bund.de"))
+  }
+
+  func testLoadIssuerRegistration_WhenSupervisoryAuthorityURIIsEmpty_ThenReportURLIsNil() async {
+    let registration = makeRegistration(supervisoryAuthorityURI: "")
+    let sut = makeSUT(registrationLoader: { registration })
+
+    await sut.loadIssuerRegistration()
+
+    XCTAssertNil(sut.viewState.config.issuerDetails.reportURL)
+  }
+
+  func testLoadIssuerRegistration_WhenSupervisoryAuthorityIsMissing_ThenReportURLIsNil() async {
+    let registration = makeRegistration(supervisoryAuthorityURI: nil)
+    let sut = makeSUT(registrationLoader: { registration })
+
+    await sut.loadIssuerRegistration()
+
+    XCTAssertNil(sut.viewState.config.issuerDetails.reportURL)
+  }
+
+  func testReportProblem_WhenReportURLIsSet_ThenOpensReportURL() async {
+    let registration = makeRegistration(supervisoryAuthorityURI: "https://www.bfdi.bund.de")
+    let sut = makeSUT(registrationLoader: { registration })
+    await sut.loadIssuerRegistration()
+
+    sut.reportProblem()
+
+    XCTAssertEqual(openedURLs, [URL(string: "https://www.bfdi.bund.de")!])
+  }
+
+  func testReportProblem_WhenReportURLIsMissing_ThenOpensNothing() {
+    let sut = makeSUT(registrationLoader: nil)
+
+    sut.reportProblem()
+
+    XCTAssertTrue(openedURLs.isEmpty)
+  }
+
+  private func makeRegistration(supervisoryAuthorityURI: String?) -> WrpRegistrationPolicy {
+    WrpRegistrationPolicy(
+      sub: "DP:DE-du-f553fd5845a0ee9c936c1ac60af8cad8479627a3",
+      credentials: [],
+      supervisoryAuthority: supervisoryAuthorityURI.map { SupervisoryAuthority(uri: $0) }
+    )
+  }
+
   private func makeSUT(
     registrationLoader: (() async -> WrpRegistrationPolicy?)?,
     tradeName: String = "",
@@ -156,10 +220,12 @@ final class IssuerDetailsViewModelTests: XCTestCase {
           country: "",
           supportURI: "",
           logo: Image(systemName: "building"),
-          logoURL: logoURL
+          logoURL: logoURL,
+          reportURL: nil
         )
       ),
-      registrationLoader: registrationLoader
+      registrationLoader: registrationLoader,
+      openURL: { [weak self] url in self?.openedURLs.append(url) }
     )
   }
 }

@@ -15,6 +15,7 @@ import Security
 @testable import logic_rasp
 @testable import logic_test
 
+extension SharedAppStateTests {
 struct MDVMInteractorTests {
 
   private var sut: MDVMInteractorImpl!
@@ -253,11 +254,11 @@ struct MDVMInteractorTests {
       ))
     }
 
-    await #expect(throws: MDVMRepositoryError.serverError(
+    await #expect(throws: MDVMError(backendError: .serverError(
       code: "IOS_ATTESTATION_FAILURE",
       description: "The assertion's signature is invalid",
       traceID: "trace-id"
-    )) {
+    ))) {
       try await sut.ensureFreshMDVMToken()
     }
 
@@ -270,6 +271,54 @@ struct MDVMInteractorTests {
     verify(mockSecureEnclaveController, times(0)).deletePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))
     // Only an explicit REVOKED rejection may confirm a revocation, never another server error.
     #expect(revocationStoreSpy.markRevokedCallCount == 0)
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenRenewalFailsWithFixableCode_ThrowsUpdateRequiredAndRaisesBlockingState() async throws {
+    defer { AppState.shared.updateRequiredError = nil }
+    let expiringToken = makeJWT(expiration: Date().addingTimeInterval(60))
+
+    stub(mockConfigLogic) { mock in
+      when(mock.appBuildVariant.get).thenReturn(.SANDBOX)
+    }
+    stub(mockSecureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))).thenReturn(mdvmPrivateKey)
+      when(mock.getPublicKeyInfo(from: equal(to: mdvmPrivateKey))).thenReturn(
+        PublicKeyInfo(x963: Data([0x01, 0x02]), derBase64: "AQI=")
+      )
+    }
+    stub(mockPlatformAttestationInteractor) { mock in
+      when(mock.fetchAssertion(for: any())).thenReturn("assertion")
+    }
+    stub(mockMDVMRepository) { mock in
+      when(mock.getStoredRegistration()).thenReturn(
+        MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: expiringToken)
+      )
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
+      when(mock.renew(
+        payload: any(),
+        mdvmWIID: equal(to: "mdvm-id"),
+        challenge: equal(to: challenge),
+        skipIntegrityChecks: equal(to: false),
+        privateKey: any()
+      )).thenThrow(MDVMRepositoryError.serverError(
+        code: MDVMServerErrorCode.outdatedOSVersion,
+        description: "",
+        traceID: "trace-id"
+      ))
+    }
+
+    await #expect(throws: MDVMError(backendError: .serverError(
+      code: MDVMServerErrorCode.outdatedOSVersion,
+      description: "",
+      traceID: "trace-id"
+    ))) {
+      try await sut.ensureFreshMDVMToken()
+    }
+
+    let updateRequiredError = await MainActor.run { AppState.shared.updateRequiredError }
+    #expect(updateRequiredError?.kind == .updateRequired(.outdatedOSVersion))
+    #expect(updateRequiredError?.traceId == "trace-id")
   }
 
   @Test
@@ -322,12 +371,96 @@ struct MDVMInteractorTests {
   }
 
   @Test
+  func ensureFreshMDVMToken_WhenRegistrationIsRejectedAsRevoked_ThrowsServerErrorWithoutLocking() async throws {
+    let rejection = MDVMRepositoryError.serverError(
+      code: MDVMServerErrorCode.revoked,
+      description: "wallet instance is revoked",
+      traceID: "trace-id"
+    )
+
+    stub(mockConfigLogic) { mock in
+      when(mock.appBuildVariant.get).thenReturn(.DEV)
+    }
+    stub(mockSecureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))).thenReturn(mdvmPrivateKey)
+      when(mock.getPublicKeyInfo(from: equal(to: mdvmPrivateKey))).thenReturn(
+        PublicKeyInfo(x963: Data([0x01, 0x02]), derBase64: "AQI=")
+      )
+    }
+    stub(mockMDVMRepository) { mock in
+      when(mock.getStoredRegistration()).thenReturn(nil)
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
+      when(mock.register(
+        payload: any(),
+        challenge: equal(to: challenge),
+        skipIntegrityChecks: equal(to: true),
+        privateKey: any()
+      )).thenThrow(rejection)
+    }
+
+    await #expect(throws: MDVMError(backendError: rejection)) {
+      try await sut.ensureFreshMDVMToken()
+    }
+
+    #expect(MDVMError(backendError: rejection).kind == .server)
+    #expect(revocationStoreSpy.markRevokedCallCount == 0)
+    #expect(!revocationStoreSpy.isWalletRevoked)
+  }
+
+  @Test
+  func ensureFreshMDVMToken_WhenRenewalIsRejectedAsNonFixable_PublishesDeviceBlockedError() async throws {
+    defer { AppState.shared.deviceBlockedError = nil }
+    let expiringToken = makeJWT(expiration: Date().addingTimeInterval(60))
+    let rejection = MDVMRepositoryError.serverError(
+      code: MDVMServerErrorCode.securityViolation,
+      description: "Device doesn't meet security requirements",
+      traceID: "trace-id"
+    )
+
+    stub(mockConfigLogic) { mock in
+      when(mock.appBuildVariant.get).thenReturn(.SANDBOX)
+    }
+    stub(mockSecureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: equal(to: .wiMdvmAuthPrivateKey))).thenReturn(mdvmPrivateKey)
+      when(mock.getPublicKeyInfo(from: equal(to: mdvmPrivateKey))).thenReturn(
+        PublicKeyInfo(x963: Data([0x01, 0x02]), derBase64: "AQI=")
+      )
+    }
+    stub(mockPlatformAttestationInteractor) { mock in
+      when(mock.fetchAssertion(for: any())).thenReturn("assertion")
+    }
+    stub(mockMDVMRepository) { mock in
+      when(mock.getStoredRegistration()).thenReturn(
+        MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: expiringToken)
+      )
+      when(mock.fetchChallenge(payload: any())).thenReturn(challenge)
+      when(mock.renew(
+        payload: any(),
+        mdvmWIID: equal(to: "mdvm-id"),
+        challenge: equal(to: challenge),
+        skipIntegrityChecks: equal(to: false),
+        privateKey: any()
+      )).thenThrow(rejection)
+    }
+
+    // The error still surfaces to the caller, the blocking screen is driven separately via AppState
+    await #expect(throws: MDVMError(backendError: rejection)) {
+      try await sut.ensureFreshMDVMToken()
+    }
+
+    let published = await MainActor.run { AppState.shared.deviceBlockedError }
+    #expect(published == MDVMError(backendError: rejection))
+    #expect(published?.kind == .deviceBlocked(.securityViolation))
+    #expect(revocationStoreSpy.markRevokedCallCount == 0)
+  }
+
+  @Test
   func ensureFreshMDVMToken_WhenTokenExpiresJustOutsideRenewalBuffer_DoesNotRenew() async throws {
-    let tokenWithElevenMinutesLeft = makeJWT(expiration: Date().addingTimeInterval(11 * 60))
+    let tokenWithThreeMinutesLeft = makeJWT(expiration: Date().addingTimeInterval(3 * 60))
 
     stub(mockMDVMRepository) { mock in
       when(mock.getStoredRegistration()).thenReturn(
-        MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: tokenWithElevenMinutesLeft)
+        MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: tokenWithThreeMinutesLeft)
       )
     }
 
@@ -374,7 +507,9 @@ struct MDVMInteractorTests {
     try await sut.ensureFreshMDVMToken()
 
     verify(mockRASPManager, never()).challenge(any())
-    #expect(try capturedRegistrationPayload().wiRASPSymkKid == nil)
+    let payload = try capturedRegistrationPayload()
+    #expect(payload.wiRASPSymkKid == "rasp-kid")
+    #expect(payload.wiRASPResponse == "")
   }
 
   @Test
@@ -397,20 +532,20 @@ struct MDVMInteractorTests {
     verify(mockRASPManager, never()).challenge(any())
     let payload = try capturedRegistrationPayload()
     #expect(payload.wiRASPSymkKid == nil)
-    #expect(payload.wiRASPResponse == nil)
+    #expect(payload.wiRASPResponse == "")
   }
 
   // nil: the SDK call failed; the challenge itself: an unshielded build echoes it back
   @Test(arguments: [nil, "rasp-challenge"] as [String?])
-  func ensureFreshMDVMToken_WhenRASPResponseIsUnusable_SendsNoRASPFields(response: String?) async throws {
+  func ensureFreshMDVMToken_WhenRASPResponseIsUnusable_SendsEmptyRASPResponse(response: String?) async throws {
     stubRegistrationInDev(returning: .fixture(mdvmRaspChallenge: "rasp-challenge"))
     stubRASP(keyID: "rasp-kid", response: response)
 
     try await sut.ensureFreshMDVMToken()
 
     let payload = try capturedRegistrationPayload()
-    #expect(payload.wiRASPSymkKid == nil)
-    #expect(payload.wiRASPResponse == nil)
+    #expect(payload.wiRASPSymkKid == "rasp-kid")
+    #expect(payload.wiRASPResponse == "")
     verify(mockLogger).d(any(), file: any(), function: any(), line: any())
   }
 
@@ -530,10 +665,12 @@ struct MDVMInteractorTests {
     return "\(header).\(payload).signature"
   }
 }
+}
 
 private final class WalletRevocationStoreSpy: WalletRevocationStore, @unchecked Sendable {
   private(set) var markRevokedCallCount = 0
   var isWalletRevoked = false
+  var isRecheckPending = false
 
   func markRevoked() {
     markRevokedCallCount += 1
@@ -542,6 +679,14 @@ private final class WalletRevocationStoreSpy: WalletRevocationStore, @unchecked 
 
   func clearRevoked() {
     isWalletRevoked = false
+  }
+
+  func setRecheckPending() {
+    isRecheckPending = true
+  }
+
+  func clearRecheckPending() {
+    isRecheckPending = false
   }
 }
 

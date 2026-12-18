@@ -36,7 +36,7 @@ final class EAAAndPIDUITests: BaseUITest {
         try exists("incorrect", contains: true, timeout: 30)
       }
     }
-    try tap("Add digital ID again")
+    try tap("Add Digital ID again")
     try tap("Yes, delete")
 
     // Re-issue PID

@@ -44,6 +44,10 @@ public struct InstructionsView<Router: RouterHost>: View {
   /// Maps the (route-based) `InstructionsViewConfig` onto the closure-based `IntroConfig`.
   private var introConfig: IntroConfig {
     let config = viewModel.viewState.config
+    var onBack: (() -> Void)?
+    if !config.hidesBackButton {
+      onBack = viewModel.backButtonTapped
+    }
     return IntroConfig(
       style: config.introStyle,
       title: config.mainTitle.toString,
@@ -60,7 +64,7 @@ public struct InstructionsView<Router: RouterHost>: View {
       secondaryAction: config.secondaryButtonTitle.map { title in
         IntroConfig.Action(title: title.toString, handler: viewModel.secondaryButtonTapped)
       },
-      onBack: viewModel.backButtonTapped,
+      onBack: onBack,
       onHelp: config.helpURL == nil ? nil : { isHelpPresented = true },
       onClose: { isCancelDialogPresented = true }
     )

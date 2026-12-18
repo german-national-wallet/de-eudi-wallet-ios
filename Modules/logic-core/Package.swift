@@ -14,10 +14,10 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/german-national-wallet/de-eudi-lib-ios-wallet-kit.git",
-      revision: "09ee14bf16bb1862fa14c7644c9b570da0c696c3"
+      revision: "ea43ff2c1dcd65af119ef95fb8e9ada519792bce"
     ),
-    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vp-swift.git", exact: "0.44.3"),
-    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vci-swift.git", exact: "0.55.7"),
+    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vp-swift.git", exact: "1.0.0"),
+    .package(url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-openid4vci-swift.git", exact: "1.0.0"),
     .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.3"),
     .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.0"),
     .package(

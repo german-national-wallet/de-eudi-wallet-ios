@@ -22,7 +22,7 @@ extension ConfirmationPopupViewModel {
   ) {
     configure(
       title: dialog.title.toString,
-      detail: dialog.message.toString,
+      detail: dialog.message?.toString ?? "",
       errorCode: dialog.errorCode ?? "",
       traceId: dialog.traceId,
       titleIcon: dialog.titleIcon ?? Theme.shared.image.errorIndicator,

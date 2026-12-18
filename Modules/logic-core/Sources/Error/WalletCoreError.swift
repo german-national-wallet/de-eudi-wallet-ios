@@ -27,6 +27,7 @@ public enum WalletCoreError: LocalizedError, Equatable {
   case unableToFetchTransactionLog
   case parSetupFailed
   case issuerMetadataNotVerified
+  case issuedCredentialNotTrusted
 
   public var errorDescription: String? {
       return switch self {
@@ -50,6 +51,8 @@ public enum WalletCoreError: LocalizedError, Equatable {
         LocalizableStringKey.parSetupFailed.toString
       case .issuerMetadataNotVerified:
         LocalizableStringKey.issuerMetadataNotVerified.toString
+      case .issuedCredentialNotTrusted:
+        LocalizableStringKey.unableToIssueAndStore.toString
       }
     }
 }

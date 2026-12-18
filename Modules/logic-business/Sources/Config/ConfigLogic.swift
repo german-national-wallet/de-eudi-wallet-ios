@@ -115,11 +115,11 @@ public struct ConfigLogicImpl: ConfigLogic {
   }
 
   public var pidMsoMdocConfigId: String {
-    getBundleNullableValue(key: "PID_MSO_MDOC_CONFIG_ID") ?? "pid-mso-mdoc_3"
+    getBundleNullableValue(key: "PID_MSO_MDOC_CONFIG_ID") ?? "pid-mso-mdoc_4"
   }
 
   public var pidSdJwtConfigId: String {
-    getBundleNullableValue(key: "PID_SD_JWT_CONFIG_ID") ?? "pid-sd-jwt_3"
+    getBundleNullableValue(key: "PID_SD_JWT_CONFIG_ID") ?? "pid-sd-jwt_4"
   }
 
   public var appBuildType: AppBuildType {

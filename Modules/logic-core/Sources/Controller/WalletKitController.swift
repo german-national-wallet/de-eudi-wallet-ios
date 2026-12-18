@@ -23,6 +23,7 @@ import CryptoKit
 import logic_api
 import logic_feature_flags
 import EudiWalletKit
+import WalletStorage
 
 private enum KeyIdentifier: String, KeyChainWrapper {
   public var value: String {
@@ -52,7 +53,9 @@ public protocol WalletKitController: Sendable {
   func fetchAdditionalDocuments() -> [DocClaimsDecodable]?
   func fetchDocument(with id: String) -> DocClaimsDecodable?
   func fetchDocuments(with ids: [String]) -> [DocClaimsDecodable]
-  
+  func selectivelyDisclosableClaimCount(for document: DocClaimsDecodable) async -> Int?
+  func claimDisplayNames(documentId: String) async -> ClaimDisplayNames
+
   func clearAllDocuments() async
   func clearDocuments(status: DocumentStatus) async throws
   func deleteDocument(with id: String, status: DocumentStatus) async throws
@@ -86,7 +89,7 @@ public protocol WalletKitController: Sendable {
   func issuerRegistration(issuerURL: String, credentialConfigurationId: String) async -> WrpRegistrationPolicy?
   func issuePendingDocument(documentTypeIdentifiers: [DocumentTypeIdentifier], authorizationCode: String, iss: String?, nonce: String?) async throws -> WalletStorage.Document?
   func getCredentialsWithRefreshToken(credentialTypes: [CredentialType], issuerDPopConstructorParam: IssuerDPoPConstructorParam) async throws -> [WalletStorage.Document]
-  func refreshTokenExpiryDate(documentId: String) async -> Date?
+  func credentialDates(for document: DocClaimsDecodable) async -> CredentialDates
 }
 
 final class WalletKitControllerImpl: WalletKitController {
@@ -154,17 +157,40 @@ final class WalletKitControllerImpl: WalletKitController {
 
   func resolveOfferUrlDocTypes(offerUri: String) async throws -> OfferedIssuanceModel {
     let authFlowRedirectionURI = walletKitConfig.getBundleValue(key: "VCI_REDIRECT_URI")
-    return try await mapIssuerMetadataFailure {
+    let offer = try await mapIssuanceVerificationFailure {
       try await wallet.resolveOfferUrlDocTypes(offerUri: offerUri, authFlowRedirectionURI: URL(string: authFlowRedirectionURI))
     }
+    // The keys are chosen here because issueDocumentsByOfferUrl does not know the offer's issuer.
+    let credentialIssuer = offer.issuerMetadata?.credentialIssuerIdentifier.url.absoluteString
+    let docModels = offer.docModels.map { docModel in
+      let isPidOffer = docModel.isPidOffer(credentialIssuer: credentialIssuer, pidProviderURL: configLogic.vciIssuerURL)
+      return docModel.copy(keyOptions: KeyOptions(
+        curve: .P256,
+        secureAreaName: isPidOffer ? RemoteWSCAService.name : SoftwareSecureArea.name,
+        accessControl: .requireUserPresence
+      ))
+    }
+    return OfferedIssuanceModel(
+      issuerName: offer.issuerName,
+      issuerLogoUrl: offer.issuerLogoUrl,
+      docModels: docModels,
+      grants: offer.grants,
+      txCodeSpec: offer.txCodeSpec,
+      wrpVciRegistrationPolicy: offer.wrpVciRegistrationPolicy,
+      wrpVciWarnings: offer.wrpVciWarnings,
+      issuerMetadata: offer.issuerMetadata
+    )
   }
 
-  private func mapIssuerMetadataFailure<T>(_ operation: () async throws -> T) async throws -> T {
+  private func mapIssuanceVerificationFailure<T>(_ operation: () async throws -> T) async throws -> T {
     do {
       return try await operation()
     } catch where error.isIssuerMetadataVerificationFailure {
       logger?.e("issuance: issuer metadata verification failed: \(error.diagnosticDescriptor)")
       throw WalletCoreError.issuerMetadataNotVerified
+    } catch where error.isIssuedCredentialTrustFailure {
+      logger?.e("issuance: issued credential not trusted: \(error.diagnosticDescriptor)")
+      throw WalletCoreError.issuedCredentialNotTrusted
     }
   }
   
@@ -179,15 +205,10 @@ final class WalletKitControllerImpl: WalletKitController {
         credentialPolicy: rule.policy,
         batchSize: rule.numberOfCredentials
       )
-      let keyOptions = KeyOptions(
-              curve: .P256,
-              secureAreaName: getSecureAreaName(for: docType.documentTypeIdentifier),
-              accessControl: .requireUserPresence
-      )
-      return docType.copy(credentialOptions: credentialOptions, keyOptions: keyOptions)
+      return docType.copy(credentialOptions: credentialOptions)
     }
 
-    let response = try await mapIssuerMetadataFailure {
+    let response = try await mapIssuanceVerificationFailure {
       try await wallet.issueDocumentsByOfferUrl(
         offerUri: offerUri,
         docTypes: docTypes,
@@ -203,18 +224,14 @@ final class WalletKitControllerImpl: WalletKitController {
     for document in documents {
       guard let stored = fetchDocument(with: document.id) else { continue }
       do {
-        try await transactionLogs.saveIssuanceSnapshot(IssuanceSnapshot(document: stored, registration: registration))
+        let claimCount = await selectivelyDisclosableClaimCount(for: stored)
+        try await transactionLogs.saveIssuanceSnapshot(
+          IssuanceSnapshot(document: stored, registration: registration, selectivelyDisclosableClaimCount: claimCount)
+        )
       } catch {
         logger?.e("issuance: saving the activity snapshot failed: \(error.localizedDescription)")
       }
     }
-  }
-  
-  private func getSecureAreaName(for docTypeIdentifier: DocumentTypeIdentifier) -> String {
-    if docTypeIdentifier == .mDocPid || docTypeIdentifier == .sdJwtPid {
-      return RemoteWSCAService.name
-    }
-    return SoftwareSecureArea.name
   }
   
   func fetchAdditionalDocuments() -> [DocClaimsDecodable]? {
@@ -311,10 +328,43 @@ final class WalletKitControllerImpl: WalletKitController {
   func fetchDocuments(with ids: [String]) -> [DocClaimsDecodable] {
     fetchIssuedDocuments().filter { ids.contains($0.id) }
   }
-  
+
+  func selectivelyDisclosableClaimCount(for document: DocClaimsDecodable) async -> Int? {
+    let count = await SelectiveDisclosureCounter.count(for: document) {
+      await loadSerializedSdJwt(documentId: document.id)
+    }
+    if count == nil {
+      logger?.e("SelectiveDisclosure: no claim count for \(document.docDataFormat) credential, disclosures could not be read")
+    }
+    return count
+  }
+
+  func claimDisplayNames(documentId: String) async -> ClaimDisplayNames {
+    guard let stored = await loadStoredIssuedDocument(id: documentId) else {
+      return .empty
+    }
+    return ClaimDisplayNames(metadata: DocMetadata(from: stored.metadata), uiCulture: Locale.current.systemLanguageCode)
+  }
+
+  private func loadSerializedSdJwt(documentId: String) async -> String? {
+    guard let stored = await loadStoredIssuedDocument(id: documentId) else {
+      logger?.e("SelectiveDisclosure: stored SD-JWT credential could not be loaded")
+      return nil
+    }
+    return String(data: stored.data, encoding: .utf8)
+  }
+
+  private func loadStoredIssuedDocument(id: String) async -> WalletStorage.Document? {
+    let storage = KeyChainStorageService(
+      serviceName: wallet.eudiWalletConfig.serviceName,
+      accessGroup: wallet.eudiWalletConfig.accessGroup
+    )
+    return try? await storage.loadDocumentHelper(id: id, status: .issued, needIndexToUse: false)
+  }
+
   func issueDocuments(issuerId: String, identifier: String, docTypeIdentifier: DocumentTypeIdentifier) async throws -> [WalletStorage.Document] {
     let rule = walletKitConfig.documentIssuanceConfig.rule(for: docTypeIdentifier)
-    return try await mapIssuerMetadataFailure {
+    return try await mapIssuanceVerificationFailure {
       try await wallet.issueDocuments(
         issuerName: issuerId,
         docTypeIdentifiers: [.identifier(identifier)],
@@ -333,7 +383,7 @@ final class WalletKitControllerImpl: WalletKitController {
       throw WalletCoreError.missingMetadata
     }
     let rule = walletKitConfig.documentIssuanceConfig.rule(for: doc.documentTypeIdentifier)
-    let result = try await mapIssuerMetadataFailure {
+    let result = try await mapIssuanceVerificationFailure {
       try await wallet.requestDeferredIssuance(
         issuerName: metadata.credentialIssuerIdentifier,
         deferredDoc: doc,
@@ -370,7 +420,7 @@ final class WalletKitControllerImpl: WalletKitController {
     }
     let rule = walletKitConfig.documentIssuanceConfig.rule(for: pendingDoc.documentTypeIdentifier)
     await deleteStaleKeyBatch(for: pendingDoc.id)
-    return try await mapIssuerMetadataFailure {
+    return try await mapIssuanceVerificationFailure {
       try await wallet.resumePendingIssuance(
         issuerName: metadata.credentialIssuerIdentifier,
         pendingDoc: pendingDoc,
@@ -426,7 +476,7 @@ final class WalletKitControllerImpl: WalletKitController {
     return try await withThrowingTaskGroup(of: [ScopedDocument].self) { group in
       for issuerName in vciConfig.keys {
         group.addTask {
-          let metadata = try await self.mapIssuerMetadataFailure {
+          let metadata = try await self.mapIssuanceVerificationFailure {
             try await self.wallet.getIssuerMetadata(issuerName: issuerName)
           }
           return metadata.credentialsSupported.compactMap { credential in
@@ -612,7 +662,7 @@ extension WalletKitControllerImpl {
     let credentialOptions = CredentialOptions(credentialPolicy: rule.policy, batchSize: rule.numberOfCredentials)
     let mdocConfigId = await resolvePidMsoMdocConfigId()
     logger?.d("CredentialRequest: issuePAR credential_configuration_id=\(mdocConfigId)")
-    return try await mapIssuerMetadataFailure {
+    return try await mapIssuanceVerificationFailure {
       try await wallet.issuePAR(issuerName: walletKitConfig.pidIssuerName, docTypeIdentifier: DocTypeIdentifier.identifier(mdocConfigId), credentialOptions: credentialOptions)
     }
   }
@@ -667,7 +717,7 @@ extension WalletKitControllerImpl {
     let identifiers = [DocTypeIdentifier.identifier(mdocConfigId), DocTypeIdentifier.identifier(sdJwtConfigId)]
     if let pendingDoc = wallet.storage.pendingDocuments.last {
       await deletePopKeys()
-      let issuedDoc = try await mapIssuerMetadataFailure {
+      let issuedDoc = try await mapIssuanceVerificationFailure {
         try await wallet.resumePendingIssuanceDocuments(
           issuerName: walletKitConfig.pidIssuerName,
           pendingDoc: pendingDoc,
@@ -685,15 +735,27 @@ extension WalletKitControllerImpl {
     throw WalletCoreError.unableToIssueAndStore
   }
 
-  public func refreshTokenExpiryDate(documentId: String) async -> Date? {
-    guard
-      let params = try? await wallet.storedAuthorizedRequestParams(docId: documentId),
-      let expiresIn = params.refreshTokenExpiresIn,
-      expiresIn > 0
-    else {
+  public func credentialDates(for document: DocClaimsDecodable) async -> CredentialDates {
+    let storedBatchSize = DocKeyInfo(from: await loadStoredIssuedDocument(id: document.id)?.docKeyInfo)?.batchSize
+    let rule = walletKitConfig.documentIssuanceConfig.rule(for: document.documentTypeIdentifier)
+    return await CredentialDates.resolve(
+      for: document,
+      isBatchIssued: CredentialDates.isBatchIssued(
+        storedBatchSize: storedBatchSize,
+        configuredBatchSize: rule.numberOfCredentials
+      ),
+      authorizationLifetime: { await self.storedAuthorizationLifetime(documentId: document.id) },
+      signedDate: { await self.wallet.credentialSignedDate(docId: document.id) }
+    )
+  }
+
+  private func storedAuthorizationLifetime(documentId: String) async -> AuthorizationLifetime? {
+    do {
+      return try await wallet.getAuthorizationLifetime(documentId: documentId)
+    } catch {
+      logger?.d("credentialDates: reading the stored authorization lifetime failed: \(error.diagnosticDescriptor)")
       return nil
     }
-    return Date(timeIntervalSinceReferenceDate: params.timeStamp + expiresIn)
   }
 
   public func getCredentialsWithRefreshToken(credentialTypes: [CredentialType], issuerDPopConstructorParam: IssuerDPoPConstructorParam) async throws -> [WalletStorage.Document] {
@@ -735,6 +797,9 @@ extension WalletKitControllerImpl {
       logger?.d("RefreshToken: success, received \(newDocuments.count) new document(s), each holding a batch of \(rule.numberOfCredentials) credential(s)")
       return newDocuments
     } catch {
+      if error.isIssuedCredentialTrustFailure {
+        logger?.e("RefreshToken: issued credential not trusted")
+      }
       logger?.e("RefreshToken: failed for docId=\(anchor.document.id): \(error.logDescriptor)")
       throw error
     }

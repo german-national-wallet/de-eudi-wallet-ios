@@ -26,6 +26,7 @@ public struct PresentationRequest: Sendable {
   public let hasRegistrationPolicy: Bool
   public var serviceProviderURL: URL?
   public var purpose: String?
+  public var registration: RelyingPartyRegistration?
 
   public var isOverAsking: Bool {
     policyViolations.containsOverAskedClaims || policyViolations.containsMissingEntitlement

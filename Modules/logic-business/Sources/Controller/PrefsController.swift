@@ -117,5 +117,6 @@ public extension Prefs {
     case hasSeenPushIntro
     case isAppSetupPending
     case walletRevoked = "wallet_revoked"
+    case walletRevocationRecheckPending = "wallet_revocation_recheck_pending"
   }
 }

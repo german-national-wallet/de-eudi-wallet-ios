@@ -9,6 +9,7 @@ import XCTest
 import Cuckoo
 import logic_ui
 import logic_api
+import logic_analytics
 import logic_resources
 import feature_common
 @testable import feature_issuance
@@ -145,6 +146,85 @@ final class IssuanceConsentViewModelTests: XCTestCase {
     verify(issuanceVerificationInteractor, never()).prepareAuthentication(tokenURL: any())
   }
 
+  func testRequestConsentData_WhenPARFailsWithMDVMServerError_ThenShowsErrorDialogWithCodeAndTraceID() async {
+    stub(parInteractor) { mock in
+      when(mock.fetchPushAuthorisationRequest()).thenThrow(MDVMError(backendError: .serverError(
+        code: MDVMServerErrorCode.malformedKey,
+        description: "",
+        traceID: "trace-id"
+      )))
+    }
+
+    await sut.requestConsentData()
+
+    XCTAssertTrue(sut.isErrorPopupVisible)
+    XCTAssertEqual(sut.errorPopupViewModel.errorCode, "MALFORMED_KEY")
+    XCTAssertEqual(sut.errorPopupViewModel.traceId, "trace-id")
+    XCTAssertNotNil(sut.errorPopupViewModel.onLogConsent)
+    verify(issuanceVerificationInteractor, never()).prepareAuthentication(tokenURL: any())
+  }
+
+  func testRequestConsentData_WhenPARFailsWithMDVMUpdateRequired_ThenShowsNoPopup() async {
+    stub(parInteractor) { mock in
+      when(mock.fetchPushAuthorisationRequest()).thenThrow(MDVMError(backendError: .serverError(
+        code: MDVMServerErrorCode.outdatedOSVersion,
+        description: "",
+        traceID: "trace-id"
+      )))
+    }
+
+    await sut.requestConsentData()
+
+    // The update required blocking screen is raised by MDVMInteractor, not by the consent screen
+    XCTAssertFalse(sut.isErrorPopupVisible)
+    verify(issuanceVerificationInteractor, never()).prepareAuthentication(tokenURL: any())
+  }
+
+  func testRequestConsentData_WhenRateLimited_ThenRetryIsLockedUntilRetryAfter() async {
+    stub(parInteractor) { mock in
+      when(mock.fetchPushAuthorisationRequest())
+        .thenThrow(NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"]))
+    }
+    let before = Date()
+
+    await sut.requestConsentData()
+
+    XCTAssertTrue(sut.isErrorPopupVisible)
+    XCTAssertEqual(sut.errorPopupViewModel.title, LocalizableStringKey.globalTimeoutTooManyRequestsTitle.toString)
+    let availableAt = try? XCTUnwrap(sut.errorPopupViewModel.primaryButtonAvailableAt)
+    XCTAssertGreaterThanOrEqual(availableAt ?? .distantPast, before.addingTimeInterval(60))
+    XCTAssertLessThanOrEqual(availableAt ?? .distantFuture, Date().addingTimeInterval(60))
+    verify(issuanceVerificationInteractor, never()).prepareAuthentication(tokenURL: any())
+  }
+
+  func testRequestConsentData_WhenRateLimitedRetryTapped_ThenFetchesPARAgainWithoutLeaving() async {
+    stub(parInteractor) { mock in
+      when(mock.fetchPushAuthorisationRequest())
+        .thenThrow(NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"]))
+    }
+    await sut.requestConsentData()
+
+    sut.errorPopupViewModel.onConfirm()
+    XCTAssertFalse(sut.isErrorPopupVisible)
+    await waitUntil { self.sut.isErrorPopupVisible }
+
+    verify(parInteractor, times(2)).fetchPushAuthorisationRequest()
+    verify(issuanceCancellationInteractor, never()).cancelIssuance(verificationInteractor: any())
+    verify(router, never()).pop()
+  }
+
+  func testRequestConsentData_WhenRateLimitedWithoutRetryAfter_ThenRetryIsAvailableAtOnce() async {
+    stub(parInteractor) { mock in
+      when(mock.fetchPushAuthorisationRequest())
+        .thenThrow(NetworkError.httpError(code: 429, data: nil, headers: nil))
+    }
+
+    await sut.requestConsentData()
+
+    XCTAssertTrue(sut.isErrorPopupVisible)
+    XCTAssertNil(sut.errorPopupViewModel.primaryButtonAvailableAt)
+  }
+
   func testOnViewAppeared_WhenAuthenticationWasStoppedAfterConsent_ThenRequestsConsentDataAgain() async {
     stub(parInteractor) { mock in
       when(mock.fetchPushAuthorisationRequest()).thenReturn(nil)
@@ -269,6 +349,7 @@ final class IssuanceConsentViewModelTests: XCTestCase {
       issuanceCancellationInteractor: issuanceCancellationInteractor,
       parInteractor: parInteractor,
       connectivityMonitor: connectivityMonitor,
+      analyticsController: MockAnalyticsController(),
       logger: nil
     )
   }

@@ -115,7 +115,7 @@ public final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, A
       setState {
         $0.copy(
           error: .init(
-            description: .custom(error.localizedDescription),
+            error: error,
             cancelAction: self.pop(),
             action: { Task { await self.initialize() } }
           )
@@ -193,7 +193,7 @@ public final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, A
           $0.copy(
             addDocumentCellModels: transformCellLoadingState(with: false),
             error: .init(
-              description: .custom(error.localizedDescription),
+              error: error,
               cancelAction: self.setState { $0.copy(error: nil) }
             )
           )
@@ -303,7 +303,7 @@ public final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, A
           $0.copy(
             addDocumentCellModels: transformCellLoadingState(with: false),
             error: .init(
-              description: .custom(error.localizedDescription),
+              error: error,
               cancelAction: self.setState { $0.copy(error: nil) }
             )
           )

@@ -112,6 +112,7 @@ final class RouterHostImpl: RouterHost {
   public func composeApplication() -> AnyView {
     return UIPilotHost(pilot) { route in
       self.resolveView(route)
+        .environment(\.contentErrorPresenter, { config in AnyView(ContentErrorPopupView(config: config, analyticsController: self.analyticsController)) })
     }.eraseToAnyView()
   }
 

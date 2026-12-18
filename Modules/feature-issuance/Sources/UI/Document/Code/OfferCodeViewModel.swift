@@ -96,7 +96,7 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
         $0.copy(
           isLoading: false,
           error: .init(
-            description: .custom(error.localizedDescription),
+            error: error,
             cancelAction: self.setState { $0.copy(error: nil) }
           )
         )
@@ -173,7 +173,7 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
       setState {
         $0.copy(
           error: .init(
-            description: .custom(error.localizedDescription),
+            error: error,
             cancelAction: self.setState { $0.copy(error: nil) }
           )
         )

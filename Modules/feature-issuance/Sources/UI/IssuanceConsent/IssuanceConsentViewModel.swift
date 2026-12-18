@@ -10,6 +10,7 @@ import feature_common
 import logic_resources
 import logic_business
 import logic_api
+import logic_analytics
 
 public struct ConsentItem: Equatable {
   let title: String
@@ -51,6 +52,7 @@ final class IssuanceConsentViewModel<Router: RouterHost>: ViewModel<Router, Issu
   private let issuanceCancellationInteractor: IssuanceCancellationInteractor
   private let parInteractor: PARInteractor
   private let connectivityMonitor: NetworkConnectivityMonitor
+  private let analyticsController: AnalyticsController
   private let logger: Logging?
   private var hasRequestedConsentData = false
 
@@ -60,6 +62,7 @@ final class IssuanceConsentViewModel<Router: RouterHost>: ViewModel<Router, Issu
     issuanceCancellationInteractor: IssuanceCancellationInteractor,
     parInteractor: PARInteractor,
     connectivityMonitor: NetworkConnectivityMonitor,
+    analyticsController: AnalyticsController,
     logger: Logging?
   ) {
     guard let config = config as? UIConfig.IssuanceConsentViewConfig else {
@@ -68,6 +71,7 @@ final class IssuanceConsentViewModel<Router: RouterHost>: ViewModel<Router, Issu
     self.issuanceCancellationInteractor = issuanceCancellationInteractor
     self.parInteractor = parInteractor
     self.connectivityMonitor = connectivityMonitor
+    self.analyticsController = analyticsController
     self.logger = logger
     super.init(
       router: router,
@@ -118,6 +122,12 @@ final class IssuanceConsentViewModel<Router: RouterHost>: ViewModel<Router, Issu
       )
     } catch let error where TransportFailure.find(in: error) != nil {
       showTransportFailure(for: error)
+    } catch let error where MDVMError.find(in: error) != nil {
+      guard let mdvmError = MDVMError.find(in: error) else { return }
+      logger?.e(
+        "IssuanceConsentViewModel:: PAR failed, MDVM error code=\(mdvmError.errorCode) traceID=\(mdvmError.traceId)"
+      )
+      showMDVMError(mdvmError)
     } catch {
       logger?.e("IssuanceConsentViewModel:: PAR failed \(error.logDescriptor)")
       showGenericError()
@@ -197,8 +207,24 @@ final class IssuanceConsentViewModel<Router: RouterHost>: ViewModel<Router, Issu
       dismiss: { [weak self] in
         self?.isErrorPopupVisible = false
         self?.backTapped()
-      }
+      },
+      retryAfterCountdown: true
     )
+  }
+
+  private func showMDVMError(_ error: MDVMError) {
+    // The update required blocking screen is raised by MDVMInteractor, the consent screen shows nothing
+    guard case .server = error.kind else {
+      return
+    }
+    isErrorPopupVisible = true
+    errorPopupViewModel.configure(
+      mdvmError: error,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) { [weak self] in
+      self?.isErrorPopupVisible = false
+      self?.backTapped()
+    }
   }
 
   private func showGenericError() {

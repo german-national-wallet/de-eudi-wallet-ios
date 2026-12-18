@@ -67,6 +67,7 @@ struct PresentationErrorClassifierTests {
             .credentialNotAvailable,
             .walletInternal,
             .relyingPartyRequestInvalid,
+            .relyingPartyRejected,
             .relyingPartyNotTrusted,
             .relyingPartyUnreachable,
             .connectionTimedOut,

@@ -145,6 +145,7 @@ final class TestStartupInteractor: EudiTest {
       when(mock.remove(forKey: equal(to: .hasAcceptedPrivacyPolicy))).thenDoNothing()
       when(mock.remove(forKey: equal(to: .hasSeenPushIntro))).thenDoNothing()
       when(mock.remove(forKey: equal(to: .isAppSetupPending))).thenDoNothing()
+      when(mock.remove(forKey: equal(to: .walletRevocationRecheckPending))).thenDoNothing()
     }
     let route = await interactor.initialize(with: .zero)
 
@@ -157,6 +158,7 @@ final class TestStartupInteractor: EudiTest {
     default: XCTFail("Wrong route \(route)")
     }
     verifyFirstBootStorageManipulation(count: 1)
+    verify(prefsController).remove(forKey: equal(to: .walletRevocationRecheckPending))
   }
 
   // MARK: - App data version tests

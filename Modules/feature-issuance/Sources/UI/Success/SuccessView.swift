@@ -6,6 +6,7 @@
 import SwiftUI
 import logic_ui
 import logic_resources
+import feature_common
 
 struct SuccessView<Router: RouterHost>: View {
   @ObservedObject var viewModel: SuccessViewModel<Router>
@@ -66,6 +67,11 @@ struct SuccessView<Router: RouterHost>: View {
           }
           .padding()
         }
+      }
+    }
+    .background {
+      if viewModel.viewState.config.viewType == .canCorrect {
+        DisableSwipeBackGesture()
       }
     }
     .onAppear {

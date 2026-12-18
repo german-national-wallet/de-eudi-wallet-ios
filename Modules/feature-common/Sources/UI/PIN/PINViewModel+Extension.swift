@@ -14,23 +14,26 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
 
   public func tcTokenExpired() {}
 
-  public func canEnteredCorrectly() {
-    onCanCorrect()
-  }
+  public func canEnteredCorrectly() {}
 
   public func onChangePinCompleted(success: Bool) {
-    let originRoute = changePinOriginRoute()
     if success {
+      let interactor = issuanceVarificationInteractor
       let config = UIConfig.Success(
         title: UIConfig.Success.Title(value: .cardPinSetSuccesfully),
         buttons: [],
-        visualKind: .defaultIcon,
-        nextRoute: .popTo(originRoute))
+        visualKind: .defaultIcon)
       DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-        self.router.push(with: .featureIssuanceCardModule(.issuanceSuccessView(config: config)))
+        self.router.push(
+          with: .featureIssuanceCardModule(
+            .issuanceSuccessView(config: config, callback: { @MainActor in
+              self.router.continueIssuanceAfterPinChange(issuanceVerificationInteractor: interactor)
+            })
+          )
+        )
       }
     } else {
-      router.popTo(with: originRoute)
+      router.popTo(with: changePinOriginRoute())
     }
   }
 
@@ -61,6 +64,7 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
 
   public func stopIssuanceFlow(with error: Error?) {
     logger?.e("stopIssuanceFlow error: \(String(describing: error))")
+    onPinEntered?.onFlowStopped?(error)
   }
 
   public func didRequestCAN() {}
@@ -97,10 +101,14 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
   // MARK: - PIN flows helper functions
 
   func eidCanFlow() {
-    issuanceVarificationInteractor?.setCAN(pinString)
+    if let onCanEntered = onPinEntered?.onCanEntered {
+      onCanEntered(pinString)
+    } else {
+      issuanceVarificationInteractor?.setCAN(pinString)
+    }
   }
   func eidPinAfterCanFlow() {
-    issuanceVarificationInteractor?.setPin(pinString)
+    onPinEntered?.onEntered(pinString)
   }
   func verifyWalletPinFlow() {
     if pin.count == viewState.config.quickPinSize {
@@ -127,10 +135,16 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
       }
     } catch let error where TransportFailure.find(in: error) != nil {
       setState { $0.copy(isLoading: false) }
-      presentTransportFailureDialog(for: error)
+      presentTransportFailureDialog(for: error) { [weak self] in
+        await self?.verifyWalletPin(enteredPin)
+      }
+    } catch let error where MDVMError.find(in: error) != nil {
+      guard let mdvmError = MDVMError.find(in: error) else { return }
+      setState { $0.copy(isLoading: false) }
+      handleMDVMError(mdvmError)
     } catch {
       setState { $0.copy(isLoading: false) }
-      logger?.e("setPin failed (1) \(error.logDescriptor) code=\((error as? BackendError)?.errorCode ?? "")")
+      logger?.e("setPin failed (1) \(error.logDescriptor) code=\(BackendError.find(in: error)?.errorCode ?? "")")
 
       if (error as? BackendError)?.errorCode == RWSCAServerErrorCode.accountLocked {
         router.push(
@@ -144,12 +158,10 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
             )
           )
         )
-      } else if error.isIOSAttestationFailure {
-        showInlinePinError(LocalizableStringKey.genericErrorDesc.toString)
       } else if error is SecureEnclaveControllerError {
         showInlinePinError(LocalizableStringKey.genericErrorDesc.toString)
       } else {
-        showInlinePinError(LocalizableStringKey.walletPinWrongEntry.toString)
+        showInlinePinError(wrongWalletPinMessage(tryCounter: (error as? RWSCAPinVerificationError)?.tryCounter))
       }
     }
   }
@@ -210,7 +222,13 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
       }
     } catch let error where TransportFailure.find(in: error) != nil {
       setState { $0.copy(isLoading: false) }
-      presentTransportFailureDialog(for: error)
+      presentTransportFailureDialog(for: error) { [weak self] in
+        await self?.startTransportPinIssuance(with: enteredPin)
+      }
+    } catch let error where MDVMError.find(in: error) != nil {
+      guard let mdvmError = MDVMError.find(in: error) else { return }
+      setState { $0.copy(isLoading: false) }
+      handleMDVMError(mdvmError)
     } catch {
       logger?.e("transport PIN PAR failed: \(error.logDescriptor)")
       setState { $0.copy(isLoading: false) }
@@ -329,16 +347,20 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
       }
     } catch let error where TransportFailure.find(in: error) != nil {
       setState { $0.copy(isLoading: false) }
-      presentTransportFailureDialog(for: error)
+      presentTransportFailureDialog(for: error) { [weak self] in
+        await self?.setWalletPin(enteredPin, authResponseDTO: authResponseDTO)
+      }
+    } catch let error where MDVMError.find(in: error) != nil {
+      guard let mdvmError = MDVMError.find(in: error) else { return }
+      setState { $0.copy(isLoading: false) }
+      handleMDVMError(mdvmError)
     } catch {
       logger?.e("PINViewModel:: failed to set pin: \(error)")
       setState { $0.copy(isLoading: false) }
-      if error.isIOSAttestationFailure {
-        showInlinePinError(LocalizableStringKey.genericErrorDesc.toString)
-      } else if error is SecureEnclaveControllerError {
+      if error is SecureEnclaveControllerError {
         showInlinePinError(LocalizableStringKey.genericErrorDesc.toString)
       } else {
-        showInlinePinError(LocalizableStringKey.walletPinWrongEntry.toString)
+        showInlinePinError(wrongWalletPinMessage(tryCounter: nil))
       }
     }
   }
@@ -349,7 +371,8 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
       cancel: { [weak self] in self?.router.pop() }
     )
   }
-  private func presentTransportFailureDialog(for error: Error) {
+
+  private func presentTransportFailureDialog(for error: Error, retry: @escaping () async -> Void) {
     guard let failure = TransportFailure.find(in: error) else { return }
     logger?.e("PINViewModel:: transport failure: \(failure)")
     isErrorPopupVisible = true
@@ -357,10 +380,15 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
     guard failure.kind != .rateLimited else {
       errorPopupViewModel.configure(
         transportFailure: failure,
+        retry: { [weak self] in
+          self?.isErrorPopupVisible = false
+          Task { await retry() }
+        },
         dismiss: { [weak self] in
           self?.isErrorPopupVisible = false
           self?.canFocus = true
-        }
+        },
+        retryAfterCountdown: true
       )
       return
     }
@@ -378,6 +406,28 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
           self?.handleCloseButton()
         }
       )
+    }
+  }
+
+  private func handleMDVMError(_ error: MDVMError) {
+    switch error.kind {
+    case .deviceBlocked, .updateRequired:
+      // The blocking screen is raised by MDVMInteractor, the PIN screen shows nothing
+      logger?.e("PINViewModel:: MDVM blocked or update required code=\(error.errorCode)")
+    case .server:
+      presentMDVMErrorDialog(for: error)
+    }
+  }
+
+  private func presentMDVMErrorDialog(for error: MDVMError) {
+    logger?.e("PINViewModel:: MDVM error code=\(error.errorCode) traceID=\(error.traceId)")
+    isErrorPopupVisible = true
+    errorPopupViewModel.configure(
+      mdvmError: error,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) { [weak self] in
+      self?.isErrorPopupVisible = false
+      self?.canFocus = true
     }
   }
 
@@ -410,14 +460,13 @@ extension PINViewModel: IssuanceVerificationInteractorDelegate {
     )
   }
 
+  func wrongWalletPinMessage(tryCounter: Int?) -> String {
+    let key: LocalizableStringKey = tryCounter == 1 ? .walletPinWrongEntryLastTry : .walletPinWrongEntry
+    return key.toString
+  }
+
   private func showInlinePinError(_ message: String) {
     errorMessage = message
     isInvalidPin = true
-  }
-}
-
-private extension Error {
-  var isIOSAttestationFailure: Bool {
-    (self as? BackendError)?.errorCode == MDVMServerErrorCode.iosAttestationFailure
   }
 }

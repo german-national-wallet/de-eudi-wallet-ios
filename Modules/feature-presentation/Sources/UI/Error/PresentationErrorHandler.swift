@@ -54,6 +54,20 @@ final class PresentationErrorHandlerImpl: PresentationErrorHandler {
     originator: AppRoute,
     retryAction: PresentationErrorDialogConfig.RetryAction?
   ) -> PresentationErrorPresentation {
+    if let mdvmError = MDVMError.find(in: error) {
+      let backendError = mdvmError.backendError
+      let traceId = endTrace(serverCode: backendError.errorCode, serverTraceId: backendError.traceId, error: error)
+      guard !mdvmError.isBlocking else {
+        return .suppressed
+      }
+      return .dialog(
+        PresentationErrorHandlerImpl.genericDialog(
+          traceId: traceId,
+          originator: originator,
+          errorCode: mdvmError.displayableErrorCode
+        )
+      )
+    }
     if let backendError = error as? BackendError, !backendError.errorCode.isEmpty {
       let traceId = endTrace(serverCode: backendError.errorCode, serverTraceId: backendError.traceId, error: error)
       return .dialog(
@@ -95,7 +109,14 @@ final class PresentationErrorHandlerImpl: PresentationErrorHandler {
     case .rateLimited:
       return .dialog(PresentationErrorHandlerImpl.rateLimitDialog(
         retryAfter: classified.transportFailure?.retryAfter,
-        originator: originator
+        originator: originator,
+        retryAction: retryAction
+      ))
+    case .relyingPartyRejected:
+      return .dialog(PresentationErrorHandlerImpl.verifierRejectedDialog(
+        traceId: traceId,
+        originator: originator,
+        errorCode: classified.diagnosticCode
       ))
     case .relyingPartyRequestInvalid:
       return .dialog(PresentationErrorHandlerImpl.codedDialog(classified: classified, traceId: traceId, originator: originator))
@@ -198,6 +219,23 @@ extension PresentationErrorHandlerImpl {
     )
   }
 
+  // Same strings as Android shows when the verifier answers the response with an error.
+  static func verifierRejectedDialog(
+    traceId: String,
+    originator: AppRoute,
+    errorCode: String? = nil
+  ) -> PresentationErrorDialogConfig {
+    .init(
+      title: .globalErrorTitle,
+      titleIcon: Theme.shared.image.warning,
+      message: .globalErrorParagraph,
+      errorCode: errorCode,
+      traceId: traceId,
+      primary: .init(title: .globalErrorPrimaryButtonTitle, action: .popTo(originator)),
+      secondary: nil
+    )
+  }
+
   static func userRejectionDialog(
     traceId: String,
     originator: AppRoute,
@@ -288,21 +326,32 @@ extension PresentationErrorHandlerImpl {
     )
   }
 
-  /// The start-up 429 dialog with a presentation-specific title: no trace ID, no error code, a plain
-  /// "Got it" that leaves the flow. The duration line only appears when the failing endpoint
-  /// delivered a Retry-After.
-  static func rateLimitDialog(retryAfter: TimeInterval?, originator: AppRoute) -> PresentationErrorDialogConfig {
-    let message: LocalizableStringKey = retryAfter
-      .flatMap { ConfirmationPopupViewModel.retryDuration($0) }
-      .map { .globalTimeoutTooManyRequestsParagraph([$0]) } ?? .globalErrorParagraph
+  static func rateLimitDialog(
+    retryAfter: TimeInterval?,
+    originator: AppRoute,
+    retryAction: PresentationErrorDialogConfig.RetryAction? = nil,
+    now: Date = Date()
+  ) -> PresentationErrorDialogConfig {
+    guard let retryAfter, let retryAction else {
+      return .init(
+        title: .globalTimeoutTooManyRequestsTitle,
+        titleIcon: Theme.shared.image.infoCircleImage.renderingMode(.template),
+        message: ConfirmationPopupViewModel.rateLimitParagraph(retryAfter: retryAfter),
+        errorCode: nil,
+        traceId: "",
+        primary: .init(title: .globalTryAgainLaterButton, action: .popTo(originator)),
+        secondary: nil
+      )
+    }
     return .init(
-      title: .pidPresentationTimeoutTooManyRequestsTitle,
-      titleIcon: Theme.shared.image.warning,
-      message: message,
+      title: .globalTimeoutTooManyRequestsTitle,
+      titleIcon: Theme.shared.image.infoCircleImage.renderingMode(.template),
+      message: ConfirmationPopupViewModel.rateLimitParagraph(retryAfter: retryAfter),
       errorCode: nil,
       traceId: "",
-      primary: .init(title: .globalNoInternetErrorPrimButton, action: .popTo(originator)),
-      secondary: nil
+      primary: .init(title: .globalTryAgainButton, action: .retry(retryAction)),
+      secondary: .init(title: .globalCloseButton, action: .popTo(originator)),
+      primaryAvailableAt: now.addingTimeInterval(retryAfter)
     )
   }
 

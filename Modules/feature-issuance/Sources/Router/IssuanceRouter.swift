@@ -157,6 +157,7 @@ public final class IssuanceRouter {
           issuanceCancellationInteractor: DIGraph.resolver.force(IssuanceCancellationInteractor.self),
           connectivityMonitor: DIGraph.resolver.force(NetworkConnectivityMonitor.self),
           presentationOriginStore: DIGraph.resolver.force(PresentationOriginStore.self),
+          analyticsController: DIGraph.resolver.force(AnalyticsController.self),
             logger: DIGraph.resolver.force(Logging.self)
           )
         ).eraseToAnyView()
@@ -181,6 +182,7 @@ public final class IssuanceRouter {
           issuanceCancellationInteractor: DIGraph.resolver.force(IssuanceCancellationInteractor.self),
           connectivityMonitor: DIGraph.resolver.force(NetworkConnectivityMonitor.self),
           presentationOriginStore: DIGraph.resolver.force(PresentationOriginStore.self),
+          analyticsController: DIGraph.resolver.force(AnalyticsController.self),
             logger: DIGraph.resolver.force(Logging.self)
 
           )
@@ -203,6 +205,7 @@ public final class IssuanceRouter {
           issuanceCancellationInteractor: DIGraph.resolver.force(IssuanceCancellationInteractor.self),
           connectivityMonitor: DIGraph.resolver.force(NetworkConnectivityMonitor.self),
           presentationOriginStore: DIGraph.resolver.force(PresentationOriginStore.self),
+          analyticsController: DIGraph.resolver.force(AnalyticsController.self),
           logger: DIGraph.resolver.force(Logging.self)
         ),
         onPinEntered: onPinEntered
@@ -225,7 +228,12 @@ public final class IssuanceRouter {
                 onPinEntered: PinCallbackWrapper(onEntered: { _ in }),
                 issuanceVerificationInteractor: issuanceVerificationInteractor
               )
-            )
+            ),
+            onClose: {
+              let cancellation = DIGraph.resolver.force(IssuanceCancellationInteractor.self)
+              Task { await cancellation.cancelIssuance(verificationInteractor: issuanceVerificationInteractor) }
+              host.cancelToDashboard()
+            }
           )
         )
       ).eraseToAnyView()
@@ -263,6 +271,7 @@ public final class IssuanceRouter {
           issuanceCancellationInteractor: DIGraph.resolver.force(IssuanceCancellationInteractor.self),
           connectivityMonitor: DIGraph.resolver.force(NetworkConnectivityMonitor.self),
           presentationOriginStore: DIGraph.resolver.force(PresentationOriginStore.self),
+          analyticsController: DIGraph.resolver.force(AnalyticsController.self),
           logger: DIGraph.resolver.force(Logging.self)
         )
       )
@@ -299,7 +308,9 @@ public final class IssuanceRouter {
                 onPinEntered: pinCallbackWrapper,
                 issuanceVerificationInteractor: issuanceVerificationInteractor
               )
-            )
+            ),
+            hidesBackButton: true,
+            onClose: pinCallbackWrapper?.onCancelFlow
           )
         )
       ).eraseToAnyView()
@@ -448,6 +459,7 @@ public final class IssuanceRouter {
           connectivityMonitor: DIGraph.resolver.force(
             NetworkConnectivityMonitor.self
           ),
+          analyticsController: DIGraph.resolver.force(AnalyticsController.self),
           logger: DIGraph.resolver.force(Logging.self)
         )
       ).eraseToAnyView()

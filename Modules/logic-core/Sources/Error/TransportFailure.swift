@@ -34,11 +34,15 @@ public struct TransportFailure: Error, Equatable, Sendable {
   public let statusCode: Int?
   public let retryAfter: TimeInterval?
 
+  public static let maxRetryAfter: TimeInterval = 15 * 60
+
   public init(kind: Kind, source: Source, statusCode: Int? = nil, retryAfter: TimeInterval? = nil) {
     self.kind = kind
     self.source = source
     self.statusCode = statusCode
     self.retryAfter = retryAfter
+      .flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+      .map { min($0, TransportFailure.maxRetryAfter) }
   }
 
   // MARK: - Lookup

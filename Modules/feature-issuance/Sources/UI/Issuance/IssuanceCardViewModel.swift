@@ -27,6 +27,16 @@ struct IssuanceCardViewState: ViewState {
   }
 }
 
+enum PendingCardCode {
+  case can
+  case transportPin
+}
+
+enum MissingCardCode {
+  case can
+  case pinAfterCan
+}
+
 final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, IssuanceCardViewState> {
   private let secureEnclaveController: SecureEnclaveController
   private let quickPinInteractor: QuickPinInteractor
@@ -52,6 +62,9 @@ final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, Issuanc
   @Published var noInternetDialog = NoInternetDialogState()
   
   var finishAuthorizationResponseDTO: FinishAuthorizationResponse?
+  var pendingCardCode: PendingCardCode?
+  var missingCardCode: MissingCardCode?
+  var isPinBlocked = false
   var credentialsFound = false
   var requestStartTime: Date?
   
@@ -109,13 +122,33 @@ final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, Issuanc
   }
 
   func startAusweisReadFlow() {
+    if pendingCardCode == nil, let missingCardCode {
+      askForMissingCardCode(missingCardCode)
+      return
+    }
     switch viewState.eidFlow {
       case .authentication:
         setState({$0.copy(isLoading: true)})
-        startEidScanning()
+        let code = pendingCardCode
+        pendingCardCode = nil
+        if code == .can, !enteredCan.isEmpty {
+          onCANSubmission()
+        } else {
+          startEidScanning()
+        }
       case .setEidPin:
         setState({$0.copy(isLoading: true)})
-        startSetupEidFlow()
+        let code = pendingCardCode
+        pendingCardCode = nil
+        switch code {
+        case .can where !enteredCan.isEmpty:
+          onCANSubmission()
+        case .transportPin:
+          issuanceVarificationInteractor.setDelegate(self)
+          issuanceVarificationInteractor.setPin(enteredPin)
+        case .can, nil:
+          startSetupEidFlow()
+        }
       case .confirmNewPin:
         break
     }
@@ -143,7 +176,9 @@ final class IssuanceCardViewModel<Router: RouterHost>: ViewModel<Router, Issuanc
   
   func onCANSubmission() {
     if !enteredCan.isEmpty {
+      issuanceVarificationInteractor.setDelegate(self)
       issuanceVarificationInteractor.setCAN(enteredCan)
+      enteredCan = ""
     }
   }
   

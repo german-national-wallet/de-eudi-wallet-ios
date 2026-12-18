@@ -151,4 +151,12 @@ final class LocalizableStringKeyAdditionsTests: XCTestCase {
       XCTAssertNotEqual(value, rawKey, "Expected a translated value, not the raw key for \(rawKey)")
     }
   }
+
+  func test_handWrittenTableKey_resolvesToTranslatedValue() {
+    let rawKey = "eid_setup.one_time_last_retry_intro.image_a11y"
+    let value = LocalizableStringKey.eidSetupOneTimeLastRetryIntroImageA11y.toString
+
+    XCTAssertFalse(value.isEmpty, "Expected a non-empty localized value for \(rawKey)")
+    XCTAssertNotEqual(value, rawKey, "Expected a translated value from AppLocalizable, not the raw key")
+  }
 }

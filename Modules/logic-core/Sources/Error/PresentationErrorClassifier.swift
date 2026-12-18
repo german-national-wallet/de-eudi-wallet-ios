@@ -16,6 +16,8 @@ final class PresentationErrorClassifierImpl: PresentationErrorClassifier {
 
     private static let maxInnerErrorDepth = 8
 
+    static let verifierRejectionMessage = "Dispatch rejected"
+
     private static let trustFailureMarkers: [String] = [
         "Could not trust certificate chain",
         "Unable to verify signature",
@@ -87,6 +89,9 @@ final class PresentationErrorClassifierImpl: PresentationErrorClassifier {
         for walletError: WalletError,
         validationError: ValidationError?
     ) -> PresentationErrorClass {
+        if isVerifierRejection(walletError) {
+            return .relyingPartyRejected
+        }
         if case .networkError(let failure)? = validationError {
             return failure.isServerResponse ? .relyingPartyRequestInvalid : .networkUnavailable
         }
@@ -122,6 +127,21 @@ final class PresentationErrorClassifierImpl: PresentationErrorClassifier {
       default:
         return .relyingPartyRequestInvalid
       }
+    }
+
+    // Wallet-kit throws this when the verifier answers the response with an error and no redirect_uri
+    // (OpenId4VpService.SendVpTokens); PresentationSession wraps it with the same text.
+    private func isVerifierRejection(_ error: WalletError) -> Bool {
+        var current: Error? = error
+        var depth = 0
+        while let candidate = current as? WalletError, depth < Self.maxInnerErrorDepth {
+            if candidate.code == .internalError && candidate.description == Self.verifierRejectionMessage {
+                return true
+            }
+            current = candidate.innerError
+            depth += 1
+        }
+        return false
     }
 
     private func isTrustFailure(_ message: String) -> Bool {

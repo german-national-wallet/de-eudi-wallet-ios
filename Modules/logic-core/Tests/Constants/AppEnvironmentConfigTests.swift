@@ -16,6 +16,8 @@ struct AppEnvironmentConfigTests {
   private static let variants = ["Dev", "Staging", "Sandbox", "Prod"]
   private static let languageSuffixes = ["EN", "DE"]
   private static let emptyKeys = ["PID_PRIVACY_POLICY_LINK_EN", "PID_PRIVACY_POLICY_LINK_DE"]
+  /// Form links (HubSpot) carry the language in an opaque form ID, not in a `/en/` path segment
+  private static let languageNeutralPathKeys = ["SUPPORT_FORM_LINK_EN", "REPORT_BARRIER_FORM_LINK_EN"]
 
   // MARK: - xcconfig
 
@@ -49,7 +51,8 @@ struct AppEnvironmentConfigTests {
   func xcconfig_WhenLinkIsLocalized_ThenEnglishLinkPointsToEnglishPage(variant: String) throws {
     let settings = try Self.xcconfigSettings(variant: variant)
 
-    for base in Self.localizedLinkBases(in: settings.keys) where !Self.emptyKeys.contains("\(base)_EN") {
+    for base in Self.localizedLinkBases(in: settings.keys)
+    where !Self.emptyKeys.contains("\(base)_EN") && !Self.languageNeutralPathKeys.contains("\(base)_EN") {
       guard let value = settings["\(base)_EN"], !value.hasPrefix("PLACEHOLDER_") else { continue }
       #expect(value.contains("/en/"), "\(variant): \(base)_EN points to \(value)")
     }
@@ -124,7 +127,9 @@ struct AppEnvironmentConfigTests {
     #expect(AppEnvironment.faqLink == nil)
     #expect(AppEnvironment.aboutLink == nil)
     #expect(AppEnvironment.accessibilityStatementLink == nil)
+    #expect(AppEnvironment.reportBarrierFormLink == nil)
     #expect(AppEnvironment.imprintLink == nil)
+    #expect(AppEnvironment.supportFormLink(traceId: "trace") == nil)
   }
 
   // MARK: - Helpers

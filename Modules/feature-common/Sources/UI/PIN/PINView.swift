@@ -88,7 +88,10 @@ public struct PINView<Router: RouterHost>: View {
         viewModel.pin = updatedPin
       }
     }
-    .sheet(isPresented: $viewModel.isSheetPresented, onDismiss: { viewModel.canFocus = true }, content: {
+    .sheet(
+      isPresented: $viewModel.isSheetPresented,
+      onDismiss: { viewModel.canFocus = !viewModel.isErrorPopupVisible },
+      content: {
       switch viewModel.viewState.config.pinScreenType {
 
       case .eidCanFlow:

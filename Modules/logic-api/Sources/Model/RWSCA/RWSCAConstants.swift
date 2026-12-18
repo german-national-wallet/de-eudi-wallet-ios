@@ -18,6 +18,8 @@ enum RWSCAConstants {
   enum JWEType {
     static let pinSignature = "rwsca-pin-signature+jwe"
     static let pinPublicKey = "rwsca-pin-pubk+jwe"
+    static let pinSessionTokenResponse = "rwsca-pin-session-token-response+jwe"
+    static let pinSessionTokenRequest = "rwsca-pin-session-token-request+jwe"
   }
 
   enum Header {
@@ -28,7 +30,6 @@ enum RWSCAConstants {
     static let mdvmToken = "mdvm-token"
     static let rwscaAccountId = "rwsca-account-id"
     static let contentDigest = "Content-Digest"
-    static let rwscaPinSessionToken = "rwsca-pin-session-token"
 
     enum Method {
       static let post = "POST"
@@ -43,6 +44,7 @@ enum RWSCAConstants {
   enum Signature {
     static let nameAuthSig = "rwsca-auth-sig"
     static let namePinSig = "rwsca-pin-sig"
+    static let nameResponseSig = "rwsca-resp-sig"
     static let keyID = "wi-mdvm-auth-key"
     static let keyIDPin = "wi-rwsca-pin-key"
     static let algorithm = "ecdsa-p256-sha256"
@@ -55,6 +57,7 @@ enum RWSCAConstants {
     static let startPinSessionFields = [
       "@method",
       "@path",
+      "content-digest",
       "rwsca-account-id",
       "auth-challenge",
       "mdvm-token"
@@ -81,8 +84,7 @@ enum RWSCAConstants {
       "content-digest",
       "rwsca-account-id",
       "auth-challenge",
-      "mdvm-token",
-      "rwsca-pin-session-token"
+      "mdvm-token"
     ]
     static let deleteAccountFields = [
       "@method",

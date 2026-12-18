@@ -18,6 +18,8 @@ public enum BackendError: Error, Equatable {
   case signingFailed
   /// The response is missing a header that must be signed.
   case missingSignedHeader(String)
+  /// The response signature is missing or not valid, so the response can't be trusted.
+  case invalidResponseSignature
   /// No account is registered with the service yet.
   case notRegistered
   /// Nothing server-sent to report: transport failures, or a local state anomaly.

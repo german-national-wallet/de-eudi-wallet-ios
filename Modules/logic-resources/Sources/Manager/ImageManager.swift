@@ -86,6 +86,8 @@ public protocol ImageManagerProtocol: Sendable {
   var arrowForward: Image { get }
   var arrowsHorizontal: Image { get }
   var trashCan: Image { get }
+  var flag: Image { get }
+  var number123: Image { get }
   var burgerMenu: Image { get }
   var infoCircleImage: Image { get }
   var deEagleWingImage: Image { get }
@@ -147,8 +149,12 @@ public protocol ImageManagerProtocol: Sendable {
   var activityInformation: Image { get }
   var activityWarning: Image { get }
   var presentationAccessDenied: Image { get }
+  var outdatedAppVersionInfo: Image { get }
+  var deviceVulnerableFixableInfo: Image { get }
   var closeIcon: Image { get }
   var burgeramtInfo: Image { get }
+  var ausweisAppHero: Image { get }
+  var transportPinLastTry: Image { get }
   var pinCodeAsset: Image { get }
   var pinIllusItem: Image { get }
   var tabbarOverview: Image { get }
@@ -178,6 +184,8 @@ final class ImageManager: ImageManagerProtocol {
     case arrowForward = "arrow-forward"
     case arrowsHorizontal = "arrows-horizontal"
     case trashCan = "trash-can"
+    case flag = "flag"
+    case number123 = "number-123"
     case chevronUp = "chevron.up"
     case chevronDown = "chevron.down"
     case chevronRight = "chevron.right"
@@ -295,8 +303,12 @@ final class ImageManager: ImageManagerProtocol {
     case activityInformation = "activity_information"
     case activityWarning = "activity_warning"
     case presentationAccessDenied = "presentation_access_denied"
+    case outdatedAppVersionInfo = "outdated-app-version-info"
+    case deviceVulnerableFixableInfo = "device-vulnerable-fixable-info"
     case closeIcon = "icon_close"
     case burgeramtInfo = "burgeramt_info"
+    case ausweisAppHero = "ausweisapp_hero"
+    case transportPinLastTry = "transport_pin_last_try"
     case pinCodeAsset = "pin_code_assets"
     case pinIllusItem = "pin_illus_item"
     case tabbarOverview = "icon-wallet"
@@ -525,6 +537,12 @@ final class ImageManager: ImageManagerProtocol {
   var trashCan: Image {
     Image(ImageEnum.trashCan.rawValue, bundle: bundle)
   }
+  var flag: Image {
+    Image(ImageEnum.flag.rawValue, bundle: bundle)
+  }
+  var number123: Image {
+    Image(ImageEnum.number123.rawValue, bundle: bundle)
+  }
   var burgerMenu: Image {
     Image(ImageEnum.burgerMenu.rawValue, bundle: bundle)
   }
@@ -694,6 +712,14 @@ final class ImageManager: ImageManagerProtocol {
     Image(ImageEnum.presentationAccessDenied.rawValue, bundle: bundle)
   }
 
+  var outdatedAppVersionInfo: Image {
+    Image(ImageEnum.outdatedAppVersionInfo.rawValue, bundle: bundle)
+  }
+
+  var deviceVulnerableFixableInfo: Image {
+    Image(ImageEnum.deviceVulnerableFixableInfo.rawValue, bundle: bundle)
+  }
+
   var closeIcon: Image {
     Image(ImageEnum.closeIcon.rawValue, bundle: bundle)
   }
@@ -723,6 +749,12 @@ final class ImageManager: ImageManagerProtocol {
   }
   var burgeramtInfo: Image {
     Image(ImageEnum.burgeramtInfo.rawValue, bundle: bundle)
+  }
+  var ausweisAppHero: Image {
+    Image(ImageEnum.ausweisAppHero.rawValue, bundle: bundle)
+  }
+  var transportPinLastTry: Image {
+    Image(ImageEnum.transportPinLastTry.rawValue, bundle: bundle)
   }
   var pinCodeAsset: Image {
     Image(ImageEnum.pinCodeAsset.rawValue, bundle: bundle)

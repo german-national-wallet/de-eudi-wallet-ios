@@ -132,25 +132,44 @@ final class StartupViewModelTests: XCTestCase {
     XCTAssertEqual(sut.errorPopupViewModel.title, LocalizableStringKey.globalTimeoutSlowInternetErrorTitle.toString)
   }
 
-  func testRegisterWallet_WhenRateLimited_ThenGotItLeavesWithoutRetrying() async {
-    stub(router) { mock in
-      when(mock.popTo(with: any())).thenDoNothing()
-    }
+  func testRegisterWallet_WhenRateLimited_ThenRetryIsLockedUntilRetryAfter() async {
     walletRegistrationInteractor.error = NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"])
+    let before = Date()
+
     await sut.registerWallet()
 
     XCTAssertTrue(sut.isErrorPopupVisible)
     XCTAssertEqual(sut.errorPopupViewModel.title, LocalizableStringKey.globalTimeoutTooManyRequestsTitle.toString)
     XCTAssertEqual(
       sut.errorPopupViewModel.primaryButtontitle,
-      LocalizableStringKey.globalNoInternetErrorPrimButton.toString
+      LocalizableStringKey.globalTryAgainButton.toString
     )
+    let availableAt = try? XCTUnwrap(sut.errorPopupViewModel.primaryButtonAvailableAt)
+    XCTAssertGreaterThanOrEqual(availableAt ?? .distantPast, before.addingTimeInterval(60))
+    XCTAssertLessThanOrEqual(availableAt ?? .distantFuture, Date().addingTimeInterval(60))
+  }
+
+  func testRegisterWallet_WhenRateLimitedRetryTapped_ThenRegistersAgainWithoutLeaving() async {
+    walletRegistrationInteractor.error = NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"])
+    await sut.registerWallet()
+    let registeredAgain = expectation(description: "registration requested again")
+    walletRegistrationInteractor.onRegister = { registeredAgain.fulfill() }
 
     sut.errorPopupViewModel.onConfirm()
+    await fulfillment(of: [registeredAgain], timeout: 5)
 
-    XCTAssertFalse(sut.isErrorPopupVisible)
-    XCTAssertEqual(walletRegistrationInteractor.registerCount, 1)
-    verify(router).popTo(with: any())
+    XCTAssertEqual(walletRegistrationInteractor.registerCount, 2)
+    verify(interactor, times(1)).initializeAppFlow(with: any())
+    verify(router, never()).popTo(with: any())
+  }
+
+  func testRegisterWallet_WhenRateLimitedWithoutRetryAfter_ThenRetryIsAvailableAtOnce() async {
+    walletRegistrationInteractor.error = NetworkError.httpError(code: 429, data: nil, headers: nil)
+
+    await sut.registerWallet()
+
+    XCTAssertTrue(sut.isErrorPopupVisible)
+    XCTAssertNil(sut.errorPopupViewModel.primaryButtonAvailableAt)
   }
 
   func testRegisterWallet_WhenBackendErrorIsNotTransport_ThenGenericBackendPopup() async {

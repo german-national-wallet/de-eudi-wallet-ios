@@ -25,6 +25,22 @@ final class TestInstructionsViewModel: XCTestCase {
 
     let viewModel = InstructionsViewModel(router: mockRouter, config: config)
     XCTAssertEqual(viewModel.viewState.config.mainTitle, .setupPinTitle)
+    XCTAssertFalse(viewModel.viewState.config.hidesBackButton)
+  }
+
+  @MainActor func test_init_whenBackButtonIsHidden_shouldKeepItHidden() {
+    let config = UIConfig.InstructionsViewConfig(
+      mainTitle: .setupNewPinInstructionViewTitle,
+      message: .eidSetupCardPinIntroParagraph,
+      illustrationWidthFactor: 0.5,
+      primaryButtonTitle: .setupNewPinInstructionViewPrimaryButtonTilte,
+      primaryRoute: .featureStartupModule(.startup),
+      hidesBackButton: true
+    )
+
+    let viewModel = InstructionsViewModel(router: MockRouterHost(), config: config)
+
+    XCTAssertTrue(viewModel.viewState.config.hidesBackButton)
   }
 
   @MainActor func test_secondaryButtonTapped_shouldToggleState() {

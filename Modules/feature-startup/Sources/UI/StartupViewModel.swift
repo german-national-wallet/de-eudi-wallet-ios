@@ -137,7 +137,14 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
         return
       }
       isErrorPopupVisible = true
-      configureErrorPopupViewModel(transportFailure: failure)
+      configureErrorPopupViewModel(transportFailure: failure, continueRoute: route)
+    } catch let error as MDVMError {
+      logger?.e("wallet registration failed (MDVM) code=\(error.errorCode) traceID=\(error.traceId)")
+      guard !walletRevocationInteractor.isWalletRevoked, !error.isBlocking else {
+        return
+      }
+      isErrorPopupVisible = true
+      configureErrorPopupViewModel(mdvmError: error)
     } catch let error as BackendError {
       logger?.e("wallet registration failed: \(error) code=\(error.errorCode) traceId=\(error.traceId) detail=\(error.serverDescription)")
       guard !walletRevocationInteractor.isWalletRevoked else {
@@ -247,17 +254,28 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
     }
   }
 
-  func configureErrorPopupViewModel(transportFailure: TransportFailure) {
+  func configureErrorPopupViewModel(mdvmError: MDVMError) {
+    errorPopupViewModel.configure(
+      mdvmError: mdvmError,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) { [weak self] in
+      self?.isErrorPopupVisible = false
+      self?.closeButtonTapped()
+    }
+  }
+
+  func configureErrorPopupViewModel(transportFailure: TransportFailure, continueRoute route: AppRoute) {
     errorPopupViewModel.configure(
       transportFailure: transportFailure,
       retry: { [weak self] in
         self?.isErrorPopupVisible = false
-        Task { await self?.registerWallet() }
+        Task { await self?.registerWalletInstance(continueRoute: route) }
       },
       dismiss: { [weak self] in
         self?.isErrorPopupVisible = false
         self?.closeButtonTapped()
-      }
+      },
+      retryAfterCountdown: true
     )
   }
 }

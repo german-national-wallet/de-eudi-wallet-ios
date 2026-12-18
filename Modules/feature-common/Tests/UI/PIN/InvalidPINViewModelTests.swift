@@ -59,6 +59,25 @@ final class InvalidPINViewModelTests: XCTestCase {
     verify(router).pop()
   }
 
+  func testOnCancelButtonClicked_WhenCancelFlowIsSet_ThenRunsItInsteadOfTheCancelNavigation() {
+    let cancelled = expectation(description: "The cancel flow runs")
+    sut = InvalidPINViewModel(
+      router: router,
+      config: UIConfig.InvalidPin(
+        title: .invalidQuickPin,
+        navigationSuccessType: .push(.featureDashboardModule(.dashboard)),
+        navigationCancelType: .pop,
+        primaryButtonTitle: .okButton,
+        onCancelFlow: { cancelled.fulfill() }
+      )
+    )
+
+    sut.onCancelButtonClicked()
+
+    wait(for: [cancelled], timeout: 0)
+    verifyNoMoreInteractions(router)
+  }
+
   private func makeConfig() -> UIConfig.InvalidPin {
     .init(
       title: .invalidQuickPin,

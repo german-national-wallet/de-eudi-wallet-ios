@@ -26,6 +26,7 @@ public final class ConfirmationPopupViewModel: ObservableObject {
   public var secondaryButtontitle: String?
   public var primaryAction: (() -> Void)?
   public var secondaryAction: (() -> Void)?
+  @Published public var primaryButtonAvailableAt: Date?
 
   public init() {}
 
@@ -41,9 +42,11 @@ public final class ConfirmationPopupViewModel: ObservableObject {
     primaryButtontitle: String? = nil,
     primaryButtonTrailingIcon: Image? = nil,
     secondaryButtontitle: String? = nil,
+    primaryButtonAvailableAt: Date? = nil,
     primaryAction: (() -> Void)?,
     secondaryAction: (() -> Void)?
   ) {
+    self.primaryButtonAvailableAt = primaryButtonAvailableAt
     self.title = title
     self.detail = detail
     self.errorCode = errorCode
@@ -68,30 +71,74 @@ public final class ConfirmationPopupViewModel: ObservableObject {
   }
 
   public func onConfirm() {
-    primaryAction?()
-    isVisible = false
+    let action = primaryAction
+    dismissAndReleaseActions()
+    action?()
   }
 
   public func onCancel() {
-    secondaryAction?()
+    let action = secondaryAction
+    dismissAndReleaseActions()
+    action?()
+  }
+
+  private func dismissAndReleaseActions() {
+    primaryAction = nil
+    secondaryAction = nil
+    primaryButtonAvailableAt = nil
     isVisible = false
   }
   
-  /// The single way to present a WPB / MDVM / RWSCA failure.
+  /// The single way to present a WPB / RWSCA failure.
   public func configure(
     backendError: BackendError,
     analyticsTraceId: String = "",
     onLogConsent: ((String) -> Void)? = nil,
     primaryAction: @escaping () -> Void
   ) {
+    configure(
+      backendError: backendError,
+      displayedErrorCode: backendError.errorCode,
+      analyticsTraceId: analyticsTraceId,
+      onLogConsent: onLogConsent,
+      primaryAction: primaryAction
+    )
+  }
+
+  /// The single way to present an MDVM failure.
+  /// Shows a client-side code instead of the infrastructure one.
+  public func configure(
+    mdvmError: MDVMError,
+    analyticsTraceId: String = "",
+    onLogConsent: ((String) -> Void)? = nil,
+    primaryAction: @escaping () -> Void
+  ) {
+    configure(
+      backendError: mdvmError.backendError,
+      displayedErrorCode: mdvmError.displayableErrorCode,
+      titleIcon: Theme.shared.image.warning.renderingMode(.template),
+      analyticsTraceId: analyticsTraceId,
+      onLogConsent: onLogConsent,
+      primaryAction: primaryAction
+    )
+  }
+
+  private func configure(
+    backendError: BackendError,
+    displayedErrorCode: String,
+    titleIcon: Image? = nil,
+    analyticsTraceId: String,
+    onLogConsent: ((String) -> Void)?,
+    primaryAction: @escaping () -> Void
+  ) {
     let content = backendError.errorContent
     configure(
       title: content.title.toString,
       detail: content.paragraph.toString,
-      errorCode: backendError.errorCode,
+      errorCode: displayedErrorCode,
       traceId: backendError.traceId.isEmpty ? analyticsTraceId : backendError.traceId,
       onLogConsent: onLogConsent,
-      titleIcon: content.icon.image,
+      titleIcon: titleIcon ?? content.icon.image,
       primaryButtontitle: content.primaryButtonTitle?.toString
         ?? LocalizableStringKey.globalErrorPrimaryButtonTitle.toString,
       primaryAction: primaryAction,

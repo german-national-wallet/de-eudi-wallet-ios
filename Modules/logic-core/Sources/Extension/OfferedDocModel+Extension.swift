@@ -14,4 +14,10 @@ extension OfferedDocModel: @retroactive Equatable {
   var documentTypeIdentifier: DocumentTypeIdentifier {
     DocumentTypeIdentifier(rawValue: docTypeOrVct ?? "")
   }
+  func isPidOffer(credentialIssuer: String?, pidProviderURL: String?) -> Bool {
+    guard documentTypeIdentifier.isPID, let credentialIssuer, let pidProviderURL, !pidProviderURL.isEmpty else {
+      return false
+    }
+    return credentialIssuer.trimmingTrailingSlash == pidProviderURL.trimmingTrailingSlash
+  }
 }

@@ -49,8 +49,12 @@ struct CredentialDetailView<Router: RouterHost>: View {
 
             Spacer()
 
-            MetaInfoRow(title: LocalizableStringKey.createdOn.toString, value: viewModel.documentIssuanceDate)
-            MetaInfoRow(title: LocalizableStringKey.validInUntil.toString, value: viewModel.validityDate)
+            if !viewModel.documentIssuanceDate.isEmpty {
+              MetaInfoRow(title: LocalizableStringKey.createdOn.toString, value: viewModel.documentIssuanceDate)
+            }
+            if !viewModel.validityDate.isEmpty {
+              MetaInfoRow(title: LocalizableStringKey.validInUntil.toString, value: viewModel.validityDate)
+            }
 
             DeleteCredentialButton(
               title: viewModel.isCredentialPID() ? LocalizableStringKey.deletePID([viewModel.documentName]).toString : LocalizableStringKey.deleteEAA.toString,

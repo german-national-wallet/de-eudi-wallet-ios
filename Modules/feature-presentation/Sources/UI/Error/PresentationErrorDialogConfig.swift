@@ -13,6 +13,7 @@ struct PresentationErrorDialogConfig: Equatable {
     case addDigitalIDAgain
     case dismiss
     case openExternal(URL)
+    case retry(RetryAction)
   }
   
   struct RetryAction: Identifiable, Equatable {
@@ -47,20 +48,22 @@ struct PresentationErrorDialogConfig: Equatable {
 
   let title: LocalizableStringKey
   let titleIcon: Image?
-  let message: LocalizableStringKey
+  let message: LocalizableStringKey?
   let errorCode: String?
   let traceId: String
   let primary: Button
   let secondary: Button?
+  let primaryAvailableAt: Date?
 
   init(
     title: LocalizableStringKey,
     titleIcon: Image? = nil,
-    message: LocalizableStringKey,
+    message: LocalizableStringKey?,
     errorCode: String?,
     traceId: String,
     primary: Button,
-    secondary: Button?
+    secondary: Button?,
+    primaryAvailableAt: Date? = nil
   ) {
     self.title = title
     self.titleIcon = titleIcon
@@ -69,6 +72,7 @@ struct PresentationErrorDialogConfig: Equatable {
     self.traceId = traceId
     self.primary = primary
     self.secondary = secondary
+    self.primaryAvailableAt = primaryAvailableAt
   }
 }
 

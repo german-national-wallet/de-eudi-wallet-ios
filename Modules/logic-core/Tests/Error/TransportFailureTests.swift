@@ -125,6 +125,27 @@ struct TransportFailureTests {
     #expect(TransportFailure.find(in: NetworkError.decodingError(URLError(.timedOut))) == nil)
   }
 
+  @Test("A Retry-After longer than the cap is capped")
+  func retryAfterCapped() {
+    let rateLimited = NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "86400"])
+    #expect(TransportFailure.find(in: rateLimited)?.retryAfter == TransportFailure.maxRetryAfter)
+    #expect(TransportFailure.maxRetryAfter == 15 * 60)
+  }
+
+  @Test("A non-finite, zero or negative Retry-After is dropped", arguments: ["inf", "nan", "1e400", "0", "-5"])
+  func retryAfterDropped(value: String) {
+    let rateLimited = NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": value])
+    let failure = TransportFailure.find(in: rateLimited)
+    #expect(failure?.kind == .rateLimited)
+    #expect(failure?.retryAfter == nil)
+  }
+
+  @Test("A huge but finite Retry-After is capped instead of overflowing the countdown")
+  func retryAfterHugeFinite() {
+    let failure = TransportFailure(kind: .rateLimited, source: .walletBackend, retryAfter: 1e300)
+    #expect(failure.retryAfter == TransportFailure.maxRetryAfter)
+  }
+
   // MARK: - OpenID4VCI issuance calls
 
   @Test("A timed-out issuance post is an OpenID4VCI timeout")

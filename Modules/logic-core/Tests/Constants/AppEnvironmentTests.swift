@@ -27,4 +27,24 @@ final class AppEnvironmentTests: XCTestCase {
 
     XCTAssertEqual(url.path, expectedPath)
   }
+
+  // MARK: - supportFormLink
+
+  func testSupportFormLink_WhenLinkIsValid_ThenAppendsTraceId() throws {
+    let url = try XCTUnwrap(AppEnvironment.supportFormLink(from: "https://example.com/form", traceId: "abc123"))
+    XCTAssertEqual(url.absoluteString, "https://example.com/form?trace_id=abc123")
+  }
+
+  func testSupportFormLink_WhenLinkHasQuery_ThenKeepsItAndAppendsTraceId() throws {
+    let url = try XCTUnwrap(AppEnvironment.supportFormLink(from: "https://example.com/form?lang=de", traceId: "abc123"))
+    XCTAssertEqual(url.absoluteString, "https://example.com/form?lang=de&trace_id=abc123")
+  }
+
+  func testSupportFormLink_WhenSchemeIsNotHTTP_ThenReturnsNil() {
+    XCTAssertNil(AppEnvironment.supportFormLink(from: "javascript:alert(1)", traceId: "abc123"))
+  }
+
+  func testSupportFormLink_WhenLinkIsMissing_ThenReturnsNil() {
+    XCTAssertNil(AppEnvironment.supportFormLink(from: nil, traceId: "abc123"))
+  }
 }

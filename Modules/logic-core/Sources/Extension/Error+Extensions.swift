@@ -7,6 +7,7 @@
 
 import Foundation
 import EudiWalletKit
+import MdocSecurity18013
 import OpenID4VCI
 
 public extension Error {
@@ -41,6 +42,23 @@ public extension Error {
         .nonParseableSignedMetadata,
         .invalidIssuerTrust:
       return true
+    default:
+      return false
+    }
+  }
+
+  // During issuance wallet-kit raises `.trustError` only for the issued SD-JWT (its x5c chain or signing key).
+  // A rejected registration certificate surfaces as `WRPRCError.policyNotMet` instead.
+  var isIssuedCredentialTrustFailure: Bool {
+    if let walletError = self as? WalletError {
+      return walletError.code == .trustError || walletError.innerError?.isIssuedCredentialTrustFailure == true
+    }
+    guard let msoError = self as? MsoValidationError else { return false }
+    switch msoError {
+    case .issuerTrustFailed:
+      return true
+    case .multipleErrors(let errors):
+      return errors.contains { $0.isIssuedCredentialTrustFailure }
     default:
       return false
     }

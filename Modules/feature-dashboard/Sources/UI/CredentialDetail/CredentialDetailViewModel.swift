@@ -82,18 +82,13 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
   func setData() {
     let doc = viewState.document
     setIssuerName(doc)
-    setExpirationDate(doc)
-    setIssuanceDate(createdDate: doc.createdAt)
-    if isCredentialPID() {
-      Task { await setRefreshTokenExpiryDate(documentId: doc.id) }
-    }
+    Task { await loadCredentialDates() }
   }
 
-  func setRefreshTokenExpiryDate(documentId: String) async {
-    guard let expiry = await interactor.getWalletKitController().refreshTokenExpiryDate(documentId: documentId) else {
-      return
-    }
-    validityDate = expiry.formatDate(format: "dd.MM.yyyy")
+  func loadCredentialDates() async {
+    let dates = await interactor.getWalletKitController().credentialDates(for: viewState.document)
+    documentIssuanceDate = dates.issuedAt?.formatDate(format: "dd.MM.yyyy") ?? ""
+    validityDate = dates.expiresAt?.formatDate(format: "dd.MM.yyyy") ?? ""
   }
   
   private func setIssuerName(_ doc: DocClaimsDecodable) {
@@ -104,18 +99,6 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
     }
   }
   
-  private func setExpirationDate(_ doc: DocClaimsDecodable) {
-    if let expirationDate = doc.docClaims.first(where: { $0.name == "exp" || $0.name == "expiry_date" })?.dataValue.displayString {
-      if let date = Date.convertISO8601String(expirationDate) {
-        validityDate = date
-      } else {
-        validityDate = expirationDate
-      }
-    } else if !isCredentialPID(), let validUntil = doc.validUntil {
-      validityDate = validUntil.formatDate(format: "dd.MM.yyyy")
-    }
-  }
-  
   func isCredentialPID() -> Bool {
     let rawValue = viewState.document.documentTypeIdentifier.rawValue
     return DocumentTypeIdentifier(rawValue: rawValue) == .mDocPid || DocumentTypeIdentifier(rawValue: rawValue) == .sdJwtPid
@@ -123,6 +106,26 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
 
   func deleteButtonTapped() {
     isDeleteConfirmationVisible = true
+  }
+
+  private func presentBackendErrorPopup(_ error: BackendError) {
+    errorPopupViewModel.configure(
+      backendError: error,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) { [weak self] in
+      self?.isErrorPopupVisible = false
+    }
+    isErrorPopupVisible = true
+  }
+
+  private func presentMDVMErrorPopup(_ error: MDVMError) {
+    errorPopupViewModel.configure(
+      mdvmError: error,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) { [weak self] in
+      self?.isErrorPopupVisible = false
+    }
+    isErrorPopupVisible = true
   }
 
   func deleteCredential() async throws {
@@ -140,14 +143,13 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
         cancel: {}
       )
       return
+    } catch let error as MDVMError where error.isBlocking {
+      return
+    } catch let error as MDVMError {
+      presentMDVMErrorPopup(error)
+      return
     } catch let error as BackendError {
-      errorPopupViewModel.configure(
-        backendError: error,
-        onLogConsent: analyticsController.sendRecentLogs(traceID:)
-      ) { [weak self] in
-        self?.isErrorPopupVisible = false
-      }
-      isErrorPopupVisible = true
+      presentBackendErrorPopup(error)
       return
     } catch {
       errorPopupViewModel.configureDefaultError { [weak self] in
@@ -171,9 +173,5 @@ final class CredentialDetailViewModel<Router: RouterHost>: ViewModel<Router, Use
   private func resetToStartup() async {
       await deepLinkController.setDeeplinkFlowFlag(false)
       router.popTo(with: .featureStartupModule(.startup))
-  }
-  
-  func setIssuanceDate(createdDate: Date) {
-    documentIssuanceDate = createdDate.formatDate(format: "dd.MM.yyyy")
   }
 }

@@ -3,7 +3,9 @@
 //  wallet-backend
 //
 
+import CryptoKit
 import Foundation
+import JOSESwift
 import Security
 import Testing
 
@@ -81,19 +83,62 @@ struct WPBRepositoryTests {
   // MARK: - register
 
   @Test
-  func register_WhenResponseIsValid_ReturnsWIID() async throws {
+  func register_WhenRevocationCodeIsEncryptedToSentKey_ReturnsDecryptedRevocationCode() async throws {
     let network = FakeNetworkManager()
     let sut = makeSUT(network: network)
 
-    network.mockResponse = NetworkResponse(
-      data: #"{"wpb_wi_id":"wi-id-123","wpb_wi_revocation_code":"rev-code-123"}"#.utf8Data,
-      headers: nil
-    )
+    network.makeResponse = { body in
+      try Self.registerResponse(revocationCode: Self.encrypt("rev-code-123", toKeyIn: body))
+    }
 
     let result = try await sut.register(mdvmToken: "token", authChallenge: "challenge")
 
     #expect(result.wbWIID == "wi-id-123")
     #expect(result.wpbWiRevocationCode == "rev-code-123")
+  }
+
+  @Test
+  func register_SendsEncryptionKeyInSignedBody() async throws {
+    let network = FakeNetworkManager()
+    let sut = makeSUT(network: network)
+    network.makeResponse = { body in
+      try Self.registerResponse(revocationCode: Self.encrypt("rev-code-123", toKeyIn: body))
+    }
+
+    _ = try await sut.register(mdvmToken: "token", authChallenge: "challenge")
+
+    let body = try #require(network.capturedBody)
+    let payload = try #require(JSONSerialization.jsonObject(with: body) as? [String: String])
+    let publicKeyDER = try #require(payload["wi_wpb_enc_pubk"].flatMap { Data(base64Encoded: $0) })
+    #expect(throws: Never.self) {
+      _ = try P256.KeyAgreement.PublicKey(derRepresentation: publicKeyDER)
+    }
+    #expect(network.capturedHeaders[WPBConstants.Header.contentDigest] == HTTPSignatureServiceImpl().createContentDigest(for: body))
+    #expect(network.capturedHeaders["Signature-Input"]?.contains("\"content-digest\"") == true)
+  }
+
+  @Test
+  func register_WhenRevocationCodeIsNotEncrypted_ThrowsDecodingFailed() async {
+    let network = FakeNetworkManager()
+    let sut = makeSUT(network: network)
+    network.makeResponse = { _ in try Self.registerResponse(revocationCode: "rev-code-123") }
+
+    await #expect(throws: WPBRepositoryError.decodingFailed) {
+      _ = try await sut.register(mdvmToken: "token", authChallenge: "challenge")
+    }
+  }
+
+  @Test
+  func register_WhenJWETypeIsWrong_ThrowsDecodingFailed() async {
+    let network = FakeNetworkManager()
+    let sut = makeSUT(network: network)
+    network.makeResponse = { body in
+      try Self.registerResponse(revocationCode: Self.encrypt("rev-code-123", toKeyIn: body, type: "other+jwe"))
+    }
+
+    await #expect(throws: WPBRepositoryError.decodingFailed) {
+      _ = try await sut.register(mdvmToken: "token", authChallenge: "challenge")
+    }
   }
 
   @Test
@@ -151,6 +196,45 @@ struct WPBRepositoryTests {
     }
   }
 
+  // MARK: - response signatures
+
+  @Test
+  func register_VerifiesResponseSignatureWithRequestChallenge() async throws {
+    let network = FakeNetworkManager()
+    network.makeResponse = { try Self.registerResponse(revocationCode: try Self.encrypt("rev1code", toKeyIn: $0)) }
+    let verifier = SpyResponseSignatureVerifier()
+    let sut = makeSUT(network: network, responseSignatureVerifier: verifier)
+
+    _ = try await sut.register(mdvmToken: "token", authChallenge: "challenge")
+
+    #expect(verifier.calls == [.init(label: "wpb-resp-sig", method: "POST", path: "/v1/wpb/register", authChallenge: "challenge")])
+  }
+
+  @Test
+  func register_WhenResponseSignatureIsInvalid_ThrowsInvalidResponseSignature() async {
+    let network = FakeNetworkManager()
+    network.makeResponse = { try Self.registerResponse(revocationCode: try Self.encrypt("rev1code", toKeyIn: $0)) }
+    let verifier = SpyResponseSignatureVerifier()
+    verifier.error = WPBRepositoryError.invalidResponseSignature
+    let sut = makeSUT(network: network, responseSignatureVerifier: verifier)
+
+    await #expect(throws: WPBRepositoryError.invalidResponseSignature) {
+      _ = try await sut.register(mdvmToken: "token", authChallenge: "challenge")
+    }
+  }
+
+  @Test
+  func issueAttestation_DoesNotVerifyResponseSignature() async throws {
+    let network = FakeNetworkManager()
+    network.mockResponse = NetworkResponse(data: #"{"wpb_wia":"wia-token-xyz"}"#.utf8Data, headers: nil)
+    let verifier = SpyResponseSignatureVerifier()
+    let sut = makeSUT(network: network, responseSignatureVerifier: verifier)
+
+    _ = try await sut.issueAttestation(mdvmToken: "token", authChallenge: "challenge", wbWIID: "wi-id-123", wiaPrivateKey: wiaPrivateKey)
+
+    #expect(verifier.calls.isEmpty)
+  }
+
   // MARK: - deleteAccount
 
   @Test
@@ -183,13 +267,47 @@ struct WPBRepositoryTests {
 
   private func makeSUT(
     network: FakeNetworkManager = FakeNetworkManager(),
-    secureEnclave: FakeSecureEnclaveController = FakeSecureEnclaveController()
+    secureEnclave: FakeSecureEnclaveController = FakeSecureEnclaveController(),
+    responseSignatureVerifier: SpyResponseSignatureVerifier = SpyResponseSignatureVerifier()
   ) -> WPBRepositoryImpl {
     WPBRepositoryImpl(
       networkManager: network,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclave
+      secureEnclaveController: secureEnclave,
+      responseSignatureVerifier: responseSignatureVerifier
     )
+  }
+
+  private static func registerResponse(revocationCode: String) throws -> NetworkResponse {
+    let json = try JSONSerialization.data(withJSONObject: [
+      "wpb_wi_id": "wi-id-123",
+      "wpb_wi_revocation_code": revocationCode
+    ])
+    return NetworkResponse(data: json, headers: nil)
+  }
+
+  private static func encrypt(
+    _ revocationCode: String,
+    toKeyIn body: Data?,
+    type: String = WPBConstants.JWEType.revocationCode
+  ) throws -> String {
+    let body = try #require(body)
+    let payload = try #require(JSONSerialization.jsonObject(with: body) as? [String: String])
+    let der = try #require(payload["wi_wpb_enc_pubk"].flatMap { Data(base64Encoded: $0) })
+    let publicKey = try P256.KeyAgreement.PublicKey(derRepresentation: der)
+    let attributes: [String: Any] = [
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeyClass as String: kSecAttrKeyClassPublic
+    ]
+    let secKey = try #require(SecKeyCreateWithData(publicKey.x963Representation as CFData, attributes as CFDictionary, nil))
+    var header = JWEHeader(keyManagementAlgorithm: .ECDH_ES, contentEncryptionAlgorithm: .A256GCM)
+    header.typ = type
+    let encrypter = try #require(Encrypter(
+      keyManagementAlgorithm: .ECDH_ES,
+      contentEncryptionAlgorithm: .A256GCM,
+      encryptionKey: try ECPublicKey(publicKey: secKey)
+    ))
+    return try JWE(header: header, payload: Payload(Data(revocationCode.utf8)), encrypter: encrypter).compactSerializedString
   }
 
   private static func makePrivateKey() -> SecKey {
@@ -205,16 +323,45 @@ struct WPBRepositoryTests {
   }
 }
 
+private final class SpyResponseSignatureVerifier: HTTPResponseSignatureVerifier {
+  struct Call: Equatable {
+    let label: String
+    let method: String
+    let path: String
+    let authChallenge: String?
+  }
+
+  var error: Error?
+  private(set) var calls: [Call] = []
+
+  func verify(
+    _ response: NetworkResponse,
+    label: String,
+    method: String,
+    path: String,
+    authChallenge: String?
+  ) throws {
+    calls.append(Call(label: label, method: method, path: path, authChallenge: authChallenge))
+    if let error { throw error }
+  }
+}
+
 private final class FakeNetworkManager: NetworkManager {
   var mockResponse: NetworkResponse?
+  var makeResponse: ((Data?) throws -> NetworkResponse)?
   var error: Error?
+  private(set) var capturedBody: Data?
+  private(set) var capturedHeaders: [String: String] = [:]
 
   func prepare<R: NetworkRequest>(request: R, parameters: [NetworkParameter]?, baseHost: String) async -> URLRequest {
     URLRequest(url: URL(string: "https://example.com")!)
   }
 
   func execute<R: NetworkRequest>(with request: R, parameters: [NetworkParameter]?) async throws -> NetworkResponse {
+    capturedBody = request.body
+    capturedHeaders = request.additionalHeaders
     if let error { throw error }
+    if let makeResponse { return try makeResponse(request.body) }
     if let mockResponse { return mockResponse }
     throw NetworkError.invalidResponse
   }

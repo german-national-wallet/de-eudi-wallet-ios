@@ -156,7 +156,8 @@ struct HTTPSignatureServiceTests {
         headers: [
           RWSCAConstants.Header.authChallenge: "challenge",
           RWSCAConstants.Header.mdvmToken: "mdvm-token",
-          RWSCAConstants.Header.rwscaAccountId: "rwsca-id"
+          RWSCAConstants.Header.rwscaAccountId: "rwsca-id",
+          RWSCAConstants.Header.contentDigest: "sha-256=:digest:"
         ],
         contentTypeHeader: nil
       ),
@@ -181,6 +182,7 @@ struct HTTPSignatureServiceTests {
       method: RWSCAConstants.Header.Method.post,
       path: "/\(RWSCAConstants.Path.startPinSession)",
       signedHeaders: [
+        ("content-digest", "sha-256=:digest:"),
         (RWSCAConstants.Header.rwscaAccountId, "rwsca-id"),
         (RWSCAConstants.Header.authChallenge, "challenge"),
         (RWSCAConstants.Header.mdvmToken, "mdvm-token")

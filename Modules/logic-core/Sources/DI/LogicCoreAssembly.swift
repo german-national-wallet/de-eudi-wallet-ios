@@ -36,10 +36,16 @@ public final class LogicCoreAssembly: Assembly {
     }
     .inObjectScope(ObjectScope.container)
 
+    container.register(CertificateRevocationChecking.self) { _ in
+      CRLRevocationChecker()
+    }
+    .inObjectScope(ObjectScope.container)
+
       container.register(WalletKitConfig.self) { r in
         WalletKitConfigImpl(
           configLogic: r.force(ConfigLogic.self),
-          walletKitAttestationProvider: r.force(WalletAttestationsProvider.self)
+          walletKitAttestationProvider: r.force(WalletAttestationsProvider.self),
+          logger: r.force(Logging.self)
         )
       }
       .inObjectScope(ObjectScope.container)

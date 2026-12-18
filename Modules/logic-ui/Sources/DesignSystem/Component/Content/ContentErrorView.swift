@@ -33,14 +33,14 @@ public struct ContentErrorView: View {
         config.cancelAction()
       }
 
-      ContentTitleView(title: config.title, caption: config.description)
+      ContentTitleView(title: .genericErrorTitle, caption: .genericErrorDesc)
 
       Spacer()
 
       if let action = config.action {
         WrapButtonView(
           style: .primary,
-          title: config.button,
+          title: .tryAgain,
           onAction: action()
         )
       }
@@ -49,27 +49,33 @@ public struct ContentErrorView: View {
 }
 
 public extension ContentErrorView {
-  struct Config {
+  struct Config: Identifiable {
 
-    let title: LocalizableStringKey
-    let description: LocalizableStringKey
-    let button: LocalizableStringKey
-    let cancelAction: () -> Void
+    public let id = UUID()
+    public let error: Error?
+    public let cancelAction: () -> Void
     let action: (() -> Void)?
 
     public init(
-      title: LocalizableStringKey = .genericErrorTitle,
-      description: LocalizableStringKey = .genericErrorDesc,
-      button: LocalizableStringKey = .tryAgain,
+      error: Error? = nil,
       cancelAction: @escaping @autoclosure () -> Void,
       action: (() -> Void)? = nil
     ) {
-      self.title = title
-      self.description = description
-      self.button = button
+      self.error = error
       self.action = action
       self.cancelAction = cancelAction
     }
+  }
+}
+
+private struct ContentErrorPresenterKey: EnvironmentKey {
+  static let defaultValue: ((ContentErrorView.Config) -> AnyView)? = nil
+}
+
+public extension EnvironmentValues {
+  var contentErrorPresenter: ((ContentErrorView.Config) -> AnyView)? {
+    get { self[ContentErrorPresenterKey.self] }
+    set { self[ContentErrorPresenterKey.self] = newValue }
   }
 }
 

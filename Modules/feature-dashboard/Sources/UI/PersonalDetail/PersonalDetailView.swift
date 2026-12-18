@@ -41,6 +41,7 @@ struct PersonalDetailView<Router: RouterHost>: View {
         .padding(.bottom, DSStyle.Spacers.SPACING_MEDIUM)
       }
     }
+    .task { await viewModel.loadClaimLabels() }
   }
 
   private struct SectionHeaderView: View {

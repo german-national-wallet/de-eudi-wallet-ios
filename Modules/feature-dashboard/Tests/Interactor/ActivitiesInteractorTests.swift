@@ -301,7 +301,49 @@ struct ActivitiesInteractorTests {
   }
 
   @Test
-  func fetchActivity_WhenTheIssuedCredentialHasNestedClaims_ThenTotalCountsOnlyLeafClaims() async throws {
+  func fetchActivity_WhenTheSnapshotStoresADisclosableClaimCount_ThenTotalUsesIt() async throws {
+    let presentation = TransactionEntry.presentation(
+      .init(
+        transactionIdentifier: "p",
+        time: Date(),
+        transactionResult: .completed,
+        reasonOfNoncompletion: nil,
+        listOfClaimsRequested: [],
+        listOfClaimsPresented: [
+          ClaimInfo(credentialIdentifier: "urn:eudi:pid:de:1", claims: [ClaimPath([.claim(name: "family_name")])])
+        ]
+      )
+    )
+    let snapshot = IssuanceSnapshot(
+      transactionIdentifier: "issuance:doc-1",
+      time: Date(),
+      credentialIdentifier: "urn:eudi:pid:de:1",
+      display: nil,
+      issuerDisplay: nil,
+      claims: [
+        IssuanceSnapshot.Claim(path: ["family_name"], displayName: "Family name"),
+        IssuanceSnapshot.Claim(path: ["nbf"], displayName: nil),
+        IssuanceSnapshot.Claim(path: ["exp"], displayName: nil)
+      ],
+      registration: nil,
+      selectivelyDisclosableClaimCount: 1
+    )
+    let sut = ActivitiesInteractorImpl(
+      transactionLogController: FakeTransactionLogController(entries: [presentation], snapshots: [snapshot]),
+      walletKitController: makeWalletKitController()
+    )
+
+    guard case .success(let detail) = await sut.fetchActivity(with: "p") else {
+      Issue.record("Expected the activity to load")
+      return
+    }
+    let credential = try #require(detail.presentation?.credentials.first)
+
+    #expect(credential.totalClaimCount == 1)
+  }
+
+  @Test
+  func fetchActivity_WhenTheCredentialIsIssued_ThenTotalIsTheSelectivelyDisclosableClaimCount() async throws {
     let credentialIdentifier = "urn:eudi:eaa:loyalty-card:1"
     let presentation = TransactionEntry.presentation(
       .init(
@@ -326,6 +368,7 @@ struct ActivitiesInteractorTests {
     stub(walletKitController) { stub in
       when(stub.fetchDocument(with: any())).thenReturn(nil)
       when(stub.fetchIssuedDocuments()).thenReturn([document])
+      when(stub.selectivelyDisclosableClaimCount(for: any())).thenReturn(4)
     }
     let sut = ActivitiesInteractorImpl(
       transactionLogController: FakeTransactionLogController(entries: [presentation]),
@@ -338,8 +381,7 @@ struct ActivitiesInteractorTests {
     }
     let credential = try #require(detail.presentation?.credentials.first)
 
-    #expect(document.docClaims.count == 3)
-    #expect(credential.totalClaimCount == 5)
+    #expect(credential.totalClaimCount == 4)
   }
 
   private func makeClaim(_ name: String, children: [DocClaim]? = nil) -> DocClaim {

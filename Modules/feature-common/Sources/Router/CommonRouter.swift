@@ -80,6 +80,8 @@ public final class CommonRouter {
         config: config,
         onBack: { host.pop() }
       ).eraseToAnyView()
+    case .lastTryPin(config: let config):
+      LastTryPinView(config: config).eraseToAnyView()
     }
   }
 }

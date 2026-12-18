@@ -59,6 +59,7 @@ public enum FeatureCommonRouteModule: AppRouteModule {
   case issuanceAddDocumentOptions(config: any UIConfigType)
   case errorView(config: any UIConfigType)
   case illustratedNoticeView(config: any UIConfigType)
+  case lastTryPin(config: any UIConfigType)
 
   public var info: (key: String, arguments: [String: String]) {
     return switch self {
@@ -76,6 +77,8 @@ public enum FeatureCommonRouteModule: AppRouteModule {
       (key: "errorView", arguments: ["config": config.log])
     case .illustratedNoticeView(config: let config):
       (key: "illustratedNoticeView", arguments: ["config": config.log])
+    case .lastTryPin(config: let config):
+      (key: "lastTryPin", arguments: ["config": config.log])
     }
   }
 }
@@ -141,6 +144,7 @@ public indirect enum FeaturePresentationRouteModule: AppRouteModule {
   case credentialNotFoundInstructionsView(config: any UIConfigType)
   case presentationErrorNotice(config: any UIConfigType)
   case presentationRejectedView(config: any UIConfigType)
+  case presentationRPDetails(config: any UIConfigType)
 
   public var info: (key: String, arguments: [String: String]) {
     return switch self {
@@ -171,6 +175,8 @@ public indirect enum FeaturePresentationRouteModule: AppRouteModule {
       (key: "presentationErrorNotice", arguments: ["config": config.log])
     case .presentationRejectedView(config: let config):
       (key: "presentationRejectedView", arguments: ["config": config.log])
+    case .presentationRPDetails(config: let config):
+      (key: "presentationRPDetails", arguments: ["config": config.log])
     }
   }
 }
@@ -218,15 +224,26 @@ public indirect enum FeatureProximityRouteModule: AppRouteModule {
   }
 }
 
-public enum EidFlowType: Sendable {
+public enum EidFlowType: Sendable, CaseIterable {
     case authentication, setEidPin, confirmNewPin
 }
 
 public struct PinCallbackWrapper: Sendable {
   public let onEntered: @Sendable (String) -> Void
-  
-  public init(onEntered: @Sendable @escaping (String) -> Void) {
+  public let onCanEntered: (@Sendable (String) -> Void)?
+  public let onCancelFlow: (@Sendable () -> Void)?
+  public let onFlowStopped: (@Sendable ((any Error)?) -> Void)?
+
+  public init(
+    onEntered: @Sendable @escaping (String) -> Void,
+    onCanEntered: (@Sendable (String) -> Void)? = nil,
+    onCancelFlow: (@Sendable () -> Void)? = nil,
+    onFlowStopped: (@Sendable ((any Error)?) -> Void)? = nil
+  ) {
     self.onEntered = onEntered
+    self.onCanEntered = onCanEntered
+    self.onCancelFlow = onCancelFlow
+    self.onFlowStopped = onFlowStopped
   }
 }
 

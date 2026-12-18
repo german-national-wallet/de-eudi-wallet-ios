@@ -17,9 +17,9 @@ import Foundation
 import logic_resources
 
 public extension DocClaim {
-  var leafCount: Int {
-    guard let children else { return 1 }
-    return children.leafCount
+  // The kit formats `stringValue`; `dataValue.displayString` is the fallback, since `description` is redacted.
+  var displayValue: String {
+    stringValue.isEmpty ? dataValue.displayString : stringValue
   }
 
   func parseDate(parser: (String) -> String) -> DocClaim {
@@ -60,12 +60,6 @@ public extension DocClaim {
     } else {
       return self
     }
-  }
-}
-
-public extension Sequence where Element == DocClaim {
-  var leafCount: Int {
-    reduce(0) { $0 + $1.leafCount }
   }
 }
 

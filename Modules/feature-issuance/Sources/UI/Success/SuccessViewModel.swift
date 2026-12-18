@@ -43,7 +43,11 @@ final class SuccessViewModel<Router: RouterHost>: ViewModel<Router, GenericSucce
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
       Task { await self?.deepLinkController.setDeeplinkFlowFlag(false) }
       guard let nextRoute = self?.viewState.config.nextRoute else {
-        self?.router.popTo(with: .featureStartupModule(.startup))
+        if let callback = self?.callback {
+          callback()
+        } else {
+          self?.router.popTo(with: .featureStartupModule(.startup))
+        }
         return
       }
       self?.doNavigation(navigationType: nextRoute)

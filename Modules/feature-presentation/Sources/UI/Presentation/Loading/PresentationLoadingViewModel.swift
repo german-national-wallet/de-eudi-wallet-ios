@@ -267,6 +267,9 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
     case .openExternal(let url):
       UIApplication.shared.open(url)
       router.popTo(with: getOriginator())
+    case .retry:
+      // Loading never passes a RetryAction: resending the response needs the PIN session again.
+      break
     }
   }
 
@@ -291,6 +294,8 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
       router.push(with: .featurePresentationModule(.presentationErrorNotice(config: config)))
     case .dialog(let config):
       errorDialog = config
+    case .suppressed:
+      break
     }
   }
 

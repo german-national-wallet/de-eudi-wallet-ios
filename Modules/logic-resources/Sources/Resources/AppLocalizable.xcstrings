@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "eid_setup.one_time_last_retry_intro.image_a11y" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbildung des PIN-Briefs. Die fünfstellige Einmal-PIN ist eingekreist, links unter den Einrichtungsschritten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illustration of the PIN letter. The five-digit one-time PIN is circled, on the left below the setup steps."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -50,7 +50,9 @@ final class InvalidPINViewModel<Router: RouterHost>: ViewModel<Router, InvalidPI
   }
   
   public func onCancelButtonClicked() {
-    if let onCancelCallback = viewState.config.navigationCancelType {
+    if let onCancelFlow = viewState.config.onCancelFlow {
+      onCancelFlow()
+    } else if let onCancelCallback = viewState.config.navigationCancelType {
       doNavigation(navigationType: onCancelCallback)
     } else {
       router.popTo(with: .featureDashboardModule(.dashboard))

@@ -133,8 +133,24 @@ final class AddDocumentInteractorImpl: AddDocumentInteractor {
 
 extension AddDocumentInteractorImpl {
   public func getCredentials(docTypeIdentifier: [DocumentTypeIdentifier], _ finishAuthorization: FinishAuthorizationResponse, privateKey: SecKey) async throws -> Bool {
-    try await walletController.issuePendingDocument(documentTypeIdentifiers: docTypeIdentifier, authorizationCode: finishAuthorization.code, iss: finishAuthorization.iss, nonce: finishAuthorization.nonce) != nil
- }
+    let pidTypes: [DocumentTypeIdentifier] = [.mDocPid, .sdJwtPid]
+    let storedBefore = Set(walletController.fetchIssuedDocuments(with: pidTypes).map(\.id))
+    do {
+      return try await walletController.issuePendingDocument(
+        documentTypeIdentifiers: docTypeIdentifier,
+        authorizationCode: finishAuthorization.code,
+        iss: finishAuthorization.iss,
+        nonce: finishAuthorization.nonce
+      ) != nil
+    } catch {
+      // The PID formats belong together: the ones this run stored before another one failed are not kept.
+      let partial = walletController.fetchIssuedDocuments(with: pidTypes).filter { !storedBefore.contains($0.id) }
+      for document in partial {
+        try? await walletController.deleteDocument(with: document.id, status: .issued)
+      }
+      throw error
+    }
+  }
 }
 
 public enum ScopedDocumentsPartialState: Sendable {

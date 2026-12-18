@@ -242,6 +242,51 @@ final class RPInfoViewModelTests: XCTestCase {
     XCTAssertEqual(sut.purpose, "Age verification")
   }
 
+  func testOnInfo_WhenRegistrationExists_ThenPushesRPDetailsWithHttpsReportURL() async {
+    let registration = RelyingPartyRegistration(legalName: "BVG AöR", country: "DE", identifier: "DE-123")
+    let dpa = URL(string: "https://dpa.example")!
+    stubPresentation(returning: .success(makeRequest(supervisoryAuthorityURI: dpa, registration: registration)))
+    var pushedConfig: RPDetailsConfig?
+    stub(router) { mock in
+      when(mock.push(with: any())).then { route in
+        if case .featurePresentationModule(.presentationRPDetails(let config)) = route {
+          pushedConfig = config as? RPDetailsConfig
+        }
+      }
+    }
+
+    await sut.doWork()
+    sut.onInfo()
+
+    XCTAssertEqual(pushedConfig?.title, "EUDI Wallet Playground")
+    XCTAssertEqual(pushedConfig?.name, "BVG AöR")
+    XCTAssertEqual(pushedConfig?.identifier, "DE-123")
+    XCTAssertEqual(pushedConfig?.reportURL, dpa)
+  }
+
+  func testOnInfo_WhenNoRegistration_ThenDoesNotPush() async {
+    stubPresentation(returning: .success(makeRequest()))
+    stub(router) { mock in
+      when(mock.push(with: any())).thenDoNothing()
+    }
+
+    await sut.doWork()
+    sut.onInfo()
+
+    XCTAssertNil(sut.registration)
+    verify(router, never()).push(with: any())
+  }
+
+  func testDoWork_WhenRequestIsRefused_ThenDoesNotExposeRegistration() async {
+    let registration = RelyingPartyRegistration(legalName: "BVG AöR", country: "DE", identifier: "DE-123")
+    stubPresentation(returning: .success(makeRequest(isOverAsking: true, registration: registration)))
+    stubRejectedRoute { _ in }
+
+    await sut.doWork()
+
+    XCTAssertNil(sut.registration)
+  }
+
   func testDoWork_WhenRequestIsRefused_ThenDoesNotExposePurpose() async {
     stubPresentation(returning: .success(makeRequest(isOverAsking: true, purpose: "Age verification")))
     stubRejectedRoute { _ in }
@@ -358,7 +403,8 @@ final class RPInfoViewModelTests: XCTestCase {
     isOverAsking: Bool = false,
     supervisoryAuthorityURI: URL? = nil,
     hasUnreadableRegistration: Bool = false,
-    purpose: String? = nil
+    purpose: String? = nil,
+    registration: RelyingPartyRegistration? = nil
   ) -> OnlineAuthenticationRequestSuccessModel {
     OnlineAuthenticationRequestSuccessModel(
       requestDataCells: [],
@@ -368,7 +414,8 @@ final class RPInfoViewModelTests: XCTestCase {
       isOverAsking: isOverAsking,
       supervisoryAuthorityURI: supervisoryAuthorityURI,
       hasUnreadableRegistration: hasUnreadableRegistration,
-      purpose: purpose
+      purpose: purpose,
+      registration: registration
     )
   }
 

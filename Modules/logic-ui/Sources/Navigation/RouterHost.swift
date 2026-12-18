@@ -50,6 +50,36 @@ public extension RouterHost {
     }
   }
 
+  @MainActor func cancelToDashboard() {
+    let dashboard = AppRoute.featureDashboardModule(.dashboard)
+
+    if isScreenOnBackStack(with: dashboard) {
+      popTo(with: dashboard)
+    } else {
+      push(with: dashboard)
+    }
+  }
+
+  @MainActor func continueIssuanceAfterPinChange(
+    issuanceVerificationInteractor: IssuanceVerificationInteractor?
+  ) {
+    let overview = AppRoute.featureIssuanceModule(
+      .issuanceProcessOverviewView(issuanceVerificationInteractor: issuanceVerificationInteractor)
+    )
+    let pinKnowledge = AppRoute.featureIssuanceModule(
+      .issuanceOnboardingInstructionView(issuanceVerificationInteractor: nil)
+    )
+
+    if isScreenOnBackStack(with: overview) {
+      popTo(with: overview)
+    } else {
+      if isScreenOnBackStack(with: pinKnowledge) {
+        popTo(with: pinKnowledge)
+      }
+      push(with: overview)
+    }
+  }
+
   /// Unwinds a failed PID issuance back to where the user starts adding the ID again.
   ///
   /// Both ways into PID issuance push the onboarding card (from add-document on first use,

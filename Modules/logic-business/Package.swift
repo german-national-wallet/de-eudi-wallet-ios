@@ -21,7 +21,8 @@ let package = Package(
       url: "https://github.com/nsagora/peppermint",
       from: "1.2.0"
     ),
-    .package(url: "https://github.com/apple/swift-log.git", from: "1.5.3"),
+    .package(url: "https://github.com/apple/swift-log.git", from: "1.17.0"),
+    .package(url: "https://github.com/apple/swift-log-oslog.git", exact: "0.1.0"),
     .package(
       name: "logic-resources",
       path: "../logic-resources"
@@ -40,7 +41,7 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/german-national-wallet/de-eudi-lib-ios-wallet-kit.git",
-      revision: "09ee14bf16bb1862fa14c7644c9b570da0c696c3"
+      revision: "ea43ff2c1dcd65af119ef95fb8e9ada519792bce"
     ),
     .package(name: "logic-test", path: "../logic-test")
   ],
@@ -65,6 +66,10 @@ let package = Package(
           package: "swift-log"
         ),
         .product(
+          name: "SensitivityAttribute",
+          package: "swift-log-oslog"
+        ),
+        .product(
           name: "EudiWalletKit",
           package: "de-eudi-lib-ios-wallet-kit"
         )
@@ -75,7 +80,11 @@ let package = Package(
       name: "logic-business-tests",
       dependencies: [
         "logic-business",
-        "logic-test"
+        "logic-test",
+        .product(
+          name: "SensitivityAttribute",
+          package: "swift-log-oslog"
+        )
       ],
       path: "./Tests"
     )

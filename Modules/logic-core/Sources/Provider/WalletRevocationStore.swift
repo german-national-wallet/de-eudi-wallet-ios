@@ -13,9 +13,15 @@ public extension Notification.Name {
 public protocol WalletRevocationStore: Sendable {
   var isWalletRevoked: Bool { get }
 
+  var isRecheckPending: Bool { get }
+
   func markRevoked()
 
   func clearRevoked()
+
+  func setRecheckPending()
+
+  func clearRecheckPending()
 }
 
 public struct WalletRevocationStoreImpl: WalletRevocationStore {
@@ -32,6 +38,10 @@ public struct WalletRevocationStoreImpl: WalletRevocationStore {
     prefsController.getBool(forKey: .walletRevoked)
   }
 
+  public var isRecheckPending: Bool {
+    prefsController.getBool(forKey: .walletRevocationRecheckPending)
+  }
+
   public func markRevoked() {
     let wasAlreadyRevoked = isWalletRevoked
     prefsController.setValue(true, forKey: .walletRevoked)
@@ -43,5 +53,13 @@ public struct WalletRevocationStoreImpl: WalletRevocationStore {
 
   public func clearRevoked() {
     prefsController.remove(forKey: .walletRevoked)
+  }
+
+  public func setRecheckPending() {
+    prefsController.setValue(true, forKey: .walletRevocationRecheckPending)
+  }
+
+  public func clearRecheckPending() {
+    prefsController.remove(forKey: .walletRevocationRecheckPending)
   }
 }

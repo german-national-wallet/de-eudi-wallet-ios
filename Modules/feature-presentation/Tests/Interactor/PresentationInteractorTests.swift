@@ -14,6 +14,7 @@ import logic_ui
 import JOSESwift
 import Security
 import MdocDataModel18013
+import EudiWalletKit
 @testable import feature_presentation
 @testable import feature_test
 
@@ -143,6 +144,61 @@ final class PresentationInteractorTests: XCTestCase {
     }
     XCTAssertFalse(response.asRequestItems().isEmpty)
     verify(coordinator).setState(presentationState: any())
+  }
+
+  // MARK: - Credential queries without claims (OpenID4VP 1.0 section 6.4.1)
+
+  func testOnRequestReceived_WhenQueryHasNoClaims_ThenConsentIsShownRatherThanNoDocuments() async {
+    let claimless = DocElements.sdJwt(SdJwtElements(docId: "sd-pid", vct: "urn:eudi:pid:1", displayName: "PID", sdJwtElements: []))
+    let request = PresentationRequest(
+      itemSets: [[claimless]],
+      relyingParty: "Relying Party",
+      dataRequestInfo: "",
+      isTrusted: true,
+      policyViolations: [],
+      supervisoryAuthorityURI: nil,
+      hasRegistrationPolicy: true
+    )
+    stub(coordinator) { mock in
+      when(mock.requestReceived()).thenReturn(request)
+    }
+
+    let result = await sut.onRequestReceived()
+
+    guard case .success(let model) = result else {
+      return XCTFail("expected success, got \(result)")
+    }
+    XCTAssertEqual(model.requestDataCells.map(\.section.id), ["sd-pid"])
+    XCTAssertEqual(model.requestDataCells.first?.isClaimless, true)
+  }
+
+  func testOnResponsePrepare_WhenDocumentIsClaimless_ThenKeepsItInTheRequestToSend() async {
+    stub(coordinator) { mock in
+      when(mock.setState(presentationState: any())).thenDoNothing()
+    }
+    let claimless = RequestDataUiModel(section: .init(id: "sd-pid", title: "PID", listItems: []), claimlessFormat: .sdjwt)
+
+    let result = await sut.onResponsePrepare(requestItems: [claimless])
+
+    guard case .success(let response) = result else {
+      return XCTFail("expected success, got \(result)")
+    }
+    XCTAssertEqual(Array(response.asRequestItems().keys), ["sd-pid"])
+    verify(coordinator).setState(presentationState: any())
+  }
+
+  func testOnResponsePrepare_WhenRequestIsMixed_ThenKeepsBothDocuments() async {
+    stub(coordinator) { mock in
+      when(mock.setState(presentationState: any())).thenDoNothing()
+    }
+    let claimless = RequestDataUiModel(section: .init(id: "mdoc-pid", title: "PID", listItems: []), claimlessFormat: .mdoc)
+
+    let result = await sut.onResponsePrepare(requestItems: [makeSelectedRequestDataUIModel(), claimless])
+
+    guard case .success(let response) = result else {
+      return XCTFail("expected success, got \(result)")
+    }
+    XCTAssertEqual(Set(response.asRequestItems().keys), ["document-id", "mdoc-pid"])
   }
 
   func testOnSendResponse_WhenStateIsNotResponseToSend_ThenReturnsInvalidStateFailure() async {
@@ -290,28 +346,32 @@ final class PresentationInteractorTests: XCTestCase {
     verify(walletKitController).fetchDocuments(with: equal(to: [Constants.euPidModelId]))
   }
 
-  func testGetCredentialSummary_WhenPIDDocumentExists_ThenReturnsIssuerAndLeafClaimCount() {
+  func testGetCredentialSummary_WhenPIDDocumentExists_ThenReturnsIssuerAndSelectivelyDisclosableClaimCount() async {
     var document = Constants.euPidModel
     document.display = [DisplayMetadata(name: "PID", logo: LogoMetadata(urlString: "https://issuer.example/logo.png"))]
     stub(walletKitController) { mock in
       when(mock.fetchDocument(with: equal(to: Constants.euPidModelId))).thenReturn(document)
+      when(mock.selectivelyDisclosableClaimCount(for: any())).thenReturn(20)
+      when(mock.claimDisplayNames(documentId: any())).thenReturn(.empty)
     }
 
-    let summary = sut.getCredentialSummary(documentID: Constants.euPidModelId)
+    let summary = await sut.getCredentialSummary(documentID: Constants.euPidModelId)
 
-    XCTAssertEqual(summary?.claimCount, Constants.euPidModel.docClaims.leafCount)
+    XCTAssertEqual(summary?.claimCount, 20)
     XCTAssertEqual(summary?.issuerName, Constants.euPidModel.issuerName)
     XCTAssertEqual(summary?.isPID, true)
     XCTAssertEqual(summary?.display?.first?.logo?.urlString, "https://issuer.example/logo.png")
     verify(walletKitController).fetchDocument(with: equal(to: Constants.euPidModelId))
   }
 
-  func testGetCredentialSummary_WhenDocumentMissing_ThenReturnsNil() {
+  func testGetCredentialSummary_WhenDocumentMissing_ThenReturnsNil() async {
     stub(walletKitController) { mock in
       when(mock.fetchDocument(with: any())).thenReturn(nil)
     }
 
-    XCTAssertNil(sut.getCredentialSummary(documentID: "missing"))
+    let summary = await sut.getCredentialSummary(documentID: "missing")
+
+    XCTAssertNil(summary)
   }
 
   func testOnRejectRequest_ThenSendsRejectionThroughCoordinator() async {

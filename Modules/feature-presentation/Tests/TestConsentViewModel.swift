@@ -132,6 +132,109 @@ final class TestConsentViewModel: XCTestCase {
     XCTAssertNil(group?.totalClaimCount)
   }
 
+  func testDoWork_WhenQueryHasNoClaims_ThenShowsTheCardWithNoRowsAndAllowsSharing() async {
+    stubInteractor.deviceEngagementResult = .success(
+      OnlineAuthenticationRequestSuccessModel(
+        requestDataCells: [
+          RequestDataUiModel(section: .init(id: "sd-pid", title: "PID", listItems: []), claimlessFormat: .sdjwt)
+        ],
+        relyingParty: "Test RP",
+        dataRequestInfo: "info",
+        isTrusted: true
+      )
+    )
+    stubInteractor.credentialSummary = PresentationCredentialSummary(issuerName: "", display: nil, isPID: true, claimCount: 12)
+
+    let viewModel = makeViewModel()
+    await viewModel.doWork()
+
+    let group = viewModel.consentItemGroups.first
+    XCTAssertEqual(viewModel.consentItemGroups.map(\.credentialID), ["sd-pid"])
+    XCTAssertEqual(group?.items.isEmpty, true)
+    XCTAssertEqual(group?.totalClaimCount, 12)
+    XCTAssertTrue(viewModel.viewState.allowShare)
+  }
+
+  func testDoWork_WhenMdocRequestsNestedElements_ThenShowsOneRowPerTopLevelElement() async {
+    let docId = "doc-mdl-1"
+    let isoNamespace = "org.iso.18013.5.1"
+    let deNamespace = "org.iso.18013.5.1.DE"
+    let isoPrivileges = Self.makeDrivingPrivileges(namespace: isoNamespace, categories: ["A", "B"])
+    let dePrivileges = Self.makeDrivingPrivileges(namespace: deNamespace, categories: ["C"])
+    let familyName = DocClaim(
+      name: "family_name",
+      path: [isoNamespace, "family_name"],
+      dataValue: .string("Mustermann"),
+      stringValue: "Mustermann",
+      namespace: isoNamespace
+    )
+    let requestCell = RequestDataUiModel(
+      section: .init(
+        id: docId,
+        title: "mDL",
+        listItems: [
+          Self.makeMdocLeaf(docId: docId, namespace: isoNamespace, path: familyName.path, value: "Mustermann"),
+          Self.makeMdocGroup(docId: docId, privileges: isoPrivileges),
+          Self.makeMdocGroup(docId: docId, privileges: dePrivileges)
+        ]
+      ),
+      mdocElements: [familyName, isoPrivileges, dePrivileges]
+    )
+    stubInteractor.deviceEngagementResult = .success(
+      OnlineAuthenticationRequestSuccessModel(
+        requestDataCells: [requestCell],
+        relyingParty: "Test RP",
+        dataRequestInfo: "info",
+        isTrusted: true
+      )
+    )
+    stubInteractor.credentialSummary = PresentationCredentialSummary(
+      issuerName: "",
+      display: nil,
+      isPID: false,
+      claimCount: 20,
+      claimLabels: Self.makeClaimLabels([([isoNamespace, "driving_privileges"], "Fahrberechtigungen")])
+    )
+
+    let viewModel = makeViewModel()
+    await viewModel.doWork()
+
+    let items = viewModel.consentItemGroups.first?.items ?? []
+    XCTAssertEqual(items.count, 3)
+    XCTAssertEqual(items.map(\.description), [
+      "Mustermann",
+      "vehicle_category_code: A\n\nvehicle_category_code: B",
+      "vehicle_category_code: C"
+    ])
+    XCTAssertEqual(items[1].title, "Fahrberechtigungen")
+    XCTAssertEqual(viewModel.consentItemGroups.first?.totalClaimCount, 20)
+  }
+
+  func testDoWork_WhenMdocNestedElementHasNoLabels_ThenLabelsKnownChildFieldsLikeSimpleRows() async {
+    let docId = "doc-mdl-1"
+    let namespace = "org.iso.18013.5.1"
+    let privileges = Self.makeDrivingPrivileges(namespace: namespace, categories: ["A"], expiryDate: "2030-01-31")
+    let requestCell = RequestDataUiModel(
+      section: .init(id: docId, title: "mDL", listItems: [Self.makeMdocGroup(docId: docId, privileges: privileges)]),
+      mdocElements: [privileges]
+    )
+    stubInteractor.deviceEngagementResult = .success(
+      OnlineAuthenticationRequestSuccessModel(
+        requestDataCells: [requestCell],
+        relyingParty: "Test RP",
+        dataRequestInfo: "info",
+        isTrusted: true
+      )
+    )
+
+    let viewModel = makeViewModel()
+    await viewModel.doWork()
+
+    let description = viewModel.consentItemGroups.first?.items.first?.description ?? ""
+    XCTAssertTrue(description.contains("\(LocalizableStringKey.validInUntil.toString): "), description)
+    XCTAssertFalse(description.contains("expiry_date"), description)
+  }
+
   private static func makeSuccess(docId: String) -> OnlineAuthenticationRequestSuccessModel {
     OnlineAuthenticationRequestSuccessModel(
       requestDataCells: [
@@ -533,6 +636,100 @@ final class TestConsentViewModel: XCTestCase {
     )
   }
 
+  private static func makeDrivingPrivileges(namespace: String, categories: [String], expiryDate: String? = nil) -> DocClaim {
+    let elementPath = [namespace, "driving_privileges"]
+    return DocClaim(
+      name: "driving_privileges",
+      path: elementPath,
+      dataValue: .array,
+      stringValue: "",
+      namespace: namespace,
+      children: categories.enumerated().map { index, category in
+        DocClaim(
+          name: "",
+          path: elementPath + [""],
+          dataValue: .dictionary,
+          stringValue: "",
+          order: index,
+          namespace: namespace,
+          children: [
+            DocClaim(
+              name: "vehicle_category_code",
+              path: elementPath + ["", "vehicle_category_code"],
+              dataValue: .string(category),
+              stringValue: category,
+              namespace: namespace
+            )
+          ] + (expiryDate.map { date in
+            [DocClaim(
+              name: "expiry_date",
+              path: elementPath + ["", "expiry_date"],
+              dataValue: .string(date),
+              stringValue: date,
+              order: 1,
+              namespace: namespace
+            )]
+          } ?? [])
+        )
+      }
+    )
+  }
+
+  private static func makeMdocLeaf(
+    docId: String,
+    namespace: String,
+    path: [String],
+    value: String
+  ) -> ExpandableListItem<DocumentElementClaim> {
+    .single(
+      .init(
+        collapsed: ListItemData(mainText: .custom(value), overlineText: .custom(path.last ?? "")),
+        domainModel: .primitive(
+          id: UUID().uuidString,
+          title: path.last ?? "",
+          documentId: docId,
+          nameSpace: namespace,
+          path: path,
+          type: .mdoc,
+          value: .string(value),
+          status: .available(isRequired: false)
+        )
+      )
+    )
+  }
+
+  // As the request screen builds it: the unnamed array elements are flattened into the element's group.
+  private static func makeMdocGroup(docId: String, privileges: DocClaim) -> ExpandableListItem<DocumentElementClaim> {
+    .nested(
+      .init(
+        collapsed: ListItemData(mainText: .custom(privileges.name)),
+        expanded: (privileges.children ?? []).flatMap { $0.children ?? [] }.map { leaf in
+          makeMdocLeaf(docId: docId, namespace: privileges.namespace ?? "", path: leaf.path, value: leaf.stringValue)
+        },
+        isExpanded: false
+      )
+    )
+  }
+
+  private static func makeClaimLabels(_ labels: [([String], String)]) -> ClaimDisplayNames {
+    ClaimDisplayNames(
+      metadata: DocMetadata(
+        credentialIssuerIdentifier: "https://issuer.example",
+        configurationIdentifier: "mdl",
+        docType: "org.iso.18013.5.1.mDL",
+        display: nil,
+        issuerDisplay: nil,
+        claims: labels.map { path, name in
+          DocClaimMetadata(display: [DisplayMetadata(name: name, localeIdentifier: "de")], isMandatory: true, claimPath: path, valueType: nil)
+        },
+        authorizedRequestData: nil,
+        keyOptions: nil,
+        credentialOptions: nil
+      ),
+      uiCulture: "de"
+    )
+  }
+
   private func makeViewModel() -> ConsentViewModel<RecordingRouterHost> {
     ConsentViewModel(
       router: recordingRouter,
@@ -641,7 +838,7 @@ private final class ConsentPresentationInteractorStub: PresentationInteractor, @
 
   var credentialSummary: PresentationCredentialSummary?
 
-  func getCredentialSummary(documentID: String) -> PresentationCredentialSummary? {
+  func getCredentialSummary(documentID: String) async -> PresentationCredentialSummary? {
     credentialSummary
   }
 

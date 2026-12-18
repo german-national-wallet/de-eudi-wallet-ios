@@ -203,7 +203,7 @@ private struct CredentialDetailsSheetView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM) {
           // Display all claims dynamically
-          ForEach(getDisplayableClaims(), id: \.name) { claim in
+          ForEach(DashboardCredentialClaims.displayable(document.docClaims), id: \.name) { claim in
             VStack(alignment: .leading, spacing: 4) {
               Text(claim.name)
                 .font(DSTypography.Title.small)
@@ -227,20 +227,12 @@ private struct CredentialDetailsSheetView: View {
     }
     .background(DSColor.background)
   }
-  
-  private func getDisplayableClaims() -> [(name: String, value: String)] {
-    var claims: [(name: String, value: String)] = []
-    
-    // Add all claims as they are
-    for claim in document.docClaims {
-      let value = claim.stringValue.isEmpty ? claim.dataValue.displayString : claim.stringValue
-      
-      if !value.isEmpty {
-        claims.append((name: claim.name, value: value))
-      }
-    }
-    
-    return claims
+}
+
+enum DashboardCredentialClaims {
+  static func displayable(_ docClaims: [DocClaim]) -> [(name: String, value: String)] {
+    docClaims
+      .map { (name: $0.name, value: $0.displayValue) }
+      .filter { !$0.value.isEmpty }
   }
-  
 }

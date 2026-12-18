@@ -257,6 +257,7 @@
 				024C9F3E2F1EAE86001CD8DD /* Copy Trusted Certificates from Wallet/Certificates */,
 				52F1F92B302C6AC900104619 /* Copy GoogleService-Info.plist */,
 				F14907B62ABAF54B00DDFE56 /* Resources */,
+				B88A608B3FC20FF37AE35F7E /* Allow http for the response signing CRL host */,
 				F09E1EA52AC3468300779C25 /* Swift Lint */,
 				653435ED3094CED700470598 /* Embed Frameworks */,
 			);
@@ -359,7 +360,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/bin/bash\n  set -e\n\n  : \"${BUILT_PRODUCTS_DIR:?}\"\n  : \"${UNLOCALIZED_RESOURCES_FOLDER_PATH:?}\"\n  : \"${BUILD_VARIANT:?}\"\n\n  SOURCE_DIR=\"${SRCROOT}/Wallet/Certificates\"\n  DEST_DIR=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Wallet/Certificates\"\n  VARIANT_DIR=\"${SOURCE_DIR}/$(echo \"${BUILD_VARIANT}\" | tr '[:upper:]' '[:lower:]')\"\n\n  # Reader trust anchors of the build variant sit at the top level, TLS pinning material in Pinning/, and the two are\n  # copied separately. The destination is cleared so a certificate that moves between them cannot\n  # linger from an earlier build.\n  rm -rf \"${DEST_DIR}\"\n  mkdir -p \"${DEST_DIR}\" \"${DEST_DIR}/Pinning\"\n\n  if [ -d \"${VARIANT_DIR}\" ]; then\n      echo \"Copying reader trust anchors from ${VARIANT_DIR} to ${DEST_DIR}\"\n      find \"${VARIANT_DIR}\" -name \"*.der\" -exec cp {} \"${DEST_DIR}/\" \\;\n      echo \"Copied $(find \"${VARIANT_DIR}\" -name \"*.der\" | wc -l | tr -d ' ') reader certificate(s)\"\n  else\n      echo \"Warning: ${VARIANT_DIR} does not exist, no reader trust anchors bundled\"\n  fi\n\n  if [ -d \"${SOURCE_DIR}/Pinning\" ]; then\n      echo \"Copying pinning certificates from ${SOURCE_DIR}/Pinning to ${DEST_DIR}/Pinning\"\n      find \"${SOURCE_DIR}/Pinning\" -maxdepth 1 -name \"*.der\" -exec cp {} \"${DEST_DIR}/Pinning/\" \\;\n      echo \"Copied $(find \"${SOURCE_DIR}/Pinning\" -maxdepth 1 -name \"*.der\" | wc -l | tr -d ' ') pinning certificate(s)\"\n  else\n      echo \"Warning: ${SOURCE_DIR}/Pinning does not exist\"\n  fi\n";
+			shellScript = "#!/bin/bash\n  set -e\n\n  : \"${BUILT_PRODUCTS_DIR:?}\"\n  : \"${UNLOCALIZED_RESOURCES_FOLDER_PATH:?}\"\n  : \"${BUILD_VARIANT:?}\"\n\n  SOURCE_DIR=\"${SRCROOT}/Wallet/Certificates\"\n  DEST_DIR=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Wallet/Certificates\"\n  VARIANT_DIR=\"${SOURCE_DIR}/$(echo \"${BUILD_VARIANT}\" | tr '[:upper:]' '[:lower:]')\"\n\n  # Trust anchors of the build variant keep their purpose folders (access/, registration/, pid/), because\n  # each folder anchors different verification contexts. TLS pinning material goes to Pinning/. The destination is\n  # cleared so a certificate that moves between folders cannot linger from an earlier build.\n  rm -rf \"${DEST_DIR}\"\n  mkdir -p \"${DEST_DIR}/Pinning\"\n\n  # A missing or empty purpose folder, or a certificate anywhere else in the variant folder, would ship\n  # without its anchors and fail closed at runtime, so it fails the build instead.\n  if [ ! -d \"${VARIANT_DIR}\" ]; then\n      echo \"error: ${VARIANT_DIR} does not exist, no trust anchors for ${BUILD_VARIANT}\"\n      exit 1\n  fi\n\n  misplaced=\"$(cd \"${VARIANT_DIR}\" && find . -name \"*.der\" | grep -Ev '^\\./(access|registration|pid)/[^/]+\\.der$' || true)\"\n  if [ -n \"${misplaced}\" ]; then\n      echo \"error: certificates must sit directly in access/, registration/ or pid/ of ${VARIANT_DIR}: ${misplaced}\"\n      exit 1\n  fi\n\n  for purpose in access registration pid; do\n      count=\"$(find \"${VARIANT_DIR}/${purpose}\" -maxdepth 1 -name \"*.der\" 2>/dev/null | wc -l | tr -d ' ')\"\n      if [ \"${count}\" -eq 0 ]; then\n          echo \"error: ${VARIANT_DIR}/${purpose} is missing or has no .der certificates\"\n          exit 1\n      fi\n      mkdir -p \"${DEST_DIR}/${purpose}\"\n      find \"${VARIANT_DIR}/${purpose}\" -maxdepth 1 -name \"*.der\" -exec cp {} \"${DEST_DIR}/${purpose}/\" \\;\n      echo \"Copied ${count} ${purpose} certificate(s) from ${VARIANT_DIR}/${purpose}\"\n  done\n\n  if [ -d \"${SOURCE_DIR}/Pinning\" ]; then\n      find \"${SOURCE_DIR}/Pinning\" -maxdepth 1 -name \"*.der\" -exec cp {} \"${DEST_DIR}/Pinning/\" \\;\n      echo \"Copied $(find \"${SOURCE_DIR}/Pinning\" -maxdepth 1 -name \"*.der\" | wc -l | tr -d ' ') pinning certificate(s)\"\n  else\n      echo \"Warning: ${SOURCE_DIR}/Pinning does not exist\"\n  fi\n\n  # Prod builds trust only the prod PKI for response signatures, every other variant the test PKI.\n  RESPONSE_SIGNING_PKI=\"test\"\n  if [ \"$(echo \"${BUILD_VARIANT}\" | tr '[:upper:]' '[:lower:]')\" = \"prod\" ]; then\n      RESPONSE_SIGNING_PKI=\"prod\"\n  fi\n  RESPONSE_SIGNING_DIR=\"${SOURCE_DIR}/ResponseSigning/${RESPONSE_SIGNING_PKI}\"\n  mkdir -p \"${DEST_DIR}/ResponseSigning\"\n  if ! ls \"${RESPONSE_SIGNING_DIR}\"/*.der >/dev/null 2>&1; then\n      echo \"error: no response signing trust anchors in ${RESPONSE_SIGNING_DIR}\"\n      exit 1\n  fi\n  cp \"${RESPONSE_SIGNING_DIR}\"/*.der \"${DEST_DIR}/ResponseSigning/\"\n";
 		};
 		52F1F92B302C6AC900104619 /* Copy GoogleService-Info.plist */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -400,6 +401,26 @@
 			shellPath = /bin/sh;
 			shellScript = "if [[ \"$(uname -m)\" == arm64 ]]; then\n    export PATH=\"/opt/homebrew/bin:$PATH\"\nfi\n\nif which swiftlint > /dev/null; then\n  swiftlint --strict\nelse\n  echo \"warning: SwiftLint not installed, download from https://github.com/realm/SwiftLint\"\nfi\n";
 			showEnvVarsInLog = 0;
+		};
+		B88A608B3FC20FF37AE35F7E /* Allow http for the response signing CRL host */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Allow http for the response signing CRL host";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#!/bin/bash\nset -e\n\n: \"${RESPONSE_SIGNING_CRL_HOST:?}\"\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\nHOST=\":NSAppTransportSecurity:NSExceptionDomains:${RESPONSE_SIGNING_CRL_HOST}\"\n\n# CRLs are signed and only served over plain http, so each variant allows http for its own MDVM CRL host only.\n/usr/libexec/PlistBuddy -c \"Add :NSAppTransportSecurity:NSExceptionDomains dict\" \"${PLIST}\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Delete ${HOST}\" \"${PLIST}\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add ${HOST} dict\" \"${PLIST}\"\n/usr/libexec/PlistBuddy -c \"Add ${HOST}:NSExceptionAllowsInsecureHTTPLoads bool true\" \"${PLIST}\"\necho \"Allowed http for ${RESPONSE_SIGNING_CRL_HOST}\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -613,10 +634,14 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -780,10 +805,14 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -962,11 +991,15 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 			};
 			name = DevDebug;
@@ -1142,11 +1175,15 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 			};
 			name = DevRelease;
@@ -1311,10 +1348,14 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -1478,10 +1519,14 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -1647,10 +1692,14 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -1814,10 +1863,14 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.sprind.EudiWalletDEUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = IDGo;
 				VALIDATE_PRODUCT = YES;
 			};

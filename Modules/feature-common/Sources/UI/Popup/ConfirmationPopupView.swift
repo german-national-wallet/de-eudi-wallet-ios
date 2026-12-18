@@ -8,6 +8,7 @@ import logic_ui
 
 public struct ConfirmationPopupView: View {
     @ObservedObject var viewModel: ConfirmationPopupViewModel
+    @State private var unlockedAt: Date?
 
     public init(viewModel: ConfirmationPopupViewModel) {
         self.viewModel = viewModel
@@ -40,14 +41,16 @@ public struct ConfirmationPopupView: View {
               .multilineTextAlignment(.center)
           }
             VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_SMALL) {
-              HStack {
-                Text(viewModel.displayedDetail)
-                  .font(DSTypography.Body.medium)
-                  .fontWeight(DSStyle.FontWeight.regular_400)
-                  .foregroundStyle(DSColor.onSurface)
-                  .multilineTextAlignment(.center)
-                  .frame(maxWidth: .infinity)
-                Spacer()
+              if !viewModel.displayedDetail.isEmpty {
+                HStack {
+                  Text(viewModel.displayedDetail)
+                    .font(DSTypography.Body.medium)
+                    .fontWeight(DSStyle.FontWeight.regular_400)
+                    .foregroundStyle(DSColor.onSurface)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                  Spacer()
+                }
               }
           
               TechnicalErrorDetailsView(errorCode: viewModel.errorCode, traceId: viewModel.traceId)
@@ -57,8 +60,22 @@ public struct ConfirmationPopupView: View {
           
           VStack {
             if let primaryTitle = viewModel.primaryButtontitle {
+              let availableAt = viewModel.primaryButtonAvailableAt
+              let isLocked = availableAt.map { unlockedAt != $0 && $0 > Date() } ?? false
               DSPrimaryButton(title: primaryTitle, trailingIcon: viewModel.primaryButtonTrailingIcon) {
                 viewModel.onConfirm()
+              }
+              .disabled(isLocked)
+              .onChange(of: isLocked) { _, locked in
+                if !locked {
+                  AccessibilityNotification.Announcement(primaryTitle).post()
+                }
+              }
+              .task(id: availableAt) {
+                guard let availableAt else { return }
+                try? await Task.sleep(for: .seconds(max(0, availableAt.timeIntervalSinceNow)))
+                guard !Task.isCancelled else { return }
+                unlockedAt = availableAt
               }
             }
             if let secondaryTitle = viewModel.secondaryButtontitle {

@@ -22,7 +22,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     let responseData = """
@@ -67,7 +68,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     let responseData = """
@@ -115,7 +117,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     let responseData = """
@@ -162,7 +165,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     let responseData = """
@@ -251,7 +255,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: FakeSecureEnclaveController()
+      secureEnclaveController: FakeSecureEnclaveController(),
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
     let responseData = """
       {
@@ -281,7 +286,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     let errorData = """
@@ -330,7 +336,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     #expect(try sut.getStoredRegistration() == nil)
@@ -346,7 +353,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: mockNetworkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     #expect(try sut.getStoredRegistration() == MDVMStoredRegistration(mdvmWIID: "mdvm-wi-id", mdvmToken: "mdvm-token"))
@@ -361,7 +369,8 @@ struct MDVMRepositoryTests {
     let sut: MDVMRepository = MDVMRepositoryImpl(
       networkManager: FakeNetworkManager(),
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: secureEnclaveController
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
 
     #expect(throws: SecureEnclaveControllerError.encryptedValueAuthenticationFailed) {
@@ -470,6 +479,84 @@ struct MDVMRepositoryTests {
     #expect(request.additionalHeaders["auth-challenge"] == "challenge-value")
   }
 
+  @Test
+  func renew_VerifiesResponseSignatureWithRequestChallenge() async throws {
+    let mockNetworkManager = FakeNetworkManager()
+    mockNetworkManager.mockResponse = NetworkResponse(data: Data(#"{"mdvm_token": "new-mdvm-token"}"#.utf8), headers: nil)
+    let verifier = SpyResponseSignatureVerifier()
+    let sut = MDVMRepositoryImpl(
+      networkManager: mockNetworkManager,
+      httpSignatureService: HTTPSignatureServiceImpl(),
+      secureEnclaveController: FakeSecureEnclaveController(),
+      responseSignatureVerifier: verifier
+    )
+
+    try await sut.renew(
+      payload: .fixture(),
+      mdvmWIID: "mdvm-id-123",
+      challenge: makeChallenge(),
+      skipIntegrityChecks: false,
+      privateKey: makePrivateKey()
+    )
+
+    #expect(verifier.calls == [
+      .init(label: "mdvm-resp-sig", method: "POST", path: "/v1/mdvm/ios/renewal", authChallenge: "challenge-value")
+    ])
+  }
+
+  @Test
+  func renew_WhenResponseSignatureIsInvalid_ThrowsAndKeepsStoredToken() async throws {
+    let mockNetworkManager = FakeNetworkManager()
+    mockNetworkManager.mockResponse = NetworkResponse(data: Data(#"{"mdvm_token": "new-mdvm-token"}"#.utf8), headers: nil)
+    let secureEnclaveController = FakeSecureEnclaveController()
+    secureEnclaveController.storeStringInKeychain(value: "mdvm-id-123", keyTag: .mdvmWIID)
+    secureEnclaveController.storeStringInKeychain(value: "old-token", keyTag: .mdvmToken)
+    let verifier = SpyResponseSignatureVerifier()
+    verifier.error = MDVMRepositoryError.invalidResponseSignature
+    let sut = MDVMRepositoryImpl(
+      networkManager: mockNetworkManager,
+      httpSignatureService: HTTPSignatureServiceImpl(),
+      secureEnclaveController: secureEnclaveController,
+      responseSignatureVerifier: verifier
+    )
+
+    await #expect(throws: MDVMRepositoryError.invalidResponseSignature) {
+      try await sut.renew(
+        payload: .fixture(),
+        mdvmWIID: "mdvm-id-123",
+        challenge: makeChallenge(),
+        skipIntegrityChecks: false,
+        privateKey: makePrivateKey()
+      )
+    }
+    #expect(try sut.getStoredRegistration() == MDVMStoredRegistration(mdvmWIID: "mdvm-id-123", mdvmToken: "old-token"))
+  }
+
+  @Test
+  func renew_WhenRevokedErrorIsNotSigned_ThrowsInvalidResponseSignatureInsteadOfRevoked() async {
+    let mockNetworkManager = FakeNetworkManager()
+    let revoked = #"{"code": "ACCOUNT_REVOKED", "description": "revoked", "trace_id": "trace-123"}"#
+    mockNetworkManager.mockResponse = NetworkResponse(data: Data(revoked.utf8), headers: nil, statusCode: 403)
+    let verifier = SpyResponseSignatureVerifier()
+    verifier.error = MDVMRepositoryError.invalidResponseSignature
+    let sut = MDVMRepositoryImpl(
+      networkManager: mockNetworkManager,
+      httpSignatureService: HTTPSignatureServiceImpl(),
+      secureEnclaveController: FakeSecureEnclaveController(),
+      responseSignatureVerifier: verifier
+    )
+
+    await #expect(throws: MDVMRepositoryError.invalidResponseSignature) {
+      try await sut.renew(
+        payload: .fixture(),
+        mdvmWIID: "mdvm-id-123",
+        challenge: makeChallenge(),
+        skipIntegrityChecks: false,
+        privateKey: makePrivateKey()
+      )
+    }
+  }
+
   // MARK: - Helpers
 
   private func makeChallenge() -> MDVMChallenge {
@@ -480,7 +567,8 @@ struct MDVMRepositoryTests {
     MDVMRepositoryImpl(
       networkManager: networkManager,
       httpSignatureService: HTTPSignatureServiceImpl(),
-      secureEnclaveController: FakeSecureEnclaveController()
+      secureEnclaveController: FakeSecureEnclaveController(),
+      responseSignatureVerifier: SpyResponseSignatureVerifier()
     )
   }
 

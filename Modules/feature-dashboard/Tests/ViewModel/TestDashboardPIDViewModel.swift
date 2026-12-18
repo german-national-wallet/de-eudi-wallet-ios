@@ -52,6 +52,27 @@ final class TestDashboardPIDViewModel: XCTestCase {
     XCTAssertEqual(viewModel.pidDocument?.id, Constants.euPidModelId)
   }
 
+  func testInit_WhenNameClaimsHaveEmptyStringValue_ThenFallsBackToTheClaimValue() {
+    var document = Constants.euPidModel
+    document.docClaims = [
+      .init(name: DocumentJsonKeys.FIRST_NAME, dataValue: .string("john"), stringValue: ""),
+      .init(name: DocumentJsonKeys.LAST_NAME, dataValue: .string("doe"), stringValue: "")
+    ]
+    stub(mockInteractor) { mock in
+      when(mock.getPIDDocument()).thenReturn(document)
+    }
+
+    let viewModel = DashboardCredentialViewModel(
+      router: mockRouter,
+      interactor: mockInteractor,
+      logger: nil,
+      analyticsController: mockAnalyticsController
+    )
+
+    XCTAssertEqual(viewModel.fullName, "John Doe")
+    XCTAssertFalse(viewModel.fullName.contains("redacted"))
+  }
+
   func testInit_WhenInteractorThrows_ThenFullNameRemainsEmpty() {
     stub(mockInteractor) { mock in
       when(mock.getPIDDocument()).thenThrow(NSError(domain: "test", code: -1, userInfo: nil))

@@ -170,10 +170,11 @@ final class IssuanceLoadingViewModelTests: XCTestCase {
     verify(mocks.router).popTo(with: any())
   }
 
-  func testPerformWalletRegistration_WhenRateLimited_ThenGotItStillLeavesTheLoadingScreen() async {
+  func testPerformWalletRegistration_WhenRateLimited_ThenClearsPinSessionEndsTraceAndLocksRetry() async {
     let (sut, mocks) = makeFailingSUT(
       throwing: NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"])
     )
+    let before = Date()
 
     await sut.issueCredentials()
 
@@ -181,15 +182,57 @@ final class IssuanceLoadingViewModelTests: XCTestCase {
     XCTAssertEqual(sut.errorPopupViewModel.title, LocalizableStringKey.globalTimeoutTooManyRequestsTitle.toString)
     XCTAssertEqual(
       sut.errorPopupViewModel.primaryButtontitle,
-      LocalizableStringKey.globalNoInternetErrorPrimButton.toString
+      LocalizableStringKey.globalTryAgainButton.toString
     )
-    XCTAssertNil(sut.errorPopupViewModel.secondaryButtontitle)
+    let availableAt = sut.errorPopupViewModel.primaryButtonAvailableAt
+    XCTAssertGreaterThanOrEqual(availableAt ?? .distantPast, before.addingTimeInterval(60))
+    XCTAssertLessThanOrEqual(availableAt ?? .distantFuture, Date().addingTimeInterval(60))
+    // The retry reads the ID card again, so nothing of this run is kept.
+    verify(mocks.pinSessionInteractor, times(1)).clear()
+    verify(mocks.analyticsController).endTrace(
+      finalAttributes: equal(to: [AnalyticsConstants.TraceAttribute.errorCode: "429"]),
+      errorDescription: any()
+    )
+  }
+
+  func testPerformWalletRegistration_WhenRateLimitedRetryTapped_ThenRestartsIssuanceFromTheOnboardingCard() async {
+    let (sut, mocks) = makeFailingSUT(
+      throwing: NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"])
+    )
+    await sut.issueCredentials()
 
     sut.errorPopupViewModel.onConfirm()
 
-    // The loading screen has nothing to stay on, so "Got it" keeps leaving the flow.
     XCTAssertFalse(sut.isErrorPopupVisible)
+    verify(mocks.router).popTo(with: equal(to: .featureIssuanceModule(.issuanceOnboardingCardView)))
+    verify(mocks.addDocumentInteractor, times(1)).getCredentials(docTypeIdentifier: any(), any(), privateKey: any())
+  }
+
+  func testPerformWalletRegistration_WhenRateLimitedGotItTapped_ThenClearsPinSessionEndsTraceAndLeaves() async {
+    let (sut, mocks) = makeFailingSUT(
+      throwing: NetworkError.httpError(code: 429, data: nil, headers: ["Retry-After": "60"])
+    )
+    await sut.issueCredentials()
+
+    sut.errorPopupViewModel.onCancel()
+
+    XCTAssertFalse(sut.isErrorPopupVisible)
+    verify(mocks.pinSessionInteractor, times(1)).clear()
+    verify(mocks.analyticsController).endTrace(
+      finalAttributes: equal(to: [AnalyticsConstants.TraceAttribute.errorCode: "429"]),
+      errorDescription: any()
+    )
+    verify(mocks.addDocumentInteractor, times(1)).getCredentials(docTypeIdentifier: any(), any(), privateKey: any())
     verify(mocks.router).popTo(with: any())
+  }
+
+  func testPerformWalletRegistration_WhenRateLimitedWithoutRetryAfter_ThenRetryIsAvailableAtOnce() async {
+    let (sut, _) = makeFailingSUT(throwing: NetworkError.httpError(code: 429, data: nil, headers: nil))
+
+    await sut.issueCredentials()
+
+    XCTAssertTrue(sut.isErrorPopupVisible)
+    XCTAssertNil(sut.errorPopupViewModel.primaryButtonAvailableAt)
   }
 
   func testPerformWalletRegistration_WhenIssuanceCallTimesOut_ThenSlowInternetPopup() async {

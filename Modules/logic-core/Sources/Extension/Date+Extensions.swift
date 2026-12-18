@@ -39,24 +39,6 @@ extension Date {
     return self < Date()
   }
   
-  public static func convertISO8601String(
-    _ input: String,
-    to outputFormat: String = "dd.MM.yyyy",
-    locale: Locale = Locale(identifier: "de_DE")
-  ) -> String? {
-    let isoFormatter = ISO8601DateFormatter()
-    isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-    guard let date = isoFormatter.date(from: input) ?? ISO8601DateFormatter().date(from: input) else {
-        return nil
-    }
-
-    let outputFormatter = DateFormatter()
-    outputFormatter.locale = locale
-    outputFormatter.dateFormat = outputFormat
-    return outputFormatter.string(from: date)
-  }
-  
   public func formatDate(format: String = "yyyy-dd-MM HH:mm:ss") -> String {
     let formatter = DateFormatter()
     formatter.dateFormat = format

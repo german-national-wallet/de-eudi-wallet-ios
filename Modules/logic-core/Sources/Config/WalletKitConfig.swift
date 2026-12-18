@@ -19,6 +19,7 @@ import EudiWalletKit
 import EudiEtsi1196x2
 import MdocSecurity18013
 import OpenID4VCI
+import enum OpenID4VP.ErrorDispatchPolicy
 
 protocol WalletKitConfig: Sendable {
 
@@ -38,8 +39,8 @@ protocol WalletKitConfig: Sendable {
   var vpConfig: OpenId4VpConfiguration { get }
 
   /**
-   * Trust configuration: ETSI LoTE (List of Trusted Entities) trust sources,
-   * verification-context mappings and trust policies used for reader / issuer validation.
+   * Trust configuration: bundled trust anchors per verification context,
+   * doc-type mappings and trust policies used for reader / issuer validation.
    */
   var trustConfiguration: TrustConfiguration { get }
 
@@ -77,15 +78,26 @@ struct WalletKitConfigImpl: WalletKitConfig {
   let configLogic: ConfigLogic
   let walletKitAttestationProvider: WalletAttestationsProvider
   let vciRedirectURI: String
+  // Stored so the status-list cache is created once, not on every access.
+  let trustConfiguration: TrustConfiguration
 
   init(
     configLogic: ConfigLogic,
     walletKitAttestationProvider: WalletAttestationsProvider,
-    vciRedirectURI: String = "VCI_REDIRECT_URI".valueFromBundle
+    vciRedirectURI: String = "VCI_REDIRECT_URI".valueFromBundle,
+    certificatesBundle: Bundle = .main,
+    logger: Logging? = nil
   ) {
     self.configLogic = configLogic
     self.walletKitAttestationProvider = walletKitAttestationProvider
     self.vciRedirectURI = vciRedirectURI
+    self.trustConfiguration = Self.makeTrustConfiguration(
+      anchorsPerContext: Self.anchorsPerContext(
+        access: Self.accessCertificates(in: certificatesBundle, logger: logger),
+        registration: Self.registrationCertificates(in: certificatesBundle, logger: logger)
+      ),
+      pidAnchors: Self.pidCertificates(in: certificatesBundle, logger: logger)
+    )
   }
 
   var userAuthenticationRequired: Bool {
@@ -114,7 +126,8 @@ struct WalletKitConfigImpl: WalletKitConfig {
         requireDpop: true,
         issuerMetadataPolicy: trustConfiguration.issuerMetadataPolicy,
         validateRegistrationCertificate: true,
-        encryptionSupportConfig: Self.responseEncryptionConfig
+        encryptionSupportConfig: Self.responseEncryptionConfig,
+        authorizationFlowHandler: WebAuthenticationFlowHandler()
       )
     ]
     return openId4VciConfigurations.reduce(
@@ -147,45 +160,92 @@ struct WalletKitConfigImpl: WalletKitConfig {
     .init(
       clientIdSchemes: [.x509SanDns, .x509Hash],
       preferredResponseMode: .directPostJWT,
-      validateRegistrationCertificate: true
+      validateRegistrationCertificate: true,
+      errorDispatchPolicy: Self.errorDispatchPolicy(for: AppBuildVariant.current)
     )
   }
 
-  private static let crlChecker = CRLRevocationChecker()
+  static func errorDispatchPolicy(for variant: AppBuildVariant) -> ErrorDispatchPolicy {
+    switch variant {
+    case .DEV, .SANDBOX: .allClients
+    case .STAGING, .PROD: .onlyAuthenticatedClients
+    }
+  }
 
-  var trustConfiguration: TrustConfiguration {
-    let loteLocations = SupportedLists<NSString>(
-      pidProviders: "https://trustedlist.serviceproviders.eudiw.dev/LOTE/json/PIDProviders.jwt",
-      walletProviders: nil,
-      wrpacProviders: "https://trustedlist.serviceproviders.eudiw.dev/LOTE/json/WRPACProviders.jwt",
-      wrprcProviders: nil,
-      pubEaaProviders: "https://trustedlist.serviceproviders.eudiw.dev/LOTE/json/PubEAAProviders.jwt",
-      qeaProviders: nil,
-      eaaProviders: [:]
-    )
+  static let crlChecker = CRLRevocationChecker()
 
-    let classifications: EtsiContextTypeMappings = [
-      DocumentTypeIdentifier.mDocPid.rawValue: .pid,
-      DocumentTypeIdentifier.sdJwtPid.rawValue: .pid
+  static let accessCertificatesDirectory = "Wallet/Certificates/access"
+  static let registrationCertificatesDirectory = "Wallet/Certificates/registration"
+  static let pidCertificatesDirectory = "Wallet/Certificates/pid"
+
+  static func accessCertificates(in bundle: Bundle, logger: Logging? = nil) -> [Data] {
+    certificates(in: bundle, subdirectory: accessCertificatesDirectory, logger: logger)
+  }
+
+  static func registrationCertificates(in bundle: Bundle, logger: Logging? = nil) -> [Data] {
+    certificates(in: bundle, subdirectory: registrationCertificatesDirectory, logger: logger)
+  }
+
+  static func pidCertificates(in bundle: Bundle, logger: Logging? = nil) -> [Data] {
+    certificates(in: bundle, subdirectory: pidCertificatesDirectory, logger: logger)
+  }
+
+  private static func certificates(in bundle: Bundle, subdirectory: String, logger: Logging?) -> [Data] {
+    (bundle.urls(forResourcesWithExtension: "der", subdirectory: subdirectory) ?? [])
+      .sorted { $0.lastPathComponent < $1.lastPathComponent }
+      .compactMap { url in
+        guard let data = try? Data(contentsOf: url) else {
+          logger?.e("trust: could not read anchor \(subdirectory)/\(url.lastPathComponent), skipping it")
+          return nil
+        }
+        return data
+      }
+  }
+
+  // The three reader contexts are always present, so an empty folder fails closed.
+  static func anchorsPerContext(access: [Data], registration: [Data]) -> [EtsiContextType: [Data]] {
+    [
+      .wrpac: access,
+      .wrprc: registration,
+      .wrprcStatus: registration
     ]
-    return TrustConfiguration(
+  }
+
+  // A superset of `DocumentTypeIdentifier.isPID`, as on Android: `urn:eudi:pid:1` is checked too, which only checks more.
+  static let pidDocTypes: Set<String> = [
+    DocumentTypeIdentifier.mDocPid.rawValue,
+    "urn:eudi:pid:1",
+    DocumentTypeIdentifier.sdJwtPid.rawValue
+  ]
+
+  // A PID chain must lead to a bundled PID Provider CA, be unexpired and pass the CRL check of its distribution
+  // points (unlike Android, which skips revocation). Bundled anchors get no ETSI end-entity profile, so the PID
+  // QCType is not required. The PID CRLs are served over HTTP, see the CRL hosts in NSAppTransportSecurity.
+  static func makeTrustConfiguration(
+    anchorsPerContext: [EtsiContextType: [Data]],
+    pidAnchors: [Data],
+    crlChecker: CRLRevocationChecker = WalletKitConfigImpl.crlChecker
+  ) -> TrustConfiguration {
+    TrustConfiguration(
       trustSource: .staticList(
         StaticListTrustSource(
-          rootCertificates: staticRootCertificates,
+          anchorsPerContext: anchorsPerContext,
+          // No issued-document classification here, so issuer chains are never checked against the bundled reader CAs.
+          contextTypeMappings: [:],
           revocationPolicy: .crlOnly,
-          crlChecker: Self.crlChecker
+          crlChecker: crlChecker
         )
       ),
-      fallbackTrustSource: .etsi(
-        EtsiTrustSource(
-          loteLocations: loteLocations,
-          contextTypeMappings: classifications,
+      fallbackTrustSource: .staticList(
+        StaticListTrustSource(
+          anchorsPerContext: [.pid: pidAnchors],
+          contextTypeMappings: EtsiContextTypeMappings(uniqueKeysWithValues: pidDocTypes.map { ($0, .pid) }),
           revocationPolicy: .crlOnly,
-          crlChecker: Self.crlChecker
+          crlChecker: crlChecker
         )
       ),
-      // No trust anchor is configured for the PID signer yet, so issued-document chains are only logged
       defaultPolicy: .warning,
+      docTypePolicies: Dictionary(uniqueKeysWithValues: pidDocTypes.map { ($0, .enforce) }),
       // Applies to credential offers, including EAA issuers; the PID issuer reuses `issuerMetadataPolicy` in `vciConfig`
       requireSignedMetadata: true,
       statusTrustPolicy: .enforce,
@@ -193,15 +253,6 @@ struct WalletKitConfigImpl: WalletKitConfig {
       wrprcVpTrustPolicy: .enforce,
       wrprcVciTrustPolicy: .enforce
     )
-  }
-
-  var staticRootCertificates: [Data] {
-    guard let certificateURLs = Bundle.main.urls(forResourcesWithExtension: "der", subdirectory: "Wallet/Certificates") else {
-      return []
-    }
-    return certificateURLs
-      .filter { !$0.lastPathComponent.hasPrefix("pidp-tls-pin-") }
-      .compactMap { try? Data(contentsOf: $0) }
   }
 
   var documentStorageServiceName: String {

@@ -35,6 +35,7 @@ public final class RWSCARepositoryImpl: RWSCARepository {
   private let networkManager: NetworkManager
   private let httpSignatureService: HTTPSignatureService
   private let secureEnclaveController: SecureEnclaveController
+  private let responseSignatureVerifier: HTTPResponseSignatureVerifier
   private let logger: Logging?
   private let lock = NSLock()
   /// Caching the rwsca public key for pin public key encryption during app run to only fetch it once
@@ -44,11 +45,13 @@ public final class RWSCARepositoryImpl: RWSCARepository {
     networkManager: NetworkManager,
     httpSignatureService: HTTPSignatureService,
     secureEnclaveController: SecureEnclaveController,
+    responseSignatureVerifier: HTTPResponseSignatureVerifier,
     logger: Logging? = nil
   ) {
     self.networkManager = networkManager
     self.httpSignatureService = httpSignatureService
     self.secureEnclaveController = secureEnclaveController
+    self.responseSignatureVerifier = responseSignatureVerifier
     self.logger = logger
   }
 
@@ -60,7 +63,13 @@ public final class RWSCARepositoryImpl: RWSCARepository {
   public func fetchPinEncryptionKey() async throws -> ECPublicKey {
     if let key = lock.withLock({ cachedPinEncryptionKey }) { return key }
     let result = try await networkManager.execute(with: RWSCAWiMetaDataRequest(), parameters: nil)
-    let key = try (decodeResponse(from: result.data) as RWSCAWiMetaDataResponse).rwscaPinEncPubk
+    try verifyResponseSignature(
+      of: result,
+      method: NetworkMethod.GET.rawValue,
+      path: RWSCAConstants.Path.wiMetaData,
+      authChallenge: nil
+    )
+    let key = try (decodeResponse(from: result.data) as RWSCAWiMetaDataResponse).rwscaWiEncPubk
     lock.withLock { cachedPinEncryptionKey = key }
     return key
   }
@@ -100,6 +109,9 @@ public final class RWSCARepositoryImpl: RWSCARepository {
   }
 
   public func startPinSession(mdvmToken: String, challenge: String, privateKey: SecKey, pinPrivateKey: SecKey, rwscaID: String, pinEncryptionKey: ECPublicKey) async throws -> RWSCAPinSessionResponse {
+    let decrypter = EphemeralJWEDecrypter()
+    let body = try JSONEncoder().encode(RWSCAStartPinSessionPayload(wiRwscaEncPubk: decrypter.publicKeyDERBase64))
+    let contentDigest = httpSignatureService.createContentDigest(for: body)
     let headers = try makeSignatureHeaders(
       context: HTTPMessageSigningContext(
         method: RWSCAConstants.Header.Method.post,
@@ -107,9 +119,13 @@ public final class RWSCARepositoryImpl: RWSCARepository {
         headers: [
           RWSCAConstants.Header.authChallenge: challenge,
           RWSCAConstants.Header.mdvmToken: mdvmToken,
-          RWSCAConstants.Header.rwscaAccountId: rwscaID
+          RWSCAConstants.Header.rwscaAccountId: rwscaID,
+          RWSCAConstants.Header.contentDigest: contentDigest
         ],
-        contentTypeHeader: nil
+        contentTypeHeader: HTTPHeader(
+          name: RWSCAConstants.Header.contentType,
+          value: RWSCAConstants.Header.ContentType.json
+        )
       ),
       signatures: [
         HTTPMessageSignature(
@@ -132,25 +148,28 @@ public final class RWSCARepositoryImpl: RWSCARepository {
 
     let result = try await networkManager.execute(
       with: RWSCAPinSessionRequest(
-        body: nil,
+        body: body,
         additionalHeaders: headers,
         path: RWSCAConstants.Path.startPinSession
       ),
       parameters: nil
     )
+    try verifyResponseSignature(of: result, path: RWSCAConstants.Path.startPinSession, authChallenge: challenge)
 
     let response: RWSCAPinSessionResponse = try decodeResponse(from: result.data)
-    return response
+    return try decryptPinSessionToken(in: response, with: decrypter)
   }
 
   public func initializePinAndStartPinSession(mdvmToken: String, challenge: String, rwscaID: String, pinPrivateKey: SecKey, mdvmPrivateKey: SecKey, pinEncryptionKey: ECPublicKey) async throws -> RWSCAPinSessionResponse {
     let pinPublicKey = try secureEnclaveController.getPublicKeyInfo(from: pinPrivateKey)
+    let decrypter = EphemeralJWEDecrypter()
     let payload = RWSCAInitializePinAndStartPinSessionPayload(
       wiRwscaPinPubk: try encrypt(
         P256.Signing.PublicKey(x963Representation: pinPublicKey.x963).derRepresentation,
         type: RWSCAConstants.JWEType.pinPublicKey,
         with: pinEncryptionKey
-      )
+      ),
+      wiRwscaEncPubk: decrypter.publicKeyDERBase64
     )
     let body = try JSONEncoder().encode(payload)
     let contentDigest = httpSignatureService.createContentDigest(for: body)
@@ -196,9 +215,10 @@ public final class RWSCARepositoryImpl: RWSCARepository {
       ),
       parameters: nil
     )
+    try verifyResponseSignature(of: result, path: RWSCAConstants.Path.initializePinAndStartPinSession, authChallenge: challenge)
 
     let response: RWSCAPinSessionResponse = try decodeResponse(from: result.data)
-    return response
+    return try decryptPinSessionToken(in: response, with: decrypter)
   }
 
   public func createKeys(
@@ -255,7 +275,16 @@ public final class RWSCARepositoryImpl: RWSCARepository {
     mdvmPrivateKey: SecKey,
     payload: RWSCASignDataPayload
   ) async throws -> RWSCASignDataResponse {
-    let body = try JSONEncoder().encode(payload)
+    let encryptedPinSessionToken = try encrypt(
+      Data(pinSessionToken.utf8),
+      type: RWSCAConstants.JWEType.pinSessionTokenRequest,
+      with: try await fetchPinEncryptionKey()
+    )
+    let body = try JSONEncoder().encode(RWSCASignDataPayload(
+      rwscaWIWrappedPrvk: payload.rwscaWIWrappedPrvk,
+      wiKeyBindingDataHash: payload.wiKeyBindingDataHash,
+      rwscaPinSessionToken: encryptedPinSessionToken
+    ))
     let contentDigest = httpSignatureService.createContentDigest(for: body)
     // signData combines the MDVM possession-factor signature with the short-lived PIN session token.
     let headers = try makeSignatureHeaders(
@@ -266,7 +295,6 @@ public final class RWSCARepositoryImpl: RWSCARepository {
           RWSCAConstants.Header.authChallenge: challenge,
           RWSCAConstants.Header.mdvmToken: mdvmToken,
           RWSCAConstants.Header.rwscaAccountId: rwscaID,
-          RWSCAConstants.Header.rwscaPinSessionToken: pinSessionToken,
           RWSCAConstants.Header.contentDigest: contentDigest
         ],
         contentTypeHeader: HTTPHeader(
@@ -346,15 +374,23 @@ public final class RWSCARepositoryImpl: RWSCARepository {
     }
 
     if let errorResponse = try? JSONDecoder().decode(MDVMErrorResponse.self, from: data) {
-      if [RWSCAServerErrorCode.signatureVerificationFailure, RWSCAServerErrorCode.malformedPinPubKey].contains(errorResponse.code) {
+      if [
+        RWSCAServerErrorCode.signatureVerificationFailure,
+        RWSCAServerErrorCode.malformedPinPubKey,
+        RWSCAServerErrorCode.unknownEncryptionKid
+      ].contains(errorResponse.code) {
         lock.withLock { cachedPinEncryptionKey = nil }
       }
       logger?.e("RWSCA serverError code=\(errorResponse.code) traceID=\(errorResponse.traceID ?? "")")
-      throw RWSCARepositoryError.serverError(
+      let serverError = RWSCARepositoryError.serverError(
         code: errorResponse.code,
         description: errorResponse.description,
         traceID: errorResponse.traceID ?? ""
       )
+      if errorResponse.code == RWSCAServerErrorCode.pinVerificationFailed {
+        throw RWSCAPinVerificationError(backendError: serverError, tryCounter: errorResponse.tryCounter)
+      }
+      throw serverError
     }
 
     do {
@@ -362,6 +398,38 @@ public final class RWSCARepositoryImpl: RWSCARepository {
     } catch {
       throw RWSCARepositoryError.decodingFailed
     }
+  }
+
+  private func decryptPinSessionToken(
+    in response: RWSCAPinSessionResponse,
+    with decrypter: EphemeralJWEDecrypter
+  ) throws -> RWSCAPinSessionResponse {
+    do {
+      return RWSCAPinSessionResponse(
+        rwscaPinSessionToken: try decrypter.decrypt(
+          response.rwscaPinSessionToken,
+          type: RWSCAConstants.JWEType.pinSessionTokenResponse
+        )
+      )
+    } catch {
+      logger?.e("RWSCA PIN session token decryption failed")
+      throw error
+    }
+  }
+
+  private func verifyResponseSignature(
+    of response: NetworkResponse,
+    method: String = RWSCAConstants.Header.Method.post,
+    path: String,
+    authChallenge: String?
+  ) throws {
+    try responseSignatureVerifier.verify(
+      response,
+      label: RWSCAConstants.Signature.nameResponseSig,
+      method: method,
+      path: "/\(path)",
+      authChallenge: authChallenge
+    )
   }
 
   private func encrypt(_ data: Data, type: String, with key: ECPublicKey) throws -> String {

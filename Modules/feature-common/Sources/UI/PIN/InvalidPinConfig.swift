@@ -21,6 +21,7 @@ public extension UIConfig {
     public let primaryButtonTitle: LocalizableStringKey
     public let secondaryButtonTitle: LocalizableStringKey?
     public let pinScreenType: PINScreenType?
+    public let onCancelFlow: (@Sendable () -> Void)?
 
     public var log: String {
       return "title: \(title.toString)" +
@@ -38,6 +39,7 @@ public extension UIConfig {
       primaryButtonTitle: LocalizableStringKey,
       secondaryButtonTitle: LocalizableStringKey? = nil,
       pinScreenType: PINScreenType? = nil,
+      onCancelFlow: (@Sendable () -> Void)? = nil
     ) {
       self.title = title
       self.caption = caption
@@ -48,6 +50,7 @@ public extension UIConfig {
       self.primaryButtonTitle = primaryButtonTitle
       self.secondaryButtonTitle = secondaryButtonTitle
       self.pinScreenType = pinScreenType
+      self.onCancelFlow = onCancelFlow
     }
   }
 }

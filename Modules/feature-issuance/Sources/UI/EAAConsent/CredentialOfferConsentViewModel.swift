@@ -98,7 +98,7 @@ final class CredentialOfferConsentViewModel<Router: RouterHost>: ViewModel<Route
             isLoading: false,
             initialized: true,
             error: .init(
-              description: .custom(error.localizedDescription),
+              error: error,
               cancelAction: self.cancelIssuance(),
               action: { [weak self] in
                 self?.retryInitialize()

@@ -38,6 +38,7 @@ public struct IssuanceSnapshot: Codable, Equatable, Sendable {
   public let issuerDisplay: [DisplayMetadata]?
   public let claims: [Claim]
   public let registration: Registration?
+  public let selectivelyDisclosableClaimCount: Int?
 
   public init(
     transactionIdentifier: String,
@@ -46,7 +47,8 @@ public struct IssuanceSnapshot: Codable, Equatable, Sendable {
     display: [DisplayMetadata]?,
     issuerDisplay: [DisplayMetadata]?,
     claims: [Claim],
-    registration: Registration?
+    registration: Registration?,
+    selectivelyDisclosableClaimCount: Int? = nil
   ) {
     self.transactionIdentifier = transactionIdentifier
     self.time = time
@@ -55,6 +57,7 @@ public struct IssuanceSnapshot: Codable, Equatable, Sendable {
     self.issuerDisplay = issuerDisplay
     self.claims = claims
     self.registration = registration
+    self.selectivelyDisclosableClaimCount = selectivelyDisclosableClaimCount
   }
 }
 
@@ -82,7 +85,12 @@ public extension IssuanceSnapshot {
 
   private static let issuancePrefix = "issuance:"
 
-  init(document: any DocClaimsDecodable, registration: WrpRegistrationPolicy?, time: Date = Date()) {
+  init(
+    document: any DocClaimsDecodable,
+    registration: WrpRegistrationPolicy?,
+    selectivelyDisclosableClaimCount: Int? = nil,
+    time: Date = Date()
+  ) {
     self.init(
       transactionIdentifier: Self.transactionIdentifier(forDocumentId: document.id),
       time: time,
@@ -92,7 +100,8 @@ public extension IssuanceSnapshot {
       claims: Self.flatten(document.docClaims, parent: []),
       registration: registration.map {
         Registration(privacyPolicy: $0.privacyPolicy, supportURI: $0.supportURI, infoURI: $0.infoURI)
-      }
+      },
+      selectivelyDisclosableClaimCount: selectivelyDisclosableClaimCount
     )
   }
 

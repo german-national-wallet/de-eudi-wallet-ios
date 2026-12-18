@@ -4,6 +4,23 @@
 <dict>
 	<key>NSAppTransportSecurity</key>
 	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>crl.d-trust.net</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<false/>
+			</dict>
+			<key>crl.pid-provider.bundesdruckerei.de</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<false/>
+			</dict>
+		</dict>
 		<key>NSRequiresNIAPTLSPackageVersion</key>
 		<string>FCP_v2.1</string>
 	</dict>
@@ -48,6 +65,8 @@
 	</array>
 	<key>BURGERAMT_SERVICE_LINK</key>
 	<string>$(BURGERAMT_SERVICE_LINK)</string>
+	<key>AUSWEISAPP_STORE_LINK</key>
+	<string>$(AUSWEISAPP_STORE_LINK)</string>
 	<key>PRIVACY_POLICY_LINK_EN</key>
 	<string>$(PRIVACY_POLICY_LINK_EN)</string>
 	<key>PRIVACY_POLICY_LINK_DE</key>
@@ -76,6 +95,10 @@
 	<string>$(FAQ_DATA_PROTECTION_LINK_EN)</string>
 	<key>FAQ_DATA_PROTECTION_LINK_DE</key>
 	<string>$(FAQ_DATA_PROTECTION_LINK_DE)</string>
+	<key>FAQ_TROUBLESHOOTING_LINK_EN</key>
+	<string>$(FAQ_TROUBLESHOOTING_LINK_EN)</string>
+	<key>FAQ_TROUBLESHOOTING_LINK_DE</key>
+	<string>$(FAQ_TROUBLESHOOTING_LINK_DE)</string>
 	<key>ABOUT_LINK_EN</key>
 	<string>$(ABOUT_LINK_EN)</string>
 	<key>ABOUT_LINK_DE</key>
@@ -86,8 +109,14 @@
 	<string>$(ACCESSIBILITY_STATEMENT_LINK_DE)</string>
 	<key>REPORT_ISSUE_URL</key>
 	<string>$(REPORT_ISSUE_URL)</string>
-	<key>SUPPORT_FORM_LINK</key>
-	<string>$(SUPPORT_FORM_LINK)</string>
+	<key>SUPPORT_FORM_LINK_EN</key>
+	<string>$(SUPPORT_FORM_LINK_EN)</string>
+	<key>SUPPORT_FORM_LINK_DE</key>
+	<string>$(SUPPORT_FORM_LINK_DE)</string>
+	<key>REPORT_BARRIER_FORM_LINK_EN</key>
+	<string>$(REPORT_BARRIER_FORM_LINK_EN)</string>
+	<key>REPORT_BARRIER_FORM_LINK_DE</key>
+	<string>$(REPORT_BARRIER_FORM_LINK_DE)</string>
 	<key>TERMS_AND_CONDITIONS_LINK_EN</key>
 	<string>$(TERMS_AND_CONDITIONS_LINK_EN)</string>
 	<key>TERMS_AND_CONDITIONS_LINK_DE</key>

@@ -94,12 +94,40 @@ final class IssuanceLoadingViewModel<Router: RouterHost>: ViewModel<Router, Issu
     }
   }
 
-  func configureErrorPopupViewModel(transportFailure: TransportFailure) {
-    // No retry here <- the PIN session is gone
-    errorPopupViewModel.configure(transportFailure: transportFailure) { [weak self] in
+  func configureErrorPopupViewModel(mdvmError: MDVMError, fallbackTraceID: String = "") {
+    errorPopupViewModel.configure(
+      mdvmError: mdvmError,
+      analyticsTraceId: fallbackTraceID,
+      onLogConsent: analyticsController.sendRecentLogs(traceID:)
+    ) { [weak self] in
       self?.isErrorPopupVisible = false
       self?.cancelToDashboard()
     }
+  }
+
+  func configureErrorPopupViewModel(transportFailure: TransportFailure) {
+    // The authorization code may already be spent, so a retry reads the ID card again.
+    let isRateLimited = transportFailure.kind == .rateLimited
+    errorPopupViewModel.configure(
+      transportFailure: transportFailure,
+      retry: isRateLimited ? { [weak self] in
+        self?.isErrorPopupVisible = false
+        self?.router.restartIssuance()
+      } : nil,
+      dismiss: { [weak self] in
+        self?.isErrorPopupVisible = false
+        self?.cancelToDashboard()
+      },
+      retryAfterCountdown: isRateLimited
+    )
+  }
+
+  private func endTrace(for failure: TransportFailure) {
+    var errorAttributes: [String: String] = [:]
+    if let statusCode = failure.statusCode {
+      errorAttributes[AnalyticsConstants.TraceAttribute.errorCode] = String(statusCode)
+    }
+    analyticsController.endTrace(finalAttributes: errorAttributes, errorDescription: String(describing: failure))
   }
 
   func configureIssuanceRestartPopupViewModel() {
@@ -159,14 +187,7 @@ final class IssuanceLoadingViewModel<Router: RouterHost>: ViewModel<Router, Issu
       guard let failure = TransportFailure.find(in: error) else { return }
       logger?.e("Wallet registration failed (transport): \(failure)")
       pinSessionInteractor.clear()
-      var errorAttributes: [String: String] = [:]
-      if let statusCode = failure.statusCode {
-        errorAttributes[AnalyticsConstants.TraceAttribute.errorCode] = String(statusCode)
-      }
-      analyticsController.endTrace(
-        finalAttributes: errorAttributes,
-        errorDescription: String(describing: failure)
-      )
+      endTrace(for: failure)
       isErrorPopupVisible = true
       configureErrorPopupViewModel(transportFailure: failure)
     } catch let error where error.isGrantRejection {
@@ -175,6 +196,22 @@ final class IssuanceLoadingViewModel<Router: RouterHost>: ViewModel<Router, Issu
       _ = analyticsController.endTrace(finalAttributes: [:], errorDescription: "PAR expired")
       isErrorPopupVisible = true
       configureIssuanceRestartPopupViewModel()
+    } catch let error where MDVMError.find(in: error) != nil {
+      guard let mdvmError = MDVMError.find(in: error) else { return }
+      logger?.e("Wallet registration failed (MDVMError) code=\(mdvmError.errorCode) traceID=\(mdvmError.traceId)")
+      pinSessionInteractor.clear()
+      let backendError = mdvmError.backendError
+      var errorAttributes = [AnalyticsConstants.TraceAttribute.errorCode: backendError.errorCode]
+      if !backendError.traceId.isEmpty {
+        errorAttributes[AnalyticsConstants.TraceAttribute.serverTraceID] = backendError.traceId
+      }
+      let analyticsTraceID = analyticsController.endTrace(
+        finalAttributes: errorAttributes,
+        errorDescription: String(describing: error)
+      ) ?? ""
+      guard !mdvmError.isBlocking else { return }
+      isErrorPopupVisible = true
+      configureErrorPopupViewModel(mdvmError: mdvmError, fallbackTraceID: analyticsTraceID)
     } catch let error as RWSCARepositoryError {
       logger?.e("Wallet registration failed (RWSCARepositoryError): \(error)")
       pinSessionInteractor.clear()

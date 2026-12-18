@@ -6,6 +6,7 @@
 @_exported import logic_resources
 import logic_api
 import logic_core
+import logic_analytics
 
 @Copyable
 public struct PINViewState: ViewState {
@@ -33,6 +34,7 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
   let issuanceCancellationInteractor: IssuanceCancellationInteractor
   let connectivityMonitor: NetworkConnectivityMonitor
   let presentationOriginStore: PresentationOriginStore
+  let analyticsController: AnalyticsController
   let logger: Logging?
   private let onClose: (@MainActor () -> Void)?
 
@@ -50,6 +52,7 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
     issuanceCancellationInteractor: IssuanceCancellationInteractor,
     connectivityMonitor: NetworkConnectivityMonitor,
     presentationOriginStore: PresentationOriginStore,
+    analyticsController: AnalyticsController,
     logger: Logging?,
     onClose: (@MainActor () -> Void)? = nil
   ) {
@@ -68,6 +71,7 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
     self.issuanceCancellationInteractor = issuanceCancellationInteractor
     self.connectivityMonitor = connectivityMonitor
     self.presentationOriginStore = presentationOriginStore
+    self.analyticsController = analyticsController
     self.logger = logger
 
     super.init(
@@ -109,7 +113,7 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
     prefsController.remove(forKey: .invalidPinResponse)
     
     if invalidPINResponse.tryAllowedAfter?.isInFuture() != true {
-      errorMessage = LocalizableStringKey.walletPinWrongEntry.toString
+      errorMessage = wrongWalletPinMessage(tryCounter: invalidPINResponse.tryCounter)
     }
   }
   
@@ -155,47 +159,6 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
     )
   }
   
-  func onCanCorrect() {
-      let config = UIConfig.Success(
-        title: UIConfig.Success.Title(value: .canCorrect),
-        description: .canCorrectDescription,
-        buttons: [],
-        visualKind: .defaultIcon,
-        nextRoute: .pop,
-        viewType: .canCorrect
-      )
-    self.router.push(with:
-        .featureIssuanceCardModule(
-          .issuanceSuccessView(
-            config: config,
-            callback: { @MainActor in
-              self.router.push(
-                with: .featureIssuanceModule(
-                  .pinView(
-                    config: UIConfig.Biometry(
-                      navigationTitle: .issuanceEidPinEntryTitle,
-                      caption: nil,
-                      primaryButtonTitle: .canCorrectPrimButton,
-                      quickPinOnlyCaption: .space,
-                      navigationSuccessType: .pop,
-                      navigationErrorScreen: .push(self.getErrorRoute()),
-                      navigationBackType: .pop,
-                      isPreAuthorization: false,
-                      shouldInitializeBiometricOnCreate: true,
-                      invalidPinTitle: .invalidQuickPin,
-                      pinScreenType: .eidPinAfterCanFlow,
-                      imageIcon: Theme.shared.image.personalausweisLogo,
-                      imageSize: CGSize(width: 105.0089, height: 144.0464),
-                      quickPinSize: 6
-                    ),
-                    onPinEntered: self.onPinEntered,
-                    issuanceVerificationInteractor: self.issuanceVarificationInteractor
-                  )
-                )
-              )
-            })))
-  }
-
   public func doNavigation(navigationType: UIConfig.ThreeWayNavigationType) {
     switch navigationType {
     case .popTo(let route):
@@ -232,11 +195,16 @@ public final class PINViewModel<Router: RouterHost>: ViewModel<Router, PINViewSt
   }
 
   public func handleCloseButton() {
+    if let onCancelFlow = onPinEntered?.onCancelFlow {
+      onCancelFlow()
+      return
+    }
     switch viewState.config.pinScreenType {
-      case .issueEidPinFlow:
-        router.cancelToStart()
+      case .transportPinFlow, .issueEidPinFlow, .eidPinRetryFlow, .eidCanFlow, .eidPinAfterCanFlow:
+        abandonIssuance()
+        router.cancelToDashboard()
 
-      case .setupWalletPinflow, .confirmNewWalletPinFlow, .eidPinRetryFlow:
+      case .setupWalletPinflow, .confirmNewWalletPinFlow:
         abandonIssuance()
         router.cancelToStart()
 

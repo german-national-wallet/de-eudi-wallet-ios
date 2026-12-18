@@ -71,9 +71,10 @@ final class ActivitiesInteractorImpl: ActivitiesInteractor {
     do {
       let entry = try await transactionLogController.fetchTransactionLog(with: id)
       let snapshots = await loadSnapshots()
+      let totalClaimCounts = await totalClaimCounts(for: entry, snapshots: snapshots)
       return .success(
         entry.toDetail(
-          totalClaimCounts: totalClaimCounts(for: entry, snapshots: snapshots),
+          totalClaimCounts: totalClaimCounts,
           credentialNames: credentialNames(snapshots),
           claimNames: claimNames(for: entry, snapshots: snapshots),
           credentialDisplays: credentialDisplays(for: entry, snapshots: snapshots),
@@ -155,18 +156,20 @@ final class ActivitiesInteractorImpl: ActivitiesInteractor {
     Set((presentation.listOfClaimsPresented + presentation.listOfClaimsRequested).map(\.credentialIdentifier))
   }
 
-  private func totalClaimCounts(for entry: TransactionEntry, snapshots: ActivitySnapshots) -> [String: Int] {
+  private func totalClaimCounts(for entry: TransactionEntry, snapshots: ActivitySnapshots) async -> [String: Int] {
     guard case .presentation(let presentation) = entry else { return [:] }
     let identifiers = involvedCredentials(presentation)
     guard !identifiers.isEmpty else { return [:] }
     var counts: [String: Int] = [:]
     for identifier in identifiers {
       if let snapshot = snapshots.latestByCredential[identifier] {
-        counts[identifier] = snapshot.leafClaimCount
+        counts[identifier] = snapshot.selectivelyDisclosableClaimCount ?? snapshot.leafClaimCount
       }
     }
     for document in walletKitController.fetchIssuedDocuments() where identifiers.contains(document.docType) {
-      counts[document.docType] = document.docClaims.leafCount
+      if let count = await walletKitController.selectivelyDisclosableClaimCount(for: document) {
+        counts[document.docType] = count
+      }
     }
     return counts
   }

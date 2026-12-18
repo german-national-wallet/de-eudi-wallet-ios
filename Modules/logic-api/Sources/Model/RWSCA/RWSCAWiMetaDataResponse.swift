@@ -6,9 +6,9 @@
 import JOSESwift
 
 struct RWSCAWiMetaDataResponse: Decodable {
-  let rwscaPinEncPubk: ECPublicKey
+  let rwscaWiEncPubk: ECPublicKey
 
   enum CodingKeys: String, CodingKey {
-    case rwscaPinEncPubk = "rwsca_pin_enc_pubk"
+    case rwscaWiEncPubk = "rwsca_wi_enc_pubk"
   }
 }

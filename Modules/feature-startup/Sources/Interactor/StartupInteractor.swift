@@ -45,7 +45,7 @@ public protocol StartupInteractor {
 final class StartupInteractorImpl: StartupInteractor {
 
   /// Increment on breaking local storage changes: any change wipes the wallet on the next launch, like CURRENT_APP_DATA_VERSION on Android
-  static let currentAppDataVersion = 2
+  static let currentAppDataVersion = 3
 
   private let walletKitController: WalletKitController
   private let quickPinInteractor: QuickPinInteractor
@@ -135,6 +135,7 @@ final class StartupInteractorImpl: StartupInteractor {
       prefsController.remove(forKey: .hasAcceptedPrivacyPolicy)
       prefsController.remove(forKey: .hasSeenPushIntro)
       prefsController.remove(forKey: .isAppSetupPending)
+      prefsController.remove(forKey: .walletRevocationRecheckPending)
       prefsController.setValue(true, forKey: .runAtLeastOnce)
     }
   }

@@ -107,7 +107,7 @@ final class ProximityConnectionViewModel<Router: RouterHost>: ViewModel<Router, 
     setState {
       $0.copy(
         error: .init(
-          description: .custom(error.localizedDescription),
+          error: error,
           cancelAction: self.router.pop()
         )
       )

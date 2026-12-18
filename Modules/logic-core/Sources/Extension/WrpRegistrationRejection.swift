@@ -67,7 +67,8 @@ public extension PresentationSession {
         .flatMap { URL(string: $0) },
       hasRegistrationPolicy: wrpVerifierPolicy != nil,
       serviceProviderURL: wrpVerifierPolicy?.serviceProviderURL,
-      purpose: wrpVerifierPolicy?.localizedPurpose(languageCode: Locale.preferredLanguages.first?.components(separatedBy: "-").first)
+      purpose: wrpVerifierPolicy?.localizedPurpose(languageCode: Locale.preferredLanguages.first?.components(separatedBy: "-").first),
+      registration: wrpVerifierPolicy?.relyingPartyRegistration
     )
   }
 
@@ -90,10 +91,21 @@ public extension PresentationSession {
 }
 
 public extension WrpRegistrationPolicy {
+
   var serviceProviderURL: URL? {
     [infoURI, supportURI]
       .compactMap { $0.flatMap(URL.init(string:)) }
       .first { $0.scheme?.lowercased() == "https" && !($0.host ?? "").isEmpty }
+  }
+
+  var relyingPartyRegistration: RelyingPartyRegistration? {
+    let registration = RelyingPartyRegistration(
+      legalName: subLn?.nonBlankOrNil ?? name?.nonBlankOrNil,
+      country: country?.nonBlankOrNil,
+      identifier: sub.nonBlankOrNil
+    )
+    let fields = [registration.legalName, registration.country, registration.identifier]
+    return fields.allSatisfy { $0 == nil } ? nil : registration
   }
 
   func localizedPurpose(languageCode: String?) -> String? {
@@ -106,5 +118,13 @@ public extension WrpRegistrationPolicy {
       values.first { $0.lang.lowercased().hasPrefix(code.lowercased()) }
     }
     return (match ?? values.first)?.value
+  }
+}
+
+private extension String {
+  var nonBlankOrNil: String? {
+    let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return nil }
+    return trimmed
   }
 }

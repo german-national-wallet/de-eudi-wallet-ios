@@ -47,7 +47,15 @@ final class WalletRegistrationInteractorImpl: WalletRegistrationInteractor {
     guard let mdvmRegistration = try await freshMDVMRegistration() else {
       throw BackendError.unknown
     }
-    return try await wpbInteractor.register(mdvmStoredRegistration: mdvmRegistration)
+    do {
+      return try await wpbInteractor.register(mdvmStoredRegistration: mdvmRegistration)
+    } catch let error as BackendError where error.errorCode == WPBServerErrorCode.keyAlreadyRegistered {
+      /// WPB registers once per MDVM account, so a WPB account whose ID got lost needs a new MDVM registration
+      guard let newMDVMRegistration = try await newMDVMRegistration() else {
+        throw BackendError.unknown
+      }
+      return try await wpbInteractor.register(mdvmStoredRegistration: newMDVMRegistration)
+    }
   }
 
   /// Without a WPB account nothing is bound to the MDVM registration yet, so one the MDVM no longer knows
@@ -57,9 +65,13 @@ final class WalletRegistrationInteractorImpl: WalletRegistrationInteractor {
     do {
       return try await mdvmInteractor.ensureFreshMDVMToken()
     } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.accountNotFound {
-      secureEnclaveController.deleteKeychainItem(keyTag: .mdvmWIID)
-      secureEnclaveController.deleteKeychainItem(keyTag: .mdvmToken)
-      return try await mdvmInteractor.ensureFreshMDVMToken()
+      return try await newMDVMRegistration()
     }
+  }
+
+  private func newMDVMRegistration() async throws -> MDVMStoredRegistration? {
+    secureEnclaveController.deleteKeychainItem(keyTag: .mdvmWIID)
+    secureEnclaveController.deleteKeychainItem(keyTag: .mdvmToken)
+    return try await mdvmInteractor.ensureFreshMDVMToken()
   }
 }

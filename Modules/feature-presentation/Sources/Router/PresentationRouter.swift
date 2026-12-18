@@ -140,6 +140,7 @@ public final class PresentationRouter {
           issuanceCancellationInteractor: DIGraph.resolver.force(IssuanceCancellationInteractor.self),
           connectivityMonitor: DIGraph.resolver.force(NetworkConnectivityMonitor.self),
           presentationOriginStore: DIGraph.resolver.force(PresentationOriginStore.self),
+          analyticsController: DIGraph.resolver.force(AnalyticsController.self),
           logger: DIGraph.resolver.force(Logging.self),
           onClose: presentationCoordinator.map { coordinator in
             PresentationCancellation(
@@ -174,6 +175,8 @@ public final class PresentationRouter {
         config: config,
         onDismiss: { host.popTo(with: .featureDashboardModule(.dashboard)) }
       ).eraseToAnyView()
+    case .presentationRPDetails(config: let config):
+      RPDetailsView(viewModel: .init(router: host, config: config)).eraseToAnyView()
     }
   }
 }

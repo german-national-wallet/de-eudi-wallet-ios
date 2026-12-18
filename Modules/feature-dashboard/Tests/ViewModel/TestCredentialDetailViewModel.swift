@@ -33,7 +33,7 @@ final class TestCredentialDetailViewModel: XCTestCase {
     mockWalletKitController = MockWalletKitController()
 
     stub(mockWalletKitController) { mock in
-      when(mock.refreshTokenExpiryDate(documentId: any())).thenReturn(nil)
+      when(mock.credentialDates(for: any())).thenReturn(CredentialDates(issuedAt: nil, expiresAt: nil))
     }
     stub(mockInteractor) { mock in
       when(mock.getWalletKitController()).thenReturn(mockWalletKitController)
@@ -67,25 +67,43 @@ final class TestCredentialDetailViewModel: XCTestCase {
     )
   }
 
-  func testSetRefreshTokenExpiryDate_WhenStored_ThenShowsItAsValidityDate() async {
-    let expiry = Date(timeIntervalSince1970: 1_798_718_400)
+  func testLoadCredentialDates_WhenBothAvailable_ThenShowsIssuanceAndExpiry() async {
+    let dates = CredentialDates(
+      issuedAt: Date(timeIntervalSince1970: 1_767_268_800),
+      expiresAt: Date(timeIntervalSince1970: 1_798_718_400)
+    )
     stub(mockWalletKitController) { mock in
-      when(mock.refreshTokenExpiryDate(documentId: any())).thenReturn(expiry)
+      when(mock.credentialDates(for: any())).thenReturn(dates)
     }
     let viewModel = makeViewModel(document: Constants.euPidModel)
 
-    await viewModel.setRefreshTokenExpiryDate(documentId: Constants.euPidModel.id)
+    await viewModel.loadCredentialDates()
 
+    XCTAssertEqual(viewModel.documentIssuanceDate, "01.01.2026")
     XCTAssertEqual(viewModel.validityDate, "31.12.2026")
   }
 
-  func testSetRefreshTokenExpiryDate_WhenNoneStored_ThenKeepsCredentialExpiry() async {
+  func testLoadCredentialDates_WhenOnlyIssuanceIsAvailable_ThenLeavesExpiryEmpty() async {
+    stub(mockWalletKitController) { mock in
+      when(mock.credentialDates(for: any())).thenReturn(
+        CredentialDates(issuedAt: Date(timeIntervalSince1970: 1_767_268_800), expiresAt: nil)
+      )
+    }
+    let viewModel = makeViewModel(document: Constants.isoMdlModel)
+
+    await viewModel.loadCredentialDates()
+
+    XCTAssertEqual(viewModel.documentIssuanceDate, "01.01.2026")
+    XCTAssertEqual(viewModel.validityDate, "")
+  }
+
+  func testLoadCredentialDates_WhenNoneAvailable_ThenLeavesBothEmpty() async {
     let viewModel = makeViewModel(document: Constants.euPidModel)
-    let credentialExpiry = viewModel.validityDate
 
-    await viewModel.setRefreshTokenExpiryDate(documentId: Constants.euPidModel.id)
+    await viewModel.loadCredentialDates()
 
-    XCTAssertEqual(viewModel.validityDate, credentialExpiry)
+    XCTAssertEqual(viewModel.documentIssuanceDate, "")
+    XCTAssertEqual(viewModel.validityDate, "")
   }
 
   func testViewIssuerDetailTapped_WhenCredentialIsPID_ThenPushesPIDIssuerDetails() {
@@ -144,16 +162,6 @@ final class TestCredentialDetailViewModel: XCTestCase {
       return XCTFail("Expected the document issuer details to be pushed")
     }
     XCTAssertEqual(issuerName, "issuer.example")
-  }
-
-  func testSetData_WhenEAAHasNoExpiryClaim_ThenShowsValidUntil() {
-    var document = Constants.isoMdlModel
-    document.docClaims = document.docClaims.filter { $0.name != DocumentJsonKeys.EXPIRY_DATE }
-    document.validUntil = Date(timeIntervalSince1970: 1_798_718_400)
-
-    let viewModel = makeViewModel(document: document)
-
-    XCTAssertEqual(viewModel.validityDate, "31.12.2026")
   }
 
   func testDeleteButtonTapped_WhenCredentialIsEAA_ThenAsksForConfirmationWithoutDeleting() {

@@ -56,7 +56,7 @@ public actor NetworkManagerImpl: NetworkManager {
     self.connectivityMonitor = connectivityMonitor
     self.networkLogger = NetworkLogger(logger: logger)
     self.session = Session(
-      configuration: URLSessionConfiguration.default,
+      configuration: URLSessionConfiguration.wallet,
       serverTrustManager: PinnedServerTrustManager(pinner: certificatePinner),
       redirectHandler: Redirector(behavior: .doNotFollow)
     )
@@ -282,5 +282,13 @@ public actor NetworkManagerImpl: NetworkManager {
       responseData: responseData,
       responseHeader: responseHeader
     )
+  }
+}
+
+public extension URLSessionConfiguration {
+  static var wallet: URLSessionConfiguration {
+    let configuration = URLSessionConfiguration.default
+    configuration.timeoutIntervalForRequest = 30
+    return configuration
   }
 }

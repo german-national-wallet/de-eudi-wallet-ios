@@ -13,7 +13,8 @@ final class RPInfoViewModel<Router: RouterHost>: PresentationRequestBaseViewMode
   @Published var isConfirmationPopupVisible = false
   @Published var reportURL: URL?
   @Published var purpose: String?
-    
+  @Published var registration: RelyingPartyRegistration?
+
   private let logger: Logging?
   private let openURL: @MainActor (URL) -> Void
 
@@ -54,6 +55,7 @@ final class RPInfoViewModel<Router: RouterHost>: PresentationRequestBaseViewMode
 
   private func fetchRequest() async {
     purpose = nil
+    registration = nil
     self.onStartLoading()
     let result = await Task.detached { () -> Result<OnlineAuthenticationRequestSuccessModel, Error> in
       return await self.interactor.onDeviceEngagement()
@@ -69,6 +71,7 @@ final class RPInfoViewModel<Router: RouterHost>: PresentationRequestBaseViewMode
         return
       }
       purpose = authenticationRequest.purpose
+      registration = authenticationRequest.registration
       self.onReceivedItems(
         with: authenticationRequest.requestDataCells,
         title: .requestDataTitle(
@@ -104,6 +107,21 @@ final class RPInfoViewModel<Router: RouterHost>: PresentationRequestBaseViewMode
       logger?.e("unable to get coordinator \(error)")
     }
 
+  }
+
+  func onInfo() {
+    guard let registration else { return }
+    router.push(
+      with: .featurePresentationModule(
+        .presentationRPDetails(
+          config: RPDetailsConfig(
+            relyingParty: viewState.relyingParty.toString,
+            registration: registration,
+            reportURL: reportURL
+          )
+        )
+      )
+    )
   }
 
   func onDecline() {

@@ -88,6 +88,7 @@ internal one, so this list cannot silently rot.
 | `FAQ_SETUP_LINK_EN`, `FAQ_SETUP_LINK_DE` | FAQ setup section opened from the PID issuance card PIN and Digital ID code help buttons, picked by the app's UI language |
 | `FAQ_DEVICE_LOSS_LINK_EN`, `FAQ_DEVICE_LOSS_LINK_DE` | FAQ device loss section opened from the lost phone onboarding help button, picked by the app's UI language |
 | `FAQ_DATA_PROTECTION_LINK_EN`, `FAQ_DATA_PROTECTION_LINK_DE` | FAQ data protection section opened from the PID preview help button, picked by the app's UI language |
+| `FAQ_TROUBLESHOOTING_LINK_EN`, `FAQ_TROUBLESHOOTING_LINK_DE` | FAQ error messages and troubleshooting section opened from the device blocked screens' More information button, picked by the app's UI language |
 | `ABOUT_LINK_EN`, `ABOUT_LINK_DE` | About page shown in-app, picked by the app's UI language |
 | `ACCESSIBILITY_STATEMENT_LINK_EN`, `ACCESSIBILITY_STATEMENT_LINK_DE` | Accessibility statement opened from Settings, picked by the app's UI language |
 | `IMPRINT_LINK_EN`, `IMPRINT_LINK_DE` | Imprint shown in-app, picked by the app's UI language |
@@ -150,7 +151,8 @@ cannot ride along unnoticed.
 
 Card reading goes through the AusweisApp2 SDK against Governikus servers. It
 needs real NFC hardware and a real German ID card; there is no simulator path.
-The NFC and App Attest entitlements are published in `IDGo.entitlements`.
+The NFC, App Attest and Associated Domains entitlements are published in
+`IDGo.entitlements`; the associated domain comes from `APP_LINK_HOST`.
 
 ## Tests
 

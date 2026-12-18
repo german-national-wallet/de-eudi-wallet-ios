@@ -13,6 +13,11 @@ import logic_core
 
 extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
   func onBadState(error: String) {
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      self.pendingCardCode = nil
+      self.setState { $0.copy(isLoading: false) }
+    }
   }
   
   func tcTokenExpired() {
@@ -57,6 +62,8 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
           retry: { [weak self] in self?.restartIssuanceAfterExpiredPAR() },
           cancel: { [weak self] in self?.router.pop() }
         )
+      } catch where MDVMError.find(in: error)?.isBlocking == true {
+        // Do nothing here. Shown by the full-screen blocking state.
       } catch {
         self.isErrorPopupVisible = true
         if let failure = TransportFailure.find(in: error) {
@@ -69,20 +76,46 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
             close: { [weak self] in self?.isErrorPopupVisible = false }
           )
         } else {
-          errorPopupViewModel.configure(
-            backendError: (error as? BackendError) ?? .unknown,
-            analyticsTraceId: analyticsController.currentTraceID ?? "",
-            onLogConsent: analyticsController.sendRecentLogs(traceID:)
-          ) { [weak self] in
+          let analyticsTraceId = analyticsController.currentTraceID ?? ""
+          let onLogConsent = analyticsController.sendRecentLogs(traceID:)
+          let dismiss: () -> Void = { [weak self] in
             self?.isErrorPopupVisible = false
             self?.router.pop()
+          }
+          if let mdvmError = MDVMError.find(in: error) {
+            errorPopupViewModel.configure(
+              mdvmError: mdvmError,
+              analyticsTraceId: analyticsTraceId,
+              onLogConsent: onLogConsent,
+              primaryAction: dismiss
+            )
+          } else {
+            errorPopupViewModel.configure(
+              backendError: (error as? BackendError) ?? .unknown,
+              analyticsTraceId: analyticsTraceId,
+              onLogConsent: onLogConsent,
+              primaryAction: dismiss
+            )
           }
         }
       }
     }
   }
   
-  func canEnteredCorrectly() {}
+  func canEnteredCorrectly() {
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      self.missingCardCode = .pinAfterCan
+      switch self.viewState.eidFlow {
+      case .setEidPin:
+        self.showTransportPinAfterCan()
+      case .authentication:
+        self.showCardPinAfterCan()
+      case .confirmNewPin:
+        break
+      }
+    }
+  }
   
   func didSuccess(result: String) {
     Task {
@@ -115,6 +148,16 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
     } catch {
       self.setState({$0.copy(isLoading: false)})
       logger?.e(error.logDescriptor)
+      if let failure = TransportFailure.find(in: error) {
+        isErrorPopupVisible = true
+        errorPopupViewModel.configure(
+          transportFailure: failure,
+          dismiss: { [weak self] in
+            self?.isErrorPopupVisible = false
+            self?.stopIssuanceFlow(with: error)
+          }
+        )
+      }
     }
   }
   
@@ -131,6 +174,14 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
   }
   
   func stopIssuanceFlow(with error: Error?) {
+    if case .pinBlocked? = error as? IssuanceWorkflowError {
+      isPinBlocked = true
+      Task { @MainActor [weak self] in
+        self?.showPinBlocked()
+      }
+      return
+    }
+    guard !isPinBlocked else { return }
     self.setState {
       $0.copy(isLoading: false)
     }
@@ -140,13 +191,43 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
     self.router.cancelToStart()
   }
   
+  private func showPinBlocked() {
+    setState { $0.copy(isLoading: false) }
+    abandonIssuance()
+    let isPinChange = viewState.eidFlow == .setEidPin
+    let router = router
+    router.push(with: .featureCommonModule(.illustratedNoticeView(config: IllustratedNoticeUiConfig(
+      title: isPinChange ? .eidSetupPukRedirectToAusweisAppTitle : .pidPukRedirectToAusweisAppTitle,
+      message: isPinChange ? .eidSetupPukRedirectToAusweisAppParagraph : .pidPukRedirectToAusweisAppParagraph,
+      illustration: Theme.shared.image.ausweisAppHero,
+      banner: isPinChange ? .eidSetupPukRedirectToAusweisAppBanner : .pidPukRedirectToAusweisAppBanner,
+      primaryButtonTitle: isPinChange
+        ? .eidSetupPukRedirectToAusweisAppPrimButton
+        : .pidPukRedirectToAusweisAppPrimButton,
+      primaryAction: .openAusweisApp,
+      secondaryButtonTitle: isPinChange
+        ? .eidSetupPukRedirectToAusweisAppSecButton
+        : .pidPukRedirectToAusweisAppSecButton,
+      onSecondary: { router.restartIssuance() },
+      onClose: { router.cancelToDashboard() }
+    ))))
+  }
+
   func didRequestCAN() {
     logger?.d("didRequestCAN")
   }
   
   func invalidCANEntered(error: Error?, cardStatusInfo: CardStatusInfo?) {
-    if error == nil {
-      doNavigation(navigationType: .push(getCANViewRoute()))
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      if error == nil {
+        self.forgetEnteredPin()
+        self.missingCardCode = .can
+        self.doNavigation(navigationType: .push(self.getCANViewRoute()))
+      } else {
+        self.setState { $0.copy(isLoading: false) }
+        self.doNavigation(navigationType: .push(self.canEntryRoute(initialErrorMessage: .issuanceErrorWrongCan)))
+      }
     }
   }
   
@@ -185,8 +266,8 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
     )
   }
   
-  private func getCANViewRoute() -> AppRoute {
-    let pinEntryView = AppRoute.featureIssuanceModule(
+  private func canEntryRoute(initialErrorMessage: LocalizableStringKey? = nil) -> AppRoute {
+    AppRoute.featureIssuanceModule(
       .pinView(config: UIConfig.Biometry(
         navigationTitle: .issuanceCanEntryTitle,
         caption: .canInfoTitle,
@@ -198,24 +279,34 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
         isPreAuthorization: false,
         shouldInitializeBiometricOnCreate: true,
         invalidPinTitle: .issuanceErrorWrongCan,
+        initialErrorMessage: initialErrorMessage,
         pinScreenType: .eidCanFlow,
         imageIcon: Theme.shared.image.ausweisCanHighlighted,
         imageSize: CGSize(width: 80, height: 80)
       ),
-               onPinEntered: PinCallbackWrapper(onEntered: { can in
-                 Task { @MainActor in
-                   if can == "success" {
-                     self.router.pop(animated: true)
-                   } else {
-                     self.didSuccess(result: can)
-                   }
-                   self.issuanceVarificationInteractor.setDelegate(self)
-                 }
-               }),
+               onPinEntered:
+                PinCallbackWrapper(
+                  onEntered: { can in
+                    Task { @MainActor in
+                      if can == "success" {
+                        self.router.pop(animated: true)
+                      } else {
+                        self.didSuccess(result: can)
+                      }
+                      self.issuanceVarificationInteractor.setDelegate(self)
+                    }
+                  }, onCanEntered: makeOnCanEntered(),
+                  onCancelFlow: makeOnCancelFlow(),
+                  onFlowStopped: makeOnFlowStopped()
+                ),
                issuanceVerificationInteractor: issuanceVarificationInteractor
       )
-   )
-    
+    )
+  }
+
+  private func getCANViewRoute() -> AppRoute {
+    let pinEntryView = canEntryRoute()
+
     let errorConfig = UIConfig.InvalidPin(
       title: .cardPinEnteredWrongTwice,
       caption: .cardPinEnteredWrongDescription,
@@ -223,26 +314,192 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
       navigationCancelType: .popTo(.featureIssuanceModule(.issuanceAddDocument(config: NoConfig()))),
       primaryButtonTitle: .canEingeben,
       secondaryButtonTitle: .canInfoTitle,
-      pinScreenType: .eidCanFlow
+      pinScreenType: .eidCanFlow,
+      onCancelFlow: makeOnCancelFlow()
     )
     return AppRoute.featureCommonModule(.errorView(config: errorConfig))
   }
-  
-  private func getErrorRoute() -> AppRoute {
-    let errorConfig = UIConfig.InvalidPin(title: .invalidQuickPin, navigationSuccessType: .pop, navigationCancelType: .popTo(.featureIssuanceModule(.issuanceAddDocument(config: NoConfig()))), primaryButtonTitle: .tryAgain)
-    return AppRoute.featureCommonModule(.errorView(config: errorConfig))
-  }
-  
-  func invalidPinErrorReceived(error: (any Error)?, cardStatusInfo: CardStatusInfo?) {
-    switch viewState.eidFlow {
-    case .setEidPin:
-      doNavigation(navigationType: .push(getTransportPinRetryRoute()))
-    case .authentication, .confirmNewPin:
-      doNavigation(navigationType: .push(getInvalidPinRoute()))
+
+  private func makeOnCancelFlow() -> @Sendable () -> Void {
+    return { [weak self] in
+      Task { @MainActor in
+        guard let self else { return }
+        self.abandonIssuance()
+        self.cancelToDashboard()
+      }
     }
   }
 
-  func getTransportPinRetryRoute() -> AppRoute {
+  private func makeOnFlowStopped() -> @Sendable ((any Error)?) -> Void {
+    return { [weak self] error in
+      guard case .pinBlocked? = error as? IssuanceWorkflowError else { return }
+      Task { @MainActor in
+        guard let self else { return }
+        self.isPinBlocked = true
+        self.issuanceVarificationInteractor.setDelegate(self)
+        self.router.popTo(with: .featureIssuanceModule(
+          .issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)
+        ))
+        self.showPinBlocked()
+      }
+    }
+  }
+
+  private func makeOnCanEntered() -> @Sendable (String) -> Void {
+    return { [weak self] can in
+      Task { @MainActor in
+        guard let self else { return }
+        self.enteredCan = can
+        self.pendingCardCode = .can
+        self.setState { $0.copy(isLoading: false) }
+        self.router.popTo(with: .featureIssuanceModule(
+          .issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)
+        ))
+      }
+    }
+  }
+
+  private func showTransportPinAfterCan() {
+    issuanceVarificationInteractor.setDelegate(self)
+    router.popTo(with: scanRoute)
+    let onCancelFlow = makeOnCancelFlow()
+    doNavigation(navigationType: .push(.featureCommonModule(.lastTryPin(config: LastTryPinUiConfig.transportPin(
+      onPrimary: { [weak self] in
+        guard let self else { return }
+        self.doNavigation(navigationType: .push(self.getTransportPinRetryRoute(initialErrorMessage: nil)))
+      },
+      onClose: { onCancelFlow() }
+    )))))
+  }
+
+  private var scanRoute: AppRoute {
+    .featureIssuanceModule(.issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self))
+  }
+
+  private func forgetEnteredPin() {
+    enteredPin = ""
+    pendingCardCode = nil
+    setState { $0.copy(eidPin: "") }
+  }
+
+  func askForMissingCardCode(_ code: MissingCardCode) {
+    switch (code, viewState.eidFlow) {
+    case (.can, _):
+      router.push(with: canEntryRoute())
+    case (.pinAfterCan, .setEidPin):
+      router.push(with: getTransportPinRetryRoute(initialErrorMessage: nil))
+    case (.pinAfterCan, .authentication):
+      router.push(with: cardPinAfterCanRoute())
+    case (.pinAfterCan, .confirmNewPin):
+      break
+    }
+  }
+
+  private func showCardPinAfterCan() {
+    setState { $0.copy(isLoading: false) }
+    let config = UIConfig.Success(
+      title: UIConfig.Success.Title(value: .canCorrect),
+      description: .canCorrectDescription,
+      buttons: [],
+      visualKind: .defaultIcon,
+      nextRoute: .pop,
+      viewType: .canCorrect
+    )
+    router.push(with: .featureIssuanceCardModule(.issuanceSuccessView(config: config, callback: { @MainActor [weak self] in
+      guard let self else { return }
+      self.router.push(with: .featureCommonModule(.lastTryPin(config: LastTryPinUiConfig.cardPin(
+        onPrimary: { [weak self] in
+          guard let self else { return }
+          self.router.push(with: self.cardPinAfterCanRoute())
+        },
+        onSetCardPin: { [weak self] in self?.setCardPinFromLastTryWarning() },
+        onClose: makeOnCancelFlow()
+      ))))
+    })))
+  }
+
+  private func setCardPinFromLastTryWarning() {
+    if issuanceVarificationInteractor.authenticationTokenURL != nil {
+      issuanceVarificationInteractor.stop()
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+      guard let self else { return }
+      self.router.push(with: .featureIssuanceModule(
+        .setEidTransportPinInstructionsView(
+          config: NoConfig(),
+          issuanceVerificationInteractor: self.issuanceVarificationInteractor
+        )
+      ))
+    }
+  }
+
+  private func cardPinAfterCanRoute() -> AppRoute {
+    AppRoute.featureIssuanceModule(
+      .pinView(
+        config: UIConfig.Biometry(
+          navigationTitle: .issuanceEidPinEntryTitle,
+          caption: nil,
+          primaryButtonTitle: .canCorrectPrimButton,
+          quickPinOnlyCaption: .space,
+          navigationSuccessType: .pop,
+          navigationErrorScreen: .push(getErrorRoute()),
+          navigationBackType: .pop,
+          isPreAuthorization: false,
+          shouldInitializeBiometricOnCreate: true,
+          invalidPinTitle: .invalidQuickPin,
+          pinScreenType: .eidPinAfterCanFlow,
+          imageIcon: Theme.shared.image.personalausweisLogo,
+          imageSize: CGSize(width: 105.0089, height: 144.0464),
+          quickPinSize: 6
+        ),
+        onPinEntered: PinCallbackWrapper(
+          onEntered: makeOnCardPinEntered(),
+          onCancelFlow: makeOnCancelFlow(),
+          onFlowStopped: makeOnFlowStopped()
+        ),
+        issuanceVerificationInteractor: issuanceVarificationInteractor
+      )
+    )
+  }
+
+  private func makeOnCardPinEntered() -> @Sendable (String) -> Void {
+    return { [weak self] pin in
+      Task { @MainActor in
+        guard let self else { return }
+        self.enteredPin = pin
+        self.missingCardCode = nil
+        self.setState { $0.copy(isLoading: false) }
+        self.router.popTo(with: .featureIssuanceModule(
+          .issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)
+        ))
+      }
+    }
+  }
+
+  private func getErrorRoute() -> AppRoute {
+    let errorConfig = UIConfig.InvalidPin(
+      title: .invalidQuickPin,
+      navigationSuccessType: .pop,
+      navigationCancelType: .popTo(.featureIssuanceModule(.issuanceAddDocument(config: NoConfig()))),
+      primaryButtonTitle: .tryAgain,
+      onCancelFlow: makeOnCancelFlow()
+    )
+    return AppRoute.featureCommonModule(.errorView(config: errorConfig))
+  }
+
+  func invalidPinErrorReceived(error: (any Error)?, cardStatusInfo: CardStatusInfo?) {
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      switch self.viewState.eidFlow {
+      case .setEidPin:
+        self.doNavigation(navigationType: .push(self.getTransportPinRetryRoute()))
+      case .authentication, .confirmNewPin:
+        self.doNavigation(navigationType: .push(self.getInvalidPinRoute()))
+      }
+    }
+  }
+
+  func getTransportPinRetryRoute(initialErrorMessage: LocalizableStringKey? = .transportPinWrongEntry) -> AppRoute {
     AppRoute.featureIssuanceModule(
       .pinView(
         config: UIConfig.Biometry(
@@ -255,7 +512,7 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
           isPreAuthorization: true,
           shouldInitializeBiometricOnCreate: true,
           invalidPinTitle: .transportPinWrongEntry,
-          initialErrorMessage: .transportPinWrongEntry,
+          initialErrorMessage: initialErrorMessage,
           pinScreenType: .transportPinRetryFlow,
           imageIcon: Theme.shared.image.transportPinLetter,
           imageSize: CGSize(width: 150, height: 200),
@@ -264,12 +521,13 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
         onPinEntered: PinCallbackWrapper(onEntered: { [weak self] pin in
           Task { @MainActor in
             guard let self else { return }
-            self.issuanceVarificationInteractor.setDelegate(self)
-            self.setState { $0.copy(isLoading: true) }
-            self.issuanceVarificationInteractor.setPin(pin)
-            self.router.pop()
+            self.enteredPin = pin
+            self.missingCardCode = nil
+            self.pendingCardCode = .transportPin
+            self.setState { $0.copy(isLoading: false) }
+            self.router.popTo(with: self.scanRoute)
           }
-        }),
+        }, onCancelFlow: makeOnCancelFlow()),
         issuanceVerificationInteractor: nil
       )
     )
@@ -291,21 +549,24 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
           progressSteps: .init(current: 2, total: 4),
           imageIcon: nil
         ),
-        onPinEntered: PinCallbackWrapper(onEntered: { [weak self] pin in
-          Task { @MainActor in
-            guard let self else { return }
-            self.enteredPin = pin
-            self.startAusweisReadFlow()
-            self.router.popTo(with: .featureIssuanceModule(.issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)))
-          }
-        }),
+        onPinEntered: PinCallbackWrapper(
+          onEntered: makeOnCardPinEntered(),
+          onCancelFlow: makeOnCancelFlow(),
+          onFlowStopped: makeOnFlowStopped()
+        ),
         issuanceVerificationInteractor: issuanceVarificationInteractor
       )
     )
   }
 
   private func getInvalidPinRoute() -> AppRoute {
-    let errorConfig = UIConfig.InvalidPin(title: .invalidQuickPin, navigationSuccessType: .push(getEidPinRetryRoute()), navigationCancelType: .popTo(.featureIssuanceModule(.issuanceAddDocument(config: NoConfig()))), primaryButtonTitle: .tryAgain)
+    let errorConfig = UIConfig.InvalidPin(
+      title: .invalidQuickPin,
+      navigationSuccessType: .push(getEidPinRetryRoute()),
+      navigationCancelType: .popTo(.featureIssuanceModule(.issuanceAddDocument(config: NoConfig()))),
+      primaryButtonTitle: .tryAgain,
+      onCancelFlow: makeOnCancelFlow()
+    )
     return AppRoute.featureCommonModule(.errorView(config: errorConfig))
   }
   
@@ -332,7 +593,7 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
                      self.issuanceVarificationInteractor.assignNewPin(newPin)
                      self.router.popTo(with: .featureIssuanceModule(.issuanceCard(config: NoConfig(), requestURI: "", eidPin: "", delegate: self)))
                     }
-                }),
+                }, onCancelFlow: makeOnCancelFlow()),
                 pinScreenType: .setupNewEidPinFlow
             )
         )
@@ -341,7 +602,14 @@ extension IssuanceCardViewModel: IssuanceVerificationInteractorDelegate {
   
   func onChangePinCompleted(success: Bool) {
     logger?.d("IssuanceCardViewModel:: change PIN completed, success: \(success)")
-    setState { $0.copy(isLoading: false) }
-    delegate.onChangePinCompleted(success: success)
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      self.setState { $0.copy(isLoading: false) }
+      guard success || self.viewState.eidFlow != .setEidPin else {
+        self.pendingCardCode = nil
+        return
+      }
+      self.delegate.onChangePinCompleted(success: success)
+    }
   }
 }

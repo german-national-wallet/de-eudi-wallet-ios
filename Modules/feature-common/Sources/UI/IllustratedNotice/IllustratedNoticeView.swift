@@ -14,6 +14,7 @@ public struct IllustratedNoticeView: View {
   private let onBack: () -> Void
 
   @State private var isRedirectDialogPresented = false
+  @State private var isCancelDialogPresented = false
 
   public init(config: any UIConfigType, onBack: @escaping () -> Void) {
     guard let config = config as? IllustratedNoticeUiConfig else {
@@ -36,6 +37,10 @@ public struct IllustratedNoticeView: View {
 
             DSBodyLabel(config.message)
               .fixedSize(horizontal: false, vertical: true)
+
+            if let banner = config.banner {
+              DSBannerView(style: .info, message: banner)
+            }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
@@ -43,11 +48,17 @@ public struct IllustratedNoticeView: View {
         }
       }
 
-      DSPrimaryButton(
-        title: config.primaryButtonTitle.toString,
-        trailingIcon: trailingIcon,
-        action: performPrimaryAction
-      )
+      VStack(spacing: DSStyle.Spacers.SPACING_SMALL) {
+        DSPrimaryButton(
+          title: config.primaryButtonTitle.toString,
+          trailingIcon: trailingIcon,
+          action: performPrimaryAction
+        )
+
+        if let secondaryButtonTitle = config.secondaryButtonTitle, let onSecondary = config.onSecondary {
+          DSSecondaryButton(title: secondaryButtonTitle.toString, action: onSecondary)
+        }
+      }
       .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
       .padding(.top, DSStyle.Spacers.SPACING_SMALL)
       .padding(.bottom, DSStyle.Spacers.SPACING_LARGE)
@@ -55,14 +66,22 @@ public struct IllustratedNoticeView: View {
     .ignoresSafeArea(edges: .top)
     .redirectConfirmationDialog(
       isPresented: $isRedirectDialogPresented,
-      url: AppEnvironment.burgeramtServiceLink
+      url: redirectURL
     ) { url in
       UIApplication.shared.open(url)
+    }
+    .cancelConfirmationDialog(isPresented: $isCancelDialogPresented) {
+      config.onClose?()
+    }
+    .background {
+      if config.onClose != nil {
+        DisableSwipeBackGesture()
+      }
     }
   }
 
   @ViewBuilder private var illustration: some View {
-    ZStack(alignment: .topLeading) {
+    ZStack(alignment: config.onClose == nil ? .topLeading : .topTrailing) {
       if let image = config.illustration {
         image
           .resizable()
@@ -76,33 +95,65 @@ public struct IllustratedNoticeView: View {
           .aspectRatio(1, contentMode: .fit)
       }
       
-      Button(action: onBack) {
-        Theme.shared.image.arrowBackIcon
-          .renderingMode(.template)
-          .resizable()
-          .scaledToFit()
-          .frame(width: DSStyle.Sizes.Icons.large, height: DSStyle.Sizes.Icons.large)
-          .foregroundColor(DSColor.onBackground)
-          .padding(DSStyle.Spacers.SPACING_SMALL)
-          .background(DSColor.secondaryContainer, in: Circle())
-          .iconButtonSlot()
+      if config.onClose != nil {
+        closeButton
+      } else {
+        backButton
       }
-      .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
-      .padding(.top, DSStyle.Spacers.SPACING_EXTRA_LARGE)
-      .accessibilityLabel(Text(LocalizableStringKey.back.toLocalizedStringKey))
     }
+  }
+
+  private var backButton: some View {
+    Button(action: onBack) {
+      overlayIcon(Theme.shared.image.arrowBackIcon)
+    }
+    .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+    .padding(.top, DSStyle.Spacers.SPACING_EXTRA_LARGE)
+    .accessibilityLabel(Text(LocalizableStringKey.back.toLocalizedStringKey))
+  }
+
+  private var closeButton: some View {
+    Button {
+      isCancelDialogPresented = true
+    } label: {
+      overlayIcon(Theme.shared.image.xmark)
+    }
+    .padding(.horizontal, DSStyle.Spacers.SPACING_MEDIUM)
+    .padding(.top, DSStyle.Spacers.SPACING_EXTRA_LARGE)
+    .accessibilityLabel(Text(LocalizableStringKey.globalCloseButtonA11y.toLocalizedStringKey))
+    .accessibilityIdentifier("headerCloseButton")
+  }
+
+  private func overlayIcon(_ icon: Image) -> some View {
+    icon
+      .renderingMode(.template)
+      .resizable()
+      .scaledToFit()
+      .frame(width: DSStyle.Sizes.Icons.large, height: DSStyle.Sizes.Icons.large)
+      .foregroundColor(DSColor.onBackground)
+      .padding(DSStyle.Spacers.SPACING_SMALL)
+      .background(DSColor.secondaryContainer, in: Circle())
+      .iconButtonSlot()
   }
 
   private var trailingIcon: Image? {
     switch config.primaryAction {
-    case .findBurgeramt: Theme.shared.image.externalLink
+    case .findBurgeramt, .openAusweisApp: Theme.shared.image.externalLink
+    case .dismiss: nil
+    }
+  }
+
+  private var redirectURL: URL? {
+    switch config.primaryAction {
+    case .findBurgeramt: AppEnvironment.burgeramtServiceLink
+    case .openAusweisApp: AppEnvironment.ausweisAppStoreLink
     case .dismiss: nil
     }
   }
 
   private func performPrimaryAction() {
     switch config.primaryAction {
-    case .findBurgeramt:
+    case .findBurgeramt, .openAusweisApp:
       isRedirectDialogPresented = true
     case .dismiss:
       onBack()

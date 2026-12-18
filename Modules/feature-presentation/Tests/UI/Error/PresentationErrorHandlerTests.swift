@@ -87,6 +87,19 @@ final class PresentationErrorHandlerTests: XCTestCase {
         XCTAssertEqual(dialog?.traceId, "trace-id")
     }
     
+    func testHandle_WhenVerifierRejectedTheResponse_ThenShowsTheSameErrorAsAndroid() {
+        stubClassifier(.relyingPartyRejected, code: "internalError")
+
+        let dialog = dialog(handling: TestNSError.generic)
+
+        XCTAssertEqual(dialog?.title, .globalErrorTitle)
+        XCTAssertEqual(dialog?.message, .globalErrorParagraph)
+        XCTAssertEqual(dialog?.primary.title, .globalErrorPrimaryButtonTitle)
+        XCTAssertNil(dialog?.secondary)
+        XCTAssertEqual(dialog?.errorCode, "internalError")
+        XCTAssertEqual(dialog?.traceId, "trace-id")
+    }
+
     func testHandle_WhenWalletInternal_ThenGenericDialogCarriesDiagnosticCode() {
         stubClassifier(.walletInternal, code: "storageError")
         
@@ -116,7 +129,45 @@ final class PresentationErrorHandlerTests: XCTestCase {
 
         verify(analyticsController, never()).endTrace(finalAttributes: any(), errorDescription: any())
     }
-    
+
+    // MARK: - MDVM errors
+
+    func testHandle_WhenMDVMErrorIsBlocking_ThenSuppressedAndTraceEnded() {
+        let blockingCodes = [MDVMServerErrorCode.outdatedAppVersion, MDVMServerErrorCode.securityViolation]
+
+        for code in blockingCodes {
+            let error = MDVMError(backendError: .serverError(code: code, description: "", traceID: "server-trace"))
+            guard case .suppressed = sut.handle(error, originator: originator) else {
+                return XCTFail("expected \(code) to be suppressed")
+            }
+        }
+
+        verify(analyticsController, times(blockingCodes.count))
+            .endTrace(finalAttributes: any(), errorDescription: any())
+    }
+
+    func testHandle_WhenBlockingMDVMErrorIsWrappedByWalletKit_ThenSuppressed() {
+        let mdvmError = MDVMError(backendError: .serverError(
+            code: MDVMServerErrorCode.securityViolation, description: "", traceID: "server-trace"
+        ))
+        let wrapped = WalletError(description: "signing failed", code: .internalError, innerError: mdvmError)
+
+        guard case .suppressed = sut.handle(wrapped, originator: originator) else {
+            return XCTFail("expected a wrapped blocking MDVM error to be suppressed")
+        }
+    }
+
+    func testHandle_WhenMDVMErrorIsServer_ThenGenericDialogCarriesErrorCode() {
+        let error = MDVMError(backendError: .serverError(
+            code: MDVMServerErrorCode.challengeExpired, description: "", traceID: "server-trace"
+        ))
+
+        let dialog = dialog(handling: error)
+
+        XCTAssertEqual(dialog?.errorCode, MDVMServerErrorCode.challengeExpired)
+        XCTAssertEqual(dialog?.traceId, "trace-id")
+    }
+
     func testHandle_WhenEndTraceReturnsNil_ThenDialogFallsBackToActiveTraceId() {
         stubClassifier(.unclassified)
         stub(analyticsController) { mock in
@@ -345,33 +396,85 @@ final class PresentationErrorHandlerTests: XCTestCase {
         XCTAssertNil(dialog?.secondary)
     }
 
-    func testHandle_WhenRateLimitedWithRetryAfter_ThenShowsTheRateLimitDialogWithTheDuration() {
+    func testHandle_WhenRateLimitedWithRetryAfter_ThenTheBodyShowsTheWait() {
         let failure = TransportFailure(kind: .rateLimited, source: .walletBackend, statusCode: 429, retryAfter: 120)
         stubClassifier(.rateLimited, code: "HTTP 429", transportFailure: failure)
 
         let dialog = dialog(handling: TestNSError.generic)
 
-        XCTAssertEqual(dialog?.title, .pidPresentationTimeoutTooManyRequestsTitle)
-        XCTAssertEqual(
-            dialog?.message,
-            .globalTimeoutTooManyRequestsParagraph([ConfirmationPopupViewModel.retryDuration(120) ?? ""])
-        )
+        XCTAssertEqual(dialog?.title, .globalTimeoutTooManyRequestsTitle)
+        XCTAssertEqual(dialog?.message, .globalTimeoutTooManyRequestsParagraph(["2:00"]))
         XCTAssertNil(dialog?.errorCode)
         XCTAssertEqual(dialog?.traceId, "")
-        XCTAssertEqual(dialog?.primary.title, .globalNoInternetErrorPrimButton)
+        XCTAssertEqual(dialog?.primary.title, .globalTryAgainLaterButton)
         XCTAssertEqual(dialog?.primary.action, .popTo(originator))
         XCTAssertNil(dialog?.secondary)
+        XCTAssertNil(dialog?.primaryAvailableAt, "no retry action, so nothing to count down to")
     }
 
-    func testHandle_WhenRateLimitedWithoutRetryAfter_ThenShowsTheRateLimitDialogWithTheFallbackText() {
+    func testHandle_WhenRateLimitedWithoutRetryAfter_ThenTheBodySaysTryAgainLater() {
         let failure = TransportFailure(kind: .rateLimited, source: .openID4VPRequest, statusCode: 429)
         stubClassifier(.rateLimited, code: "HTTP 429", transportFailure: failure)
 
         let dialog = dialog(handling: TestNSError.generic)
 
-        XCTAssertEqual(dialog?.title, .pidPresentationTimeoutTooManyRequestsTitle)
-        XCTAssertEqual(dialog?.message, .globalErrorParagraph)
+        XCTAssertEqual(dialog?.title, .globalTimeoutTooManyRequestsTitle)
+        XCTAssertEqual(dialog?.message, .globalTimeoutTooManyRequestsParagraphFallback)
         XCTAssertNil(dialog?.errorCode)
+    }
+
+    func testHandle_WhenRateLimitedWithRetryAfterAndRetryAction_ThenTryAgainIsLockedUntilTheWaitIsOver() {
+        let failure = TransportFailure(kind: .rateLimited, source: .walletBackend, statusCode: 429, retryAfter: 120)
+        stubClassifier(.rateLimited, code: "HTTP 429", transportFailure: failure)
+        let retry = PresentationErrorDialogConfig.RetryAction(action: {})
+        let before = Date()
+
+        guard case .dialog(let dialog) = sut.handle(TestNSError.generic, originator: originator, retryAction: retry)
+        else {
+            return XCTFail("expected a dialog presentation")
+        }
+
+        XCTAssertEqual(dialog.title, .globalTimeoutTooManyRequestsTitle)
+        XCTAssertEqual(dialog.primary.title, .globalTryAgainButton)
+        XCTAssertEqual(dialog.primary.action, .retry(retry))
+        XCTAssertEqual(dialog.secondary?.title, .globalCloseButton)
+        XCTAssertEqual(dialog.secondary?.action, .popTo(originator))
+        guard let availableAt = dialog.primaryAvailableAt else {
+            return XCTFail("a 429 with Retry-After and a retry action must lock the primary button")
+        }
+        XCTAssertGreaterThanOrEqual(availableAt, before.addingTimeInterval(120))
+        XCTAssertLessThanOrEqual(availableAt, Date().addingTimeInterval(120))
+    }
+
+    func testHandle_WhenRateLimitedWithoutRetryAfterButWithRetryAction_ThenOnlyTryAgainLaterIsOffered() {
+        let failure = TransportFailure(kind: .rateLimited, source: .openID4VPRequest, statusCode: 429)
+        stubClassifier(.rateLimited, code: "HTTP 429", transportFailure: failure)
+        let retry = PresentationErrorDialogConfig.RetryAction(action: {})
+
+        guard case .dialog(let dialog) = sut.handle(TestNSError.generic, originator: originator, retryAction: retry)
+        else {
+            return XCTFail("expected a dialog presentation")
+        }
+
+        XCTAssertEqual(dialog.primary.title, .globalTryAgainLaterButton)
+        XCTAssertEqual(dialog.primary.action, .popTo(originator))
+        XCTAssertNil(dialog.secondary)
+        XCTAssertNil(dialog.primaryAvailableAt)
+    }
+
+    func testRateLimitDialog_WhenRetryAfterAndRetryAction_ThenUnlocksExactlyRetryAfterFromNow() {
+        let now = Date(timeIntervalSinceReferenceDate: 1_000)
+        let retry = PresentationErrorDialogConfig.RetryAction(action: {})
+
+        let dialog = PresentationErrorHandlerImpl.rateLimitDialog(
+            retryAfter: 30,
+            originator: originator,
+            retryAction: retry,
+            now: now
+        )
+
+        XCTAssertEqual(dialog.primaryAvailableAt, now.addingTimeInterval(30))
+        XCTAssertEqual(dialog.message, .globalTimeoutTooManyRequestsParagraph(["0:30"]))
     }
 
     func testHandle_WhenClassifiedWithTransportFailure_ThenTraceUsesRedactedDescriptionAndOrigin() {

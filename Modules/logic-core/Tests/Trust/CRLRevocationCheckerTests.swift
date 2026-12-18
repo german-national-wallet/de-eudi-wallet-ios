@@ -47,6 +47,16 @@ struct CRLRevocationCheckerTests {
     #expect(status.reason.contains("revoked"))
   }
 
+  @Test func isNotRevoked_isTrueOnlyForGoodStatus() throws {
+    let crl = try fixture("crl-test-ca", "crl")
+    let thisUpdate = try CertificateRevocationList(der: Array(crl)).thisUpdate
+    let checker = CRLRevocationChecker(fetch: { _ in crl }, now: { thisUpdate.addingTimeInterval(60) })
+    let issuer = try fixture("crl-test-ca")
+
+    #expect(checker.isNotRevoked(certificate: try fixture("crl-test-valid-leaf"), issuer: issuer))
+    #expect(checker.isNotRevoked(certificate: try fixture("crl-test-revoked-leaf"), issuer: issuer) == false)
+  }
+
   @Test func downloadFailure_isUnknown() throws {
     #expect(try check(fetch: { _ in throw URLError(.notConnectedToInternet) }) is IosRevocationStatusUnknown)
   }

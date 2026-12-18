@@ -60,6 +60,10 @@ public enum AppEnvironment {
     URL(string: "BURGERAMT_SERVICE_LINK".valueFromBundle)
   }
 
+  public static var ausweisAppStoreLink: URL? {
+    URL(string: "AUSWEISAPP_STORE_LINK".valueFromBundle)
+  }
+
   public static var privacyPolicyLink: URL? {
     localizedLink("PRIVACY_POLICY_LINK")
   }
@@ -88,12 +92,20 @@ public enum AppEnvironment {
     localizedLink("FAQ_DATA_PROTECTION_LINK")
   }
 
+  public static var faqTroubleshootingLink: URL? {
+    localizedLink("FAQ_TROUBLESHOOTING_LINK")
+  }
+
   public static var aboutLink: URL? {
     localizedLink("ABOUT_LINK")
   }
 
   public static var accessibilityStatementLink: URL? {
     localizedLink("ACCESSIBILITY_STATEMENT_LINK")
+  }
+
+  public static var reportBarrierFormLink: URL? {
+    localizedLink("REPORT_BARRIER_FORM_LINK")
   }
 
   public static var termsAndConditionsLink: URL? {
@@ -118,7 +130,14 @@ public enum AppEnvironment {
   }
 
   public static func supportFormLink(traceId: String) -> URL? {
-    guard let link = "SUPPORT_FORM_LINK".optionalValueFromBundle,
+    // Language-specific form, EN as fallback; button stays hidden when neither is configured
+    let link = "SUPPORT_FORM_LINK_\(environmentLanguageSuffix)".optionalValueFromBundle
+      ?? "SUPPORT_FORM_LINK_EN".optionalValueFromBundle
+    return supportFormLink(from: link, traceId: traceId)
+  }
+
+  static func supportFormLink(from link: String?, traceId: String) -> URL? {
+    guard let link,
           var components = URLComponents(string: link),
           ["http", "https"].contains(components.scheme?.lowercased() ?? "") else {
       return nil

@@ -57,14 +57,20 @@ public struct ContentScreenView<Content: View>: View {
     self.toolbarContent = toolbarContent
   }
 
+  @Environment(\.contentErrorPresenter) private var contentErrorPresenter
+
   public var body: some View {
     ZStack {
-      if let errorConfig {
+      if let errorConfig, contentErrorPresenter == nil {
         ContentErrorView(config: errorConfig)
       } else {
         VStack(spacing: spacing) {
           content
         }
+      }
+      if let errorConfig, let contentErrorPresenter {
+        contentErrorPresenter(errorConfig)
+          .id(errorConfig.id)
       }
     }
     .navigationBarHidden(true)

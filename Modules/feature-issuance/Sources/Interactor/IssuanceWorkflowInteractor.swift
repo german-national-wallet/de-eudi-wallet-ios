@@ -46,6 +46,7 @@ public enum IssuanceWorkflowError: Error {
   case internalError
   case invalidCAN
   case invalidPin
+  case pinBlocked
 }
 
 final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
@@ -69,6 +70,9 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
   private let logger: Logging?
   private let simulatedCardKeyGenerator: SimulatedEIDCardKeyGenerator
   private var canRequested = false
+  private var sentCan: String?
+  private var can: String?
+  private var isCanReplayed = false
   private var isPinIncorrect = false
   private var isTransportPinSubmitted = false
   private var enteredPin: String?
@@ -94,6 +98,8 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
     self.tokenURL = tokenURL
     self.enteredPin = transportPin
     isTransportPinSubmitted = false
+    canRequested = false
+    isCanReplayed = false
     if controller.isStarted {
       controller.stop()
     }
@@ -104,6 +110,9 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
     registerCallbacksIfNeeded()
     self.tokenURL = tokenURL
     canRequested = false
+    sentCan = nil
+    can = nil
+    isCanReplayed = false
     isPinIncorrect = false
     resetAuthenticationConsent()
 
@@ -146,10 +155,16 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
     unregisterCallbacksIfNeeded()
     controller.cancel()
     tokenURL = nil
+    sentCan = nil
+    can = nil
     resetAuthenticationConsent()
   }
   
   func setPin(_ pin: String) {
+    enteredPin = pin
+    if workflowType == .setEidPin {
+      isTransportPinSubmitted = true
+    }
     if AppEnvironment.isUITesting || AppState.shared.useSimulatedEIDCard {
       controller.setPin(nil)
     } else {
@@ -158,6 +173,7 @@ final class IssuanceWorkflowInteractorImpl: IssuanceWorkflowInteractor {
   }
   
   func setCAN(_ can: String) {
+    sentCan = can
     controller.setCan(can)
   }
   
@@ -328,7 +344,13 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
     enteredPin = nil
     workflowType = .authentication
     resetAuthenticationConsent()
-    
+    if changePinResult.success {
+      sentCan = nil
+      can = nil
+    } else {
+      logger?.d("IDGO -> onChangePinCompleted failed: \(String(describing: changePinResult.reason))")
+    }
+
     delegate?.onChangePinCompleted(success: changePinResult.success)
   }
   
@@ -340,7 +362,15 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
   func onEnterCan(error: String?, reader: AusweisApp2SDKWrapper.Reader) {
     logger?.e("IDGO -> onEnterCan: Please enter CAN (\(String(describing: error))")
 
+    if workflowType == .setEidPin, !canRequested, let can {
+      canRequested = true
+      isCanReplayed = true
+      controller.setCan(can)
+      return
+    }
+
     controller.interrupt()
+    enteredPin = nil
     
     let cardStatusInfo = CardStatusInfo(deactivated: reader.card?.deactivated, inoperative: reader.card?.inoperative, pinRetryCounter: reader.card?.pinRetryCounter)
     
@@ -362,9 +392,16 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
    
     if canRequested {
       canRequested = false
-      controller.interrupt()
-      delegate?.canEnteredCorrectly()
-      return
+      if let sentCan {
+        can = sentCan
+      }
+      if isCanReplayed {
+        isCanReplayed = false
+      } else {
+        controller.interrupt()
+        delegate?.canEnteredCorrectly()
+        return
+      }
     }
     
     switch workflowType {
@@ -393,7 +430,12 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
   
   func onEnterPuk(error: String?, reader: AusweisApp2SDKWrapper.Reader) {
     logger?.e("IDGO -> onEnterPuk: \(String(describing: error))")
-    controller.setPuk("1133557799")
+    if AppEnvironment.isUITesting || AppState.shared.useSimulatedEIDCard {
+      controller.setPuk("1133557799")
+      return
+    }
+    controller.interrupt()
+    delegate?.stopIssuanceFlow(with: IssuanceWorkflowError.pinBlocked)
   }
   
   func onInfo(versionInfo: AusweisApp2SDKWrapper.VersionInfo) {
@@ -469,7 +511,7 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
     )
   }
 
-  private static func userInfoMessages(for flow: EidFlowType) -> AA2UserInfoMessages {
+  static func userInfoMessages(for flow: EidFlowType) -> AA2UserInfoMessages {
     let successParagraph: LocalizableStringKey
     let errorParagraph: LocalizableStringKey
     switch flow {
@@ -485,8 +527,9 @@ extension IssuanceWorkflowInteractorImpl: WorkflowCallbacks {
       "\(title.toString)\n\(paragraph.toString)"
     }
 
+    // iOS shows its own "Ready to Scan" title above this message.
     return AA2UserInfoMessages(
-      sessionStarted: LocalizableStringKey.nfcSystemSheetParagraphStart.toString,
+      sessionStarted: LocalizableStringKey.nfcSystemSheetParagraphStartTop.toString,
       sessionFailed: sheetText(.nfcSystemSheetTitleError, errorParagraph),
       sessionSucceeded: sheetText(.nfcSystemSheetTitleSuccess, successParagraph),
       sessionInProgress: sheetText(.nfcSystemSheetTitleProgress, .nfcSystemSheetParagraphProgress)

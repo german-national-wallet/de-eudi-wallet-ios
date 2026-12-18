@@ -90,6 +90,8 @@ class PresentationRequestBaseViewModel<Router: RouterHost>: BaseRequestViewModel
     case .openExternal(let url):
       UIApplication.shared.open(url)
       router.popTo(with: getOriginator())
+    case .retry(let retry):
+      retry.action()
     }
   }
 
@@ -115,6 +117,8 @@ class PresentationRequestBaseViewModel<Router: RouterHost>: BaseRequestViewModel
     case .noInternet(let retry):
       noInternetRetry = retry
       isNoInternetDialogPresented = true
+    case .suppressed:
+      break
     }
   }
 }

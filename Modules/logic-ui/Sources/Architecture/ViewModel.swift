@@ -51,12 +51,6 @@ open class ViewModel<Router: RouterHost, UiState: ViewState>: ObservableObject {
   /// Abandons the current flow for the wallet overview. The overview is pushed when it is not on the
   /// stack yet, which is the case while the wallet still holds no documents.
   public func cancelToDashboard() {
-    let dashboard = AppRoute.featureDashboardModule(.dashboard)
-
-    if router.isScreenOnBackStack(with: dashboard) {
-      router.popTo(with: dashboard)
-    } else {
-      router.push(with: dashboard)
-    }
+    router.cancelToDashboard()
   }
 }

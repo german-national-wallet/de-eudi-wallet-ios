@@ -13,9 +13,9 @@ public protocol NetworkConnectivityMonitor: Sendable {
 
 public extension NetworkConnectivityMonitor {
   // Wallet-kit wraps transport errors in its own types, so the current path status is the fallback.
-  // A BackendError means the backend answered, so it is never treated as offline.
+  // A BackendError or MDVMError means the backend answered, so it is never treated as offline.
   func isNoInternet(_ error: Error) -> Bool {
-    guard !(error is BackendError) else { return false }
+    guard !(error is BackendError), !(error is MDVMError) else { return false }
     return error.isNoInternet || isOffline
   }
 }

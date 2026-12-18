@@ -41,6 +41,7 @@ public final class LogicApiAssembly: Assembly {
         networkManager: r.force(NetworkManager.self),
         httpSignatureService: r.force(HTTPSignatureService.self),
         secureEnclaveController: r.force(SecureEnclaveController.self),
+        responseSignatureVerifier: r.force(HTTPResponseSignatureVerifier.self),
         logger: r.force(Logging.self)
       )
     }
@@ -50,6 +51,7 @@ public final class LogicApiAssembly: Assembly {
       networkManager: r.force(NetworkManager.self),
       httpSignatureService: r.force(HTTPSignatureService.self),
       secureEnclaveController: r.force(SecureEnclaveController.self),
+      responseSignatureVerifier: r.force(HTTPResponseSignatureVerifier.self),
       logger: r.force(Logging.self))
     }
     /// Singleton to hold rwsca public key in-memory during app run
@@ -59,6 +61,17 @@ public final class LogicApiAssembly: Assembly {
       HTTPSignatureServiceImpl()
     }
     .inObjectScope(ObjectScope.transient)
+
+    container.register(HTTPResponseSignatureVerifier.self) { r in
+      HTTPResponseSignatureVerifierImpl(
+        revocationChecker: r.force(CertificateRevocationChecking.self),
+        signingPolicies: r.force(ConfigLogic.self).appBuildVariant == .PROD
+          ? ResponseSigningPolicy.prod
+          : ResponseSigningPolicy.test,
+        logger: r.force(Logging.self)
+      )
+    }
+    .inObjectScope(ObjectScope.container)
 
     container.register(WalletPinRepository.self) { r in
       WalletPinRepositoryImpl(secureEnclaveController: r.force(SecureEnclaveController.self))

@@ -30,16 +30,31 @@ public struct RequestDataUiModel: Identifiable, Equatable, Sendable, Routable {
 
   public let section: PresentationListItemSection
 
+  // Set for a credential query without `claims` (OpenID4VP 1.0 section 6.4.1): the document is
+  // presented with only its mandatory claims, so it has no rows to tick. `section.id` is the document id.
+  public let claimlessFormat: DocumentElementType?
+
+  // mdoc only: the requested top-level data elements with their nested values, the unit an mdoc discloses.
+  public let mdocElements: [DocClaim]
+
   public var log: String {
     "id: \(section.id), title: \(section.title)"
   }
 
+  public var isClaimless: Bool {
+    claimlessFormat != nil
+  }
+
   public init(
     id: String = UUID().uuidString,
-    section: PresentationListItemSection
+    section: PresentationListItemSection,
+    claimlessFormat: DocumentElementType? = nil,
+    mdocElements: [DocClaim] = []
   ) {
     self.id = id
     self.section = section
+    self.claimlessFormat = claimlessFormat
+    self.mdocElements = mdocElements
   }
 }
 
@@ -161,7 +176,10 @@ public extension Array where Element == RequestDataUiModel {
         partialResult.requestItems[documentId] = nameSpaceDict
       }
 
-    return requestConvertible
+    return self.reduce(into: requestConvertible) { partialResult, model in
+      guard let format = model.claimlessFormat else { return }
+      partialResult.requestItems[model.section.id] = format.claimlessRequestItems
+    }
   }
 
   func filterSelectedRows() -> [PresentationListItemSection] {
@@ -209,7 +227,9 @@ public extension Array where Element == RequestDataUiModel {
 
       filterSelection(currentList: model.section.listItems, newList: &expandableList)
 
-      if !expandableList.isEmpty {
+      if model.isClaimless {
+        sections.append(model.section)
+      } else if !expandableList.isEmpty {
         sections.append(
           .init(
             id: model.section.id,
@@ -223,45 +243,40 @@ public extension Array where Element == RequestDataUiModel {
     return sections
   }
 
+  // Mirrors Android: a claim-less document is always shared, and a document with rows is shared
+  // when at least one of them is ticked. Unticking every offered row opts that document out.
   func canShare() -> Bool {
+    contains { $0.isClaimless || $0.hasSelectedRow }
+  }
+}
 
-    func getAllSingleItems(
-      all: [PresentationExpandableListItem],
-      result: inout [PresentationExpandableListItem.SingleListItemData]
-    ) {
-      all.forEach { item in
+private extension RequestDataUiModel {
+  var hasSelectedRow: Bool {
+    func containsSelection(_ items: [PresentationExpandableListItem]) -> Bool {
+      items.contains { item in
         switch item {
-        case .nested(let item):
-          getAllSingleItems(all: item.expanded, result: &result)
         case .single(let item):
-          result.append(item)
+          if case .checkbox(_, let isSelected, _) = item.collapsed.trailingContent {
+            return isSelected
+          }
+          return false
+        case .nested(let item):
+          return containsSelection(item.expanded)
         }
       }
     }
+    return containsSelection(section.listItems)
+  }
+}
 
-    var listItems: [PresentationExpandableListItem.SingleListItemData] = []
-    self.forEach {
-      getAllSingleItems(all: $0.section.listItems, result: &listItems)
+extension DocumentElementType {
+  // The kit reads an SD-JWT request from the "" namespace and skips the document without it;
+  // an mdoc with no namespaces is presented with no data elements.
+  var claimlessRequestItems: [String: [RequestItem]] {
+    switch self {
+    case .sdjwt: ["": []]
+    case .mdoc: [:]
     }
-
-    let canShareDataRows = listItems
-      .map {
-        $0.collapsed.trailingContent
-      }
-      .flatMap {
-        var selectedItems: [Bool] = []
-        switch $0 {
-        case .checkbox(_, let isSelected, _):
-          selectedItems.append(isSelected)
-        default:
-          break
-        }
-        return selectedItems
-      }
-      .filter { $0 }
-      .isEmpty
-
-    return !canShareDataRows
   }
 }
 
@@ -317,7 +332,12 @@ public extension RequestDataUiModel {
 }
 
 public extension Array where Element == DocElements {
-  func toUiModels(with walletKitController: WalletKitController) -> [RequestDataUiModel] {
+  // Claim-less queries exist only in OpenID4VP (1.0 section 6.4.1). In ISO 18013-5 an empty element list
+  // means the reader asked only for namespaces the mdoc doesn't hold, so proximity keeps this off.
+  func toUiModels(
+    with walletKitController: WalletKitController,
+    allowsClaimlessQueries: Bool = false
+  ) -> [RequestDataUiModel] {
     self.compactMap { element in
 
       var title: String {
@@ -361,6 +381,13 @@ public extension Array where Element == DocElements {
 
       let dataRows = dataFields.sorted { $0.title.lowercased() < $1.title.lowercased() }
 
+      if allowsClaimlessQueries && element.requestsNoClaims {
+        return .init(
+          section: .init(id: element.docId, title: title, listItems: []),
+          claimlessFormat: type
+        )
+      }
+
       guard !dataFields.isEmpty else {
         return nil
       }
@@ -370,7 +397,8 @@ public extension Array where Element == DocElements {
           id: element.docId,
           title: title,
           listItems: dataRows.toListItems()
-        )
+        ),
+        mdocElements: type == .mdoc ? claims : []
       )
     }
   }

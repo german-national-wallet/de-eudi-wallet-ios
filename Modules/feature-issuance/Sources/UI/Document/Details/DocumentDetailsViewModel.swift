@@ -107,7 +107,7 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
         $0.copy(
           isLoading: true,
           error: .init(
-            description: .custom(error.localizedDescription),
+            error: error,
             cancelAction: self.pop()
           )
         )
@@ -206,7 +206,7 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
           $0.copy(
             isLoading: false,
             error: .init(
-              description: .custom(error.localizedDescription),
+              error: error,
               cancelAction: self.setState { $0.copy(error: nil) }
             )
           )

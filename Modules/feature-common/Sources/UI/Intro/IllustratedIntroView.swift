@@ -26,7 +26,11 @@ public struct IllustratedIntroView: View {
 
         ScrollView {
           VStack(alignment: .leading, spacing: DSStyle.Spacers.SPACING_MEDIUM) {
-            IntroIllustrationWIP(image: config.illustration)
+            IntroIllustrationWIP(
+              image: config.illustration,
+              accessibilityLabel: config.illustrationAccessibilityLabel,
+              layout: config.illustrationLayout
+            )
               .padding(.bottom, DSStyle.Spacers.SPACING_SMALL)
 
             DSTitleLabel(config.title)

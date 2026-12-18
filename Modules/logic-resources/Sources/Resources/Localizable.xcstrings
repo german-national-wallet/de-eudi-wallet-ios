@@ -320,7 +320,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Authentifizerung · 17:25 Uhr"
+            "value": "Authentifizierung · 17:25 Uhr"
           }
         }
       }
@@ -371,7 +371,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -1164,7 +1164,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 of 8 details"
+            "value": "2 of 8 values"
           }
         },
         "de": {
@@ -2224,7 +2224,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alt-Moabit 140,10557 Berlin"
+            "value": "Alt-Moabit 140, 10557 Berlin"
           }
         }
       }
@@ -2507,13 +2507,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We need to verify your age to make sure you’re legally allowed to buy alcohol."
+            "value": "We check if you’re allowed to buy alcohol."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wir müssen dein Alter überprüfen, um sicherzustellen, dass du gesetzlich berechtigt bist, Alkohol zu kaufen"
+            "value": "Wir prüfen, ob du Alkohol kaufen darfst."
           }
         }
       }
@@ -2626,13 +2626,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This request was rejected by d‑you because the service requested too much data. No data was shared."
+            "value": "This request was rejected because the service requested too much data. No data was shared."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Anfrage wurde von d‑you abgelehnt, weil der Dienst zu viele Daten angefragt hat. Es wurden keine Daten geteilt."
+            "value": "Diese Anfrage wurde abgelehnt, weil der Dienst zu viele Daten angefragt hat. Es wurden keine Daten geteilt."
           }
         }
       }
@@ -2643,13 +2643,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This request was rejected by d‑you because the service is unknown. No data was shared."
+            "value": "This request was rejected because the service is unknown. No data was shared."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Anfrage wurde von d‑you abgelehnt, weil der Dienst unbekannt ist. Es wurden keine Daten geteilt."
+            "value": "Diese Anfrage wurde abgelehnt, weil der Dienst unbekannt ist. Es wurden keine Daten geteilt."
           }
         }
       }
@@ -2666,7 +2666,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Anfrage wurde von dir abgelehnt. Es wurden keine Daten geteilt."
+            "value": "Du hast diese Anfrage abgelehnt. Es wurden keine Daten geteilt."
           }
         }
       }
@@ -2762,13 +2762,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No credentials or data shared"
+            "value": "No credentials and data shared"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Nachweise und Daten erfasst"
+            "value": "Keine Nachweise und Daten geteilt"
           }
         }
       }
@@ -2830,7 +2830,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Support"
+            "value": "Help"
           }
         },
         "de": {
@@ -2870,7 +2870,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Webseite"
+            "value": "Website"
           }
         }
       }
@@ -2949,13 +2949,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Created on"
+            "value": "Added on"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstellt am"
+            "value": "Hinzugefügt am"
           }
         }
       }
@@ -2972,7 +2972,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausweis hinzugefügt"
+            "value": "Digitaler Ausweis hinzugefügt"
           }
         }
       }
@@ -2989,7 +2989,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausweis gelöscht"
+            "value": "Digitaler Ausweis gelöscht"
           }
         }
       }
@@ -3130,6 +3130,295 @@
         }
       }
     },
+    "activities.log.credential_created": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ added"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erstellt"
+          }
+        }
+      }
+    },
+    "activities.log.credential_deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gelöscht"
+          }
+        }
+      }
+    },
+    "activities.log.delete_all_confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes, delete"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, löschen"
+          }
+        }
+      }
+    },
+    "activities.log.delete_all_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all activities?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Aktivitäten löschen?"
+          }
+        }
+      }
+    },
+    "activities.log.detail_completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeschlossen"
+          }
+        }
+      }
+    },
+    "activities.log.detail_credential": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credential"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachweis"
+          }
+        }
+      }
+    },
+    "activities.log.detail_date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "activities.log.detail_issuer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issued by"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgestellt von"
+          }
+        }
+      }
+    },
+    "activities.log.detail_purpose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purpose"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zweck"
+          }
+        }
+      }
+    },
+    "activities.log.detail_status": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "activities.log.multiple_credentials": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple credentials"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehrere Nachweise"
+          }
+        }
+      }
+    },
+    "activities.log.status_not_completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not completed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht abgeschlossen"
+          }
+        }
+      }
+    },
+    "activities.log.time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Uhr"
+          }
+        }
+      }
+    },
+    "activities.log.type_deletion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credential deleted"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachweis gelöscht"
+          }
+        }
+      }
+    },
+    "activities.log.type_issuance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credential added"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachweis hinzugefügt"
+          }
+        }
+      }
+    },
+    "activities.log.type_presentation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data shared"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daten aus Nachweis geteilt"
+          }
+        }
+      }
+    },
+    "activities.log.unknown_party": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown service"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Dienst"
+          }
+        }
+      }
+    },
     "activities.overview.banner_headline": {
       "extractionState": "manual",
       "localizations": {
@@ -3159,7 +3448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sobald du deinen digitalen Ausweis oder einen Nachweis verwendest, wird deine Aktivität hier angezeigt."
+            "value": "Sobald du deinen Digitalen Ausweis oder einen Nachweis verwendest, wird deine Aktivität hier angezeigt."
           }
         }
       }
@@ -3306,13 +3595,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identified with digital ID"
+            "value": "Identified yourself with Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifiziert mit digitalem Ausweis"
+            "value": "Mit Digitalem Ausweis ausgewiesen"
           }
         }
       }
@@ -3527,13 +3816,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A security risk was found in d-you. To protect your data, your credentials and activities were removed. Set up d-you again to continue."
+            "value": "A security risk was found in d-you. To protect your data, your credentials and activities were deleted. Set up d-you again to continue."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es wurde ein Sicherheitsrisiko in d-you erkannt. Zum Schutz deiner Daten wurden deine Nachweise und Aktivitäten entfernt. Richte d-you erneut ein, um fortzufahren."
+            "value": "Es wurde ein Sicherheitsrisiko in d-you erkannt. Zum Schutz deiner Daten wurden deine Nachweise und Aktivitäten gelöscht. Richte d-you erneut ein, um fortzufahren."
           }
         }
       }
@@ -3556,6 +3845,57 @@
       }
     },
     "app_onboarding.account_revoked.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d-you data has been deleted"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d-you-Daten wurden gelöscht"
+          }
+        }
+      }
+    },
+    "app_onboarding.account_revoked_by_user.paragraph": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You deleted your d-you data, so all your credentials and activities were deleted from this phone. To use d-you, set it up again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast deine d-you-Daten gelöscht. Dabei wurden alle deine Nachweise und Aktivitäten von diesem Handy gelöscht. Richte d-you neu ein, um die App wieder zu nutzen."
+          }
+        }
+      }
+    },
+    "app_onboarding.account_revoked_by_user.prim_button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up d-you again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "d-you neu einrichten"
+          }
+        }
+      }
+    },
+    "app_onboarding.account_revoked_by_user.title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -3686,7 +4026,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf deinem Handy wurde eine kritische Sicherheitslücke erkannt. Bitte aktualisiere das Betriebssystem und starte die App danach erneut."
+            "value": "Auf deinem Handy wurde eine kritische Sicherheitslücke erkannt. Bitte aktualisiere das Betriebssystem."
           }
         }
       }
@@ -3850,7 +4190,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting d-you …"
+            "value": "Starting d-you…"
           }
         },
         "de": {
@@ -4224,13 +4564,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For security reasons this version in no longer supported. Please update to the latest version."
+            "value": "For security reasons, this version is no longer supported. Update d-you to the latest version."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aus Sicherheitsgründen wird diese App-Version nicht mehr unterstützt. Bitte aktualisiere d-you und starte d-you danach erneut."
+            "value": "Aus Sicherheitsgründen wird diese Version nicht mehr unterstützt. Aktualisiere d-you auf die neueste Version."
           }
         }
       }
@@ -4417,7 +4757,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Einstellungen unter Code oder ähnlichem kannst du die Gerätesperre aktivieren."
+            "value": "Öffne in den Einstellungen deines Handys „Code“ oder Ähnliches, um eine Bildschirmsperre einzurichten."
           }
         }
       }
@@ -4615,7 +4955,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking for a screen lock …"
+            "value": "Checking for a screen lock…"
           }
         },
         "de": {
@@ -4649,13 +4989,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "prove your identity with a credential"
+            "value": "share data from a credential"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "dich mit einem Nachweis ausweist"
+            "value": "Daten aus einem Nachweis teilst"
           }
         }
       }
@@ -4757,7 +5097,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verstanden"
+            "value": "Alles klar"
           }
         }
       }
@@ -4802,13 +5142,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I agree to the [terms of use](https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/terms-of-use/en/index.html)."
+            "value": "I agree to the [terms of use](https://d-you.gov.de/en/app-terms-of-use)."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ich stimme den [Nutzungsbedingungen](https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/terms-of-use/de/index.html) zu."
+            "value": "Ich stimme den [Nutzungsbedingungen](https://d-you.gov.de/app-nutzungsbedingungen) zu."
           }
         }
       }
@@ -4819,13 +5159,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/terms-of-use/en/index.html"
+            "value": "https://d-you.gov.de/en/app-terms-of-use"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/terms-of-use/de/index.html"
+            "value": "https://d-you.gov.de/app-nutzungsbedingungen"
           }
         }
       }
@@ -4836,13 +5176,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/privacy-notice/en/index.html"
+            "value": "https://d-you.gov.de/en/app-privacy-notice"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/privacy-notice/de/index.html"
+            "value": " https://d-you.gov.de/app-datenschutzhinweise"
           }
         }
       }
@@ -5063,7 +5403,58 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube Mitteilungen für Sicherheitsinfos"
+            "value": "Erlaube Mitteilungen zu deiner Sicherheit"
+          }
+        }
+      }
+    },
+    "app_onboarding.revocation_check.paragraph": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please connect to the internet and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte verbinde dich mit dem Internet und versuche es danach erneut."
+          }
+        }
+      }
+    },
+    "app_onboarding.revocation_check.prim_button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "app_onboarding.revocation_check.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas ist schiefgelaufen"
           }
         }
       }
@@ -5182,7 +5573,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du siehst den Löschschlüssel auf dem nächsten Bildschirm. Speichere ihn an einem anderen Ort als auf diesem Handy."
+            "value": "Du siehst den Löschschlüssel auf dem nächsten Bildschirm. Speichere ihn außerhalb dieses Handys."
           }
         }
       }
@@ -5199,7 +5590,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du siehst den Löschschlüssel auf dem nächsten Bildschirm. Speichere ihn an einem anderen Ort als auf diesem Handy."
+            "value": "Du siehst den Löschschlüssel auf dem nächsten Bildschirm. Speichere ihn außerhalb dieses Handys."
           }
         }
       }
@@ -5261,13 +5652,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Share as text"
+            "value": "Save key as text"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Text teilen"
+            "value": "Schlüssel als Text speichern"
           }
         }
       }
@@ -5329,13 +5720,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "My key is stored somewhere outside this phone."
+            "value": "I saved my key somewhere other than this phone."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mein Schlüssel ist außerhalb dieses Handys gespeichert."
+            "value": "Ich habe meinen Schlüssel außerhalb dieses Handys gespeichert."
           }
         }
       }
@@ -5369,7 +5760,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle mindestens eine Methode zur Speicherung deines Schlüssels aus:"
+            "value": "Wähle mindestens einen Weg, um deinen Schlüssel zu speichern:"
           }
         }
       }
@@ -5397,13 +5788,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back up your deletion key"
+            "value": "Save deletion key"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Löschschlüssel sichern"
+            "value": "Löschschlüssel speichern"
           }
         }
       }
@@ -5556,7 +5947,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versuche es bitte später erneut"
+            "value": "Versuche es bitte später erneut."
           }
         }
       }
@@ -5618,13 +6009,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You won’t be able to use this credential to verify yourself online anymore."
+            "value": "You’ll no longer be able to use this credential."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst deinen Nachweis dann nicht mehr benutzen, um dich online zu verifizieren."
+            "value": "Du kannst diesen Nachweis dann nicht mehr nutzen."
           }
         }
       }
@@ -5788,13 +6179,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your history will appear here once you use your credential."
+            "value": "Your activities will show up here once you use this credential."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sobald du deinen Nachweis verwendest, wird dein Verlauf hier angezeigt."
+            "value": "Sobald du diesen Nachweis nutzt, siehst du hier deine Aktivitäten."
           }
         }
       }
@@ -5822,13 +6213,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identified with digital ID"
+            "value": "Identified with Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifiziert mit digitalem Ausweis"
+            "value": "Identifiziert mit Digitalem Ausweis"
           }
         }
       }
@@ -5913,7 +6304,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -6570,13 +6961,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activity"
+            "value": "Activities"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktivität"
+            "value": "Aktivitäten"
           }
         }
       }
@@ -6644,7 +7035,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -6876,13 +7267,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identified with digital ID"
+            "value": "Identified with Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifiziert mit digitalem Ausweis"
+            "value": "Identifiziert mit Digitalem Ausweis"
           }
         }
       }
@@ -6910,7 +7301,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add your digital ID to d-you here:"
+            "value": "Add your Digital ID to d-you here:"
           }
         },
         "de": {
@@ -7018,7 +7409,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verstanden"
+            "value": "Alles klar"
           }
         }
       }
@@ -7137,7 +7528,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehe zurück zur Webseite oder App des Ausstellers und füge den Nachweis erneut hinzu."
+            "value": "Gehe zurück zur Website oder App des Ausstellers und füge den Nachweis erneut hinzu."
           }
         }
       }
@@ -7199,13 +7590,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The credential won’t be added to d-you. You’ll go back to the overview."
+            "value": "The credential won’t be added. You’ll go back to the overview."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Nachweis wird in diesem Fall nicht zu d-you hinzugefügt. Du kommst dann zur Übersicht."
+            "value": "Der Nachweis wird nicht hinzugefügt. Du kommst dann zur Übersicht."
           }
         }
       }
@@ -7273,7 +7664,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Nachweis wird in diesem Fall nicht zu d-you hinzugefügt. Du kommst dann zur Übersicht."
+            "value": "Der Nachweis wird nicht hinzugefügt. Du kommst dann zur Übersicht."
           }
         }
       }
@@ -7953,7 +8344,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -8083,13 +8474,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter your details on the service’s website. This confirms your identity so your credential can be added."
+            "value": "Enter your details on the issuer’s website. This confirms your identity so your credential can be added."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte gib deine Daten auf der Webseite des Dienstes ein, damit deine Identität bestätigt und dein Nachweis hinzugefügt werden kann."
+            "value": "Gib deine Daten auf der Website des Ausstellers ein. So wird deine Identität bestätigt und dein Nachweis kann hinzugefügt werden."
           }
         }
       }
@@ -8202,7 +8593,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting d-you …"
+            "value": "Starting d-you…"
           }
         },
         "de": {
@@ -8225,7 +8616,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehe zurück zur Webseite des Ausstellers und starte den Vorgang erneut."
+            "value": "Gehe zurück zur Website des Ausstellers und starte den Vorgang erneut."
           }
         }
       }
@@ -8270,7 +8661,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparing credential …"
+            "value": "Preparing credential…"
           }
         },
         "de": {
@@ -8287,13 +8678,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It wasn’t added to d-you. Ask the Kraftfahrt-Bundesamt (KBA) why."
+            "value": "It wasn’t added to d-you. Ask the issuer why."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er wurde nicht zu d-you hinzugefügt. Frag beim Kraftfahrt-Bundesamt (KBA) nach dem Grund."
+            "value": "Er wurde nicht zu d-you hinzugefügt. Frag beim Aussteller nach dem Grund."
           }
         }
       }
@@ -8304,13 +8695,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contact KBA"
+            "value": "Contact issuer"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KBA kontaktieren"
+            "value": "Aussteller kontaktieren"
           }
         }
       }
@@ -8338,13 +8729,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The KBA declined the issuance of your driving license"
+            "value": "The issuer declined to issue your driver's license"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das KBA hat die Ausstellung deines Führerscheins abgelehnt"
+            "value": "Der Aussteller hat die Ausstellung deines Führerscheins abgelehnt"
           }
         }
       }
@@ -8389,13 +8780,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a valid digital ID to d-you, then start the verification again."
+            "value": "Add a valid Digital ID to d-you, then try adding the credential again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge einen gültigen digitalen Ausweis zu d-you hinzu und starte die Verifizierung erneut."
+            "value": "Füge einen gültigen Digitalen Ausweis zu d-you hinzu und versuche dann erneut, den Nachweis hinzuzufügen."
           }
         }
       }
@@ -8406,7 +8797,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID"
+            "value": "Add Digital ID"
           }
         },
         "de": {
@@ -8440,13 +8831,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You need a valid digital ID to continue"
+            "value": "You need a valid Digital ID to continue"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du benötigst einen gültigen digitalen Ausweis, um fortzufahren"
+            "value": "Du benötigst einen gültigen Digitalen Ausweis, um fortzufahren"
           }
         }
       }
@@ -8474,7 +8865,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prove identity with digital ID"
+            "value": "Prove identity with Digital ID"
           }
         },
         "de": {
@@ -8531,7 +8922,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehe zurück zur Webseite des Ausstellers oder rufe den Nachweiskatalog auf und füge den Nachweis erneut hinzu."
+            "value": "Gehe zurück zur Website des Ausstellers oder rufe den Nachweiskatalog auf und füge den Nachweis erneut hinzu."
           }
         }
       }
@@ -8752,7 +9143,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Code-Eingabe war falsch. Versuch es nochmal."
+            "value": "Deine Code-Eingabe war falsch. Versuch es erneut."
           }
         }
       }
@@ -8825,19 +9216,36 @@
         }
       }
     },
+    "eaa_issuance.transaction_code_entry.title_dev": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter %@-digit transaction code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-stelligen Transaktionscode eingeben"
+          }
+        }
+      }
+    },
     "eaa_issuance.transaction_code_entry_sheet.paragraph": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lorem ipsum dolor sit amet…"
+            "value": "You get your transaction code from the issuer of the credential, for example in a letter or an email."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lorem ipsum dolor sit amet..."
+            "value": "Deinen Transaktionscode bekommst du vom Aussteller des Nachweises, zum Beispiel per Brief oder E-Mail."
           }
         }
       }
@@ -8865,13 +9273,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please enter the transaction code (also called one-time code) that you got by letter or email."
+            "value": "Enter your transaction code. You got it in a letter, by email, or online."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte gib den Transaktionscode - auch Einmalcode genannt - ein, der dir per Brief oder E-Mail gesendet wurde."
+            "value": "Gib deinen Transaktionscode ein. Du hast ihn per Brief, per E-Mail oder online bekommen."
           }
         }
       }
@@ -8922,7 +9330,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zugehörigen Transaktionscode eingeben"
+            "value": "Gib deinen Transaktionscode ein"
           }
         }
       }
@@ -9273,13 +9681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to issuer"
+            "value": "Back to service"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurück zum Aussteller"
+            "value": "Zurück zum Dienst"
           }
         }
       }
@@ -9868,13 +10276,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All your entries will be lost and you’ll go back to the overview."
+            "value": "No data will be shared with the service. You'll go back to the overview."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dabei gehen alle deine Eingaben verloren und du kommst zurück zur Übersicht."
+            "value": "Es werden keine Daten mit dem Dienst geteilt. Du kommst zurück zur Übersicht."
           }
         }
       }
@@ -9902,13 +10310,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back"
+            "value": "Close"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurück"
+            "value": "Schließen"
           }
         }
       }
@@ -9936,13 +10344,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This service is asking for more data than allowed. For security reasons, the request was rejected automatically. Contact the service or report it."
+            "value": "This service is asking for more data than it’s registered for. If this seems suspicious, report it."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Dienst fragt mehr Daten an als erlaubt. Aus Sicherheitsgründen wurde die Anfrage automatisch abgelehnt. Kontaktiere den Dienst oder melde ihn."
+            "value": "Dieser Dienst fragt mehr Daten an, als er registriert hat. Wenn dir das verdächtig vorkommt, melde es."
           }
         }
       }
@@ -9970,13 +10378,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to service"
+            "value": "Go to overview"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurück zum Dienst"
+            "value": "Zur Übersicht"
           }
         }
       }
@@ -10004,13 +10412,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you reject your data won’t be shared with the service. To use a different method go back to the service."
+            "value": "No data will be shared with the service. To use a different method, go back to the service."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In diesem Fall werden deine Daten nicht mit dem Dienst geteilt. Gehe zurück zum Dienst, wenn du eine andere Methode verwenden möchtest."
+            "value": "Es werden keine Daten mit dem Dienst geteilt. Gehe zurück zum Dienst, wenn du eine andere Methode verwenden möchtest."
           }
         }
       }
@@ -10191,13 +10599,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close message"
+            "value": "Close"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitteilung schließen"
+            "value": "Schließen"
           }
         }
       }
@@ -10242,7 +10650,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparing request …"
+            "value": "Preparing request…"
           }
         },
         "de": {
@@ -10259,13 +10667,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please go back to where you started and verify your credential again. If this keeps happening, report it to the service."
+            "value": "Go back to where you started and try again. If this keeps happening, report it to the service."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte starte die Verifizierung deines Nachweises erneut an der Stelle, an der du sie begonnen hast. Falls es öfters vorkommt, melde es dem Dienst."
+            "value": "Geh zurück zu der Stelle, an der du begonnen hast, und versuche es erneut. Wenn das öfter passiert, melde es dem Dienst."
           }
         }
       }
@@ -10344,7 +10752,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Nachweis fehlt in d-you"
+            "value": "You don’t have this credential in d-you yet"
           }
         },
         "de": {
@@ -10361,13 +10769,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Important: Your digital ID is locked. To set a new Digital ID code, delete your digital ID and add it again."
+            "value": "Your digital ID is locked. To set a new Digital ID code, delete your digital ID and add it again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wichtig: Deine Wallet ist gesperrt. Du kannst eine neue Wallet-PIN festlegen, indem du deinen Digitalen Ausweis löschst und danach wieder hinzufügst."
+            "value": "Dein digitaler Ausweis ist gesperrt. Du kannst einen neuen Digitaler-Ausweis-Code festlegen, indem du deinen digitalen Ausweis löschst und danach wieder hinzufügst."
           }
         }
       }
@@ -10378,13 +10786,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "First, check if your Digital ID code is saved in a password manager. If you don’t remember it, you can delete your digital ID and add it again. You’ll then set a new Digital ID code. Your activity data stays saved until you add the new digital ID."
+            "value": "First, check if your Digital ID code is saved in a password manager. If you don’t remember it, delete your Digital ID and add it again. You’ll then set a new Digital ID code. Your activities stay saved until you add the new Digital ID."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte prüfe zuerst, ob deine Wallet-PIN in einem Passwort-Manager gespeichert ist. Falls du ihn nicht mehr weißt, kannst du deinen Digitalen Ausweis löschen und neu hinzufügen. Dabei legst du eine neue Wallet-PIN fest. Deine Aktivitätsdaten bleiben erhalten, bis du den neuen Digitalen Ausweis hinzugefügt hast."
+            "value": "Prüfe zuerst, ob dein Digitaler-Ausweis-Code in einem Passwort-Manager gespeichert ist. Falls du ihn nicht mehr weißt, lösche deinen Digitalen Ausweis und füge ihn neu hinzu. Dabei legst du einen neuen Digitaler-Ausweis-Code fest. Deine Aktivitäten bleiben erhalten, bis du den neuen Digitalen Ausweis hinzugefügt hast."
           }
         }
       }
@@ -10395,7 +10803,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete digital ID now"
+            "value": "Delete Digital ID now"
           }
         },
         "de": {
@@ -10418,7 +10826,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet-PIN vergessen"
+            "value": "Digitaler-Ausweis-Code vergessen"
           }
         }
       }
@@ -10452,7 +10860,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wallet-PIN vergessen"
+            "value": "Digitaler-Ausweis-Code vergessen"
           }
         }
       }
@@ -10486,7 +10894,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zur Wallet"
+            "value": "Zu d-you"
           }
         }
       }
@@ -10554,7 +10962,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst deinen Digitalen Ausweis nicht mehr online nutzen, bis du einen neuen Ausweis hinzugefügt hast."
+            "value": "Du kannst deinen digitalen Ausweis nicht mehr online nutzen, bis du einen neuen Ausweis hinzugefügt hast."
           }
         }
       }
@@ -10565,7 +10973,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete digital ID?"
+            "value": "Delete Digital ID?"
           }
         },
         "de": {
@@ -10599,13 +11007,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Important: If you enter your Digital ID code incorrectly one more time, you’ll lose access to your digital ID. You’ll then need to add it again."
+            "value": "If you enter your Digital ID code incorrectly one more time, you’ll lose access to your digital ID. You’ll then need to add it again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wichtig: Wenn du ein weiteres Mal deine Wallet-PIN falsch eingibst, verlierst du den Zugriff auf deinen Digitalen Ausweis und musst ihn neu hinzufügen."
+            "value": "Wenn du ein weiteres Mal deinen Digitaler-Ausweis-Code falsch eingibst, verlierst du den Zugriff auf deinen digitalen Ausweis und musst ihn neu hinzufügen."
           }
         }
       }
@@ -10724,7 +11132,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -10735,7 +11143,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Land"
+            "value": "Country"
           }
         },
         "de": {
@@ -10843,7 +11251,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es kann verschiedene Gründe dafür geben. Die einzige Möglichkeit ist, deinen digitalen Ausweis erneut hinzuzufügen."
+            "value": "Es kann verschiedene Gründe dafür geben. Füge deinen digitalen Ausweis erneut hinzu."
           }
         }
       }
@@ -10939,13 +11347,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go to home screen"
+            "value": "Go to overview"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Startbildschirm"
+            "value": "Zur Übersicht"
           }
         }
       }
@@ -11081,7 +11489,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verstanden"
+            "value": "Alles klar"
           }
         }
       }
@@ -11092,7 +11500,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID again"
+            "value": "Add Digital ID again"
           }
         },
         "de": {
@@ -11177,13 +11585,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your code entry was incorrect. Try again."
+            "value": "Incorrect code. You have 2 more tries."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine PIN-Eingabe war falsch. Versuch es nochmal."
+            "value": "Falscher Code. Du hast noch 2 Versuche."
           }
         }
       }
@@ -11194,13 +11602,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your code was incorrect. If you enter it incorrectly again, your digital ID will be locked and you’ll need to add it again."
+            "value": "Incorrect code. You have 1 more try. After that, your Digital ID will be locked and you’ll need to add it again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Code-Eingabe war falsch. Bei der nächsten falschen Eingabe wird dein Ausweis gesperrt und du musst deinen Ausweis neu hinzufügen."
+            "value": "Falscher Code. Du hast noch 1 Versuch. Danach wird dein Digitaler Ausweis gesperrt und du musst ihn neu hinzufügen."
           }
         }
       }
@@ -11268,7 +11676,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falsche CAN. Bitte versuche es nochmal."
+            "value": "Falsche CAN. Bitte versuche es erneut."
           }
         }
       }
@@ -11285,7 +11693,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine vorherige CAN-Eingabe war falsch. Versuch es nochmal."
+            "value": "Deine vorherige CAN-Eingabe war falsch. Versuch es erneut."
           }
         }
       }
@@ -11387,7 +11795,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die CAN"
+            "value": "Wo ist die CAN?"
           }
         }
       }
@@ -11415,13 +11823,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your card PIN is linked to your ID card. You need it to add your digital ID to the app later. Next, hold your ID card to your phone again to save the PIN."
+            "value": "Your card PIN belongs to your ID card. You need it to add your Digital ID to d-you. Next, hold your ID card to your phone again to save the card PIN."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Karten-PIN wird mit deinem Ausweis verknüpft und ist dein Schlüssel, um deinen Ausweis später zur App hinzuzufügen. Danach hältst du deinen Ausweis erneut an dein Handy, um sie zu speichern."
+            "value": "Die Karten-PIN gehört zu deiner Ausweiskarte. Du brauchst sie, um deinen Digitalen Ausweis zu d-you hinzuzufügen. Halte danach deine Ausweiskarte noch einmal an dein Handy, um die Karten-PIN zu speichern."
           }
         }
       }
@@ -11432,13 +11840,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose card PIN"
+            "value": "Set card PIN"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karten-PIN wählen"
+            "value": "Karten-PIN festlegen"
           }
         }
       }
@@ -11449,13 +11857,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Almost done: Choose your card PIN"
+            "value": "Almost done: Set your card PIN now"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fast fertig: wähle jetzt deine Karten-PIN"
+            "value": "Fast fertig: Lege jetzt deine Karten-PIN fest"
           }
         }
       }
@@ -11523,7 +11931,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die beiden Eingaben waren nicht gleich. Versuch es nochmal. "
+            "value": "Die beiden Eingaben waren nicht gleich. Versuch es erneut. "
           }
         }
       }
@@ -11551,13 +11959,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose your card PIN"
+            "value": "Set card PIN"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle deine Karten-PIN"
+            "value": "Karten-PIN festlegen"
           }
         }
       }
@@ -11574,7 +11982,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Karten-PIN ist aktiv. Du kannst deinen Ausweis jetzt scannen und zu d-you hinzufügen."
+            "value": "Deine Karten-PIN ist aktiv. Du kannst jetzt deine Ausweiskarte scannen und deinen Digitalen Ausweis zu d-you hinzufügen."
           }
         }
       }
@@ -11625,7 +12033,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles bereit: Ausweis jetzt hinzufügen"
+            "value": "Alles bereit: Digitalen Ausweis jetzt hinzufügen"
           }
         }
       }
@@ -11738,13 +12146,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is your last try to enter the PUK. If it fails, your one-time PIN will be blocked. To unblock it, set your card PIN at the citizens’ office."
+            "value": "This is your last try to enter the PUK. If it fails, your one-time PIN will be permanently blocked. To unblock it, set your card PIN at the citizens’ office."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dies ist dein letzter Versuch, die PUK einzugeben. Wenn dieser Versuch fehlschlägt, wird deine Einmal-PIN gesperrt. Um sie zu entsperren, musst du im Bürgeramt die Karten-PIN festlegen. "
+            "value": "Dies ist dein letzter Versuch, die PUK einzugeben. Wenn dieser Versuch fehlschlägt, wird deine Einmal-PIN dauerhaft blockiert. Um sie zu entsperren, musst du im Bürgeramt die Karten-PIN festlegen. "
           }
         }
       }
@@ -11778,7 +12186,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die PUK"
+            "value": "Wo ist die PUK?"
           }
         }
       }
@@ -11812,7 +12220,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine vorherige PUK-Eingabe war falsch. Versuch es nochmal."
+            "value": "Deine vorherige PUK-Eingabe war falsch. Versuch es erneut."
           }
         }
       }
@@ -11880,7 +12288,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei der nächsten falschen Eingabe der PIN benötigst du die PUK aus dem PIN-Brief."
+            "value": "Bei der nächsten falschen Eingabe benötigst du die PUK aus dem PIN-Brief."
           }
         }
       }
@@ -11948,7 +12356,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die PUK"
+            "value": "Wo ist die PUK?"
           }
         }
       }
@@ -12084,7 +12492,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die CAN"
+            "value": "Wo ist die CAN?"
           }
         }
       }
@@ -12248,13 +12656,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Forgot your PIN? Go to your citizens’ office. They can set up a new card PIN for you right away."
+            "value": "Forgot your card PIN? Go to your citizens’ office. You can set a new card PIN there right away."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIN vergessen? Gehe einfach zu deinem Bürgeramt, dort wird dir direkt eine neue Karten-PIN eingerichtet."
+            "value": "Karten-PIN vergessen? Geh zu deinem Bürgeramt. Dort kannst du direkt eine neue Karten-PIN festlegen."
           }
         }
       }
@@ -12373,7 +12781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Einmal-PIN-Eingabe war falsch. Versuch es nochmal."
+            "value": "Deine Einmal-PIN-Eingabe war falsch. Versuch es erneut."
           }
         }
       }
@@ -12486,13 +12894,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I’ve already used the PIN"
+            "value": "I’ve already used the one-time PIN"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ich habe die PIN schon benutzt"
+            "value": "Ich habe die Einmal-PIN schon benutzt"
           }
         }
       }
@@ -12673,13 +13081,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I’ve already used the PIN"
+            "value": "I’ve already used the one-time PIN"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ich habe die PIN schon benutzt"
+            "value": "Ich habe die Einmal-PIN schon benutzt"
           }
         }
       }
@@ -13036,7 +13444,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Handy-Einstellungen unter “Code”  oder ähnlichem kannst du die Entsperrmethode aktivieren."
+            "value": "Öffne in den Einstellungen deines Handys „Code“ oder Ähnliches, um eine Bildschirmsperre einzurichten."
           }
         }
       }
@@ -13081,13 +13489,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your d-you data has been permanently deleted"
+            "value": "d-you data has been deleted"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine d-you-Daten wurden dauerhaft gelöscht"
+            "value": "d-you-Daten wurden gelöscht"
           }
         }
       }
@@ -13132,13 +13540,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please try again later. If this keeps happening, contact d-you support."
+            "value": "Please try again later. If this keeps happening, contact d-you."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versuche es bitte später erneut. Wenn dieser Fehler weiterhin auftritt, kontaktiere d-you-Hilfe.  "
+            "value": "Versuche es bitte später erneut. Wenn dieser Fehler weiterhin auftritt, kontaktiere d-you."
           }
         }
       }
@@ -13149,13 +13557,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please try again later. If the problem continues, contact d-you support. Sending a diagnostic report helps us find the cause faster. The report includes your app logs from the last 5 minutes. It doesn’t contain any personal data."
+            "value": "Please try again later. If the problem continues, contact d-you. Send a diagnostic report first to help us find the cause faster. It includes your app logs from the last 5 minutes, but no personal data."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte versuche es später noch einmal. Wenn das Problem weiterhin besteht, wende dich an d-you Hilfe. Ein Diagnosebericht hilft uns, die Ursache schneller zu finden. Der Bericht enthält deine App-Logs der letzten 5 Minuten. Persönliche Daten sind darin nicht enthalten."
+            "value": "Versuche es bitte später erneut. Wenn das Problem weiterhin besteht, kontaktiere d-you. Sende vorher einen Diagnosebericht, damit wir die Ursache schneller finden. Er enthält deine App-Logs der letzten 5 Minuten, aber keine persönlichen Daten."
           }
         }
       }
@@ -13257,7 +13665,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Error code"
+            "value": "Fehlercode"
           }
         }
       }
@@ -13268,7 +13676,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please go back to where you started and verify your credential again."
+            "value": "Please go back to where you started and start verification of your credential again."
           }
         },
         "de": {
@@ -13682,7 +14090,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du verlässt d-you. Für die Inhalte der weitergeleiteten Seite kann keine Verantwortung übernommen werden."
+            "value": "Du verlässt d-you. d-you ist nicht für die Inhalte der nächsten Seite verantwortlich."
           }
         }
       }
@@ -13699,7 +14107,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du verlässt d-you. Falls kein Standard-E-Mail-Programm installiert ist, bitte eine E-Mail an hilfe@d-you.gov.de mit einem Bildschirmfoto der Fehlermeldung senden."
+            "value": "Du verlässt d-you. Wenn du kein Standard-E-Mail-Programm hast, schreib an hilfe@d-you.gov.de. Häng einen Screenshot der Fehlermeldung an."
           }
         }
       }
@@ -13716,7 +14124,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weiterleiten"
+            "value": "Weiter"
           }
         }
       }
@@ -13920,7 +14328,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versuche es bitte in EXACT TIME erneut."
+            "value": "Versuche es in EXACT TIME erneut."
           }
         }
       }
@@ -13938,6 +14346,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versuche es bitte in **%1$d** erneut."
+          }
+        }
+      }
+    },
+    "global.timeout_too_many_requests.paragraph_fallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche es bitte später erneut."
           }
         }
       }
@@ -13965,13 +14390,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The issuer’s server is busy right now"
+            "value": "The server is busy right now"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Server des Ausstellers ist zurzeit ausgelastet"
+            "value": "Server ist zurzeit ausgelastet"
           }
         }
       }
@@ -14073,7 +14498,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Handy-Einstellungen unter “Code”  oder ähnlichem kannst du die Entsperrmethode aktivieren."
+            "value": "Öffne in den Einstellungen deines Handys „Code“ oder Ähnliches, um eine Bildschirmsperre einzurichten."
           }
         }
       }
@@ -14084,13 +14509,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For security reasons, you need to confirm this step. Use your device biometrics, PIN, or password."
+            "value": "For security reasons, confirm this step with your screen lock."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um diesen Schritt durchführen zu können, braucht es aus Sicherheitsgründen z. B. deine Gerätebiometrie, PIN oder Passwort zur Bestätigung."
+            "value": "Bestätige diesen Schritt aus Sicherheitsgründen mit deiner Bildschirmsperre."
           }
         }
       }
@@ -14118,13 +14543,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow d-you to use your device biometrics or PIN"
+            "value": "Allow d-you to use your screen lock"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gerätebiometrie oder PIN für d-you freigeben"
+            "value": "Bildschirmsperre für d-you erlauben"
           }
         }
       }
@@ -14464,7 +14889,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbinde deinen Ausweis mit deinem Handy, um die Transport-PIN zu prüfen:"
+            "value": "Verbinde deinen Ausweis mit deinem Handy, um die Einmal-PIN zu prüfen:"
           }
         }
       }
@@ -14543,13 +14968,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Need help? Visit our first steps area for step-by-step instructions."
+            "value": "Need help? Go to First steps for step-by-step instructions."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brauchst du Hilfe? Besuche unsere Ersten Schritte für eine detaillierte Anleitung."
+            "value": "Brauchst du Hilfe? Unter „Erste Schritte“ findest du eine Anleitung."
           }
         }
       }
@@ -14600,7 +15025,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hilfe & Tipps zumScannen"
+            "value": "Hilfe & Tipps zum Scannen"
           }
         }
       }
@@ -14651,7 +15076,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scannen erfolgreich und Ausweisdaten erfolgreich übermitteln"
+            "value": "Scannen erfolgreich und Ausweisdaten erfolgreich übermittelt"
           }
         }
       }
@@ -14668,7 +15093,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Karten-PIN korrekt und Ausweisdaten erfolgreich übermitteln"
+            "value": "Karten-PIN korrekt und Ausweisdaten erfolgreich übermittelt"
           }
         }
       }
@@ -15019,7 +15444,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scanning ..."
+            "value": "Scanning..."
           }
         },
         "de": {
@@ -15104,13 +15529,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow camera access to scan QR codes. You can then prove your identity across devices or in person, and add new credentials."
+            "value": "Allow camera access to scan QR codes. You can then prove who you are across devices or on the spot, and add new credentials. "
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube die Nutzung deiner Kamera, um QR-Codes zu scannen. Das ermöglicht dir, dich einfach über Geräte hinweg oder vor Ort auszuweisen und neue Nachweise hinzufügen."
+            "value": "Erlaube die Nutzung deiner Kamera, um QR-Codes zu scannen. Das ermöglicht dir, dich einfach über Geräte hinweg oder vor Ort auszuweisen und neue Nachweise hinzuzufügen."
           }
         }
       }
@@ -15121,13 +15546,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"d-you\" would like to access your camera"
+            "value": "d-you would like to access your camera"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\"d-you\" möchte deine Kamera nutzen"
+            "value": "d-you möchte deine Kamera nutzen"
           }
         }
       }
@@ -15206,13 +15631,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sample image of a digital ID"
+            "value": "Sample image of a Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beispielbild eines digitalen Ausweises"
+            "value": "Beispielbild eines Digitalen Ausweises"
           }
         }
       }
@@ -15257,7 +15682,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID"
+            "value": "Add Digital ID"
           }
         },
         "de": {
@@ -15274,13 +15699,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add your digital ID now:"
+            "value": "Add your Digital ID now:"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetzt deinen digitalen Ausweis hinzufügen:"
+            "value": "Jetzt deinen Digitalen Ausweis hinzufügen:"
           }
         }
       }
@@ -15314,7 +15739,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verstanden"
+            "value": "Alles klar"
           }
         }
       }
@@ -15348,7 +15773,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Bluetooth-Funktion deines Gerätes wird benötigt, um eine sichere Datenverbindung zum Empfängergerät zu ermöglichen. "
+            "value": "d-you braucht Bluetooth, um sich sicher mit dem anderen Gerät zu verbinden."
           }
         }
       }
@@ -15393,13 +15818,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow camera access to scan QR codes. You can then prove your identity across devices or in person, and add new credentials."
+            "value": "Then you can add credentials and prove who you are on the spot or when you start on another device."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um diesen Schritt durchführen zu können, benötigt d-you den Zugriff auf die Gerätekamera."
+            "value": "Dann kannst du Nachweise hinzufügen und dich vor Ort ausweisen oder wenn du an einem anderen Gerät startest."
           }
         }
       }
@@ -15461,13 +15886,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick intro: Add your digital ID"
+            "value": "Quick intro: Add your Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurz erklärt: Ausweis hinzufügen"
+            "value": "Kurz erklärt: Digitalen Ausweis hinzufügen"
           }
         }
       }
@@ -15478,13 +15903,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick intro: The digital ID"
+            "value": "Quick intro: The Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kurz erklärt: digitaler Ausweis"
+            "value": "Kurz erklärt: Digitaler Ausweis"
           }
         }
       }
@@ -15716,13 +16141,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digital ID couldn’t be deleted"
+            "value": "Digital ID couldn't be deleted"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digitaler Ausweis löschen fehlgeschlagen"
+            "value": "Digitaler Ausweis konnte nicht gelöscht werden"
           }
         }
       }
@@ -15733,13 +16158,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You'll no longer be able to use your Digital ID to identify yourself."
+            "value": "You'll no longer be able to use your Digital ID to prove who you are."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst deinen digitalen Ausweis dann nicht mehr benutzen, um dich online auszuweisen."
+            "value": "Du kannst deinen digitalen Ausweis dann nicht mehr benutzen, um dich auszuweisen."
           }
         }
       }
@@ -15801,13 +16226,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete digital ID?"
+            "value": "Delete Digital ID?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wirklich löschen?"
+            "value": "Digitalen Ausweis wirklich löschen?"
           }
         }
       }
@@ -15818,13 +16243,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add your digital ID here in the app:"
+            "value": "Add your Digital ID to d-you:"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digitalen Ausweis hier in der App hinzufügen:"
+            "value": "Digitalen Ausweis zu d-you hinzufügen:"
           }
         }
       }
@@ -16005,13 +16430,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How to use your digital ID"
+            "value": "How to use your Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "So nutzt du den digitalen Ausweis"
+            "value": "So nutzt du den Digitalen Ausweis"
           }
         }
       }
@@ -16022,13 +16447,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identified with digital ID"
+            "value": "Identified with Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifiziert mit digitalem Ausweis"
+            "value": "Identifiziert mit Digitalem Ausweis"
           }
         }
       }
@@ -16192,7 +16617,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete digital ID"
+            "value": "Delete Digital ID"
           }
         },
         "de": {
@@ -16232,7 +16657,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -16413,13 +16838,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your data includes six “Over XX” entries for age checks. A service only learns if you have reached a certain age, not your exact age."
+            "value": "Your data includes six \"Over XX\" values for age checks. A service only learns if you’ve reached a certain age, not your exact age."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die sechs “Alter als XX” deiner Angaben sind für die Altersverifizierung hinterlegt. Hiermit erfährt ein Dienst nicht dein genaues Alter, sondern nur, ob du ein gewisses Alter erreicht hast."
+            "value": "Deine Daten enthalten sechs Angaben „Älter als XX“. Ein Dienst erfährt damit nur, ob du ein bestimmtes Alter erreicht hast, nicht dein genaues Alter."
           }
         }
       }
@@ -16436,7 +16861,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verstanden"
+            "value": "Alles klar"
           }
         }
       }
@@ -16504,7 +16929,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Geräteeinstellungen unter “Code”  oder ähnlichem kannst du die Entsperrmethode aktivieren."
+            "value": "Öffne in den Einstellungen deines Handys „Code“ oder Ähnliches, um eine Bildschirmsperre einzurichten."
           }
         }
       }
@@ -16549,13 +16974,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wrong CAN. Please try again."
+            "value": "Incorrect CAN. Try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falsche CAN. Bitte versuche es nochmal."
+            "value": "Falsche CAN. Versuche es erneut."
           }
         }
       }
@@ -16566,13 +16991,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your previous CAN entry was incorrect. Try again."
+            "value": "Incorrect CAN. Try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine vorherige CAN-Eingabe war falsch. Versuch es nochmal."
+            "value": "Falsche CAN. Versuche es erneut."
           }
         }
       }
@@ -16606,7 +17031,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die CAN"
+            "value": "Wo ist die CAN?"
           }
         }
       }
@@ -16691,7 +17116,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst nun ein letztes Mal deine Karten-PIN eingeben. Sollte diese erneut nicht korrekt sein, wird die Karten-PIN gesperrt. Falls du die 6-stellige Karten-PIN noch nicht festgelegt hast, kannst du dies mit Hilfe der 5-stelligen Transport-PIN aus dem PIN-Brief oder vor Ort im Bürgeramt tun."
+            "value": "Du kannst nun ein letztes Mal deine Karten-PIN eingeben. Sollte diese erneut nicht korrekt sein, wird die Karten-PIN blockiert. Falls du die 6-stellige Karten-PIN noch nicht festgelegt hast, kannst du dies mit Hilfe der 5-stelligen Transport-PIN aus dem PIN-Brief oder vor Ort im Bürgeramt tun."
           }
         }
       }
@@ -16753,13 +17178,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your PIN entry was incorrect. Try again."
+            "value": "Incorrect PIN. Try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine PIN-Eingabe war falsch. Versuch es nochmal."
+            "value": "Falsche PIN. Versuche es erneut."
           }
         }
       }
@@ -17076,13 +17501,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Age at least"
+            "value": "Minimum age reached"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alter gleich oder über"
+            "value": "Mindestalter erreicht"
           }
         }
       }
@@ -17637,7 +18062,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Support"
+            "value": "Help"
           }
         },
         "de": {
@@ -17779,7 +18204,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hinweis auf die für den Dienstanbieter zuständigen Stellen, die die Einhaltung der Vorschriften zum Datenschutz kontrollieren:Der Landesbeauftragte für Datenschutz und InformationsfreiheitGeorgstraße 122-12427570 Bremerhaven+49 421 3612010 oder +49 471 5962010office@datenschutz.bremen.de"
+            "value": "Hinweis auf die für den Dienstanbieter zuständigen Stellen, die die Einhaltung der Vorschriften zum Datenschutz kontrollieren: Der Landesbeauftragte für Datenschutz und Informationsfreiheit Georgstraße 122-124 27570 Bremerhaven +49 421 3612010 oder +49 471 5962010 office@datenschutz.bremen.de"
           }
         }
       }
@@ -17790,13 +18215,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your digital ID will be added with this data"
+            "value": "Your Digital ID will be added with this data"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein digitaler Ausweis wird mit diesen Daten hinzugefügt"
+            "value": "Dein Digitaler Ausweis wird mit diesen Daten hinzugefügt"
           }
         }
       }
@@ -17864,7 +18289,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -17983,7 +18408,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Webseite"
+            "value": "Website"
           }
         }
       }
@@ -18000,7 +18425,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hinweis auf die für den Dienst zuständigen Stellen, die die Einhaltung der Vorschriften zum Datenschutz kontrollieren:Der Landesbeauftragte für Datenschutz und InformationsfreiheitGeorgstraße 122-12427570 Bremerhaven+49 421 3612010 oder +49 471 5962010office@datenschutz.bremen.de"
+            "value": "Hinweis auf die für den Dienst zuständigen Stellen, die die Einhaltung der Vorschriften zum Datenschutz kontrollieren: Der Landesbeauftragte für Datenschutz und Informationsfreiheit Georgstraße 122-124 27570 Bremerhaven +49 421 3612010 oder +49 471 5962010 office@datenschutz.bremen.de"
           }
         }
       }
@@ -18062,13 +18487,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your digital ID can’t be added."
+            "value": "Your Digital ID won’t be added."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein digitaler Ausweis kann nicht hinzugefügt werden."
+            "value": "Dein Digitaler Ausweis wird dann nicht hinzugefügt."
           }
         }
       }
@@ -18113,13 +18538,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reject data sharing?"
+            "value": "Reject data reading?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datenfreigabe ablehnen?"
+            "value": "Auslesen ablehnen?"
           }
         }
       }
@@ -18130,13 +18555,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All your entries will be lost and you’ll go back to the overview."
+            "value": "The Digital ID won’t be added. You’ll go back to the overview."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dabei gehen alle deine Eingaben verloren und du kommst zurück zur Übersicht."
+            "value": "Der Digitaler Ausweis wird nicht hinzugefügt. Du kommst zurück zur Übersicht."
           }
         }
       }
@@ -18232,13 +18657,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close message"
+            "value": "Close"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitteilung schließen"
+            "value": "Schließen"
           }
         }
       }
@@ -18402,13 +18827,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This digital ID will be added:"
+            "value": "This Digital ID will be added:"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Ausweis wird hinzugefügt:"
+            "value": "Dieser Digitale Ausweis wird hinzugefügt:"
           }
         }
       }
@@ -18419,7 +18844,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your digital ID won’t be added to d-you. The process will be canceled."
+            "value": "Your Digital ID won’t be added to d-you. The process will be canceled."
           }
         },
         "de": {
@@ -18470,13 +18895,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reject digital ID?"
+            "value": "Reject Digital ID?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausweis ablehnen?"
+            "value": "Digitalen Ausweis ablehnen?"
           }
         }
       }
@@ -18493,7 +18918,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -18640,13 +19065,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It’s the digital identity feature of your ID card to add your digital ID to d-you."
+            "value": "With it, you can prove who you are with your ID card. You need it to add your Digital ID to d-you."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sie ist die digitale Identitätsfunktion deiner Ausweiskarte - damit fügst deinen digitalen Ausweis d-you hinzu."
+            "value": "Sie ist die digitale Identitätsfunktion deiner Ausweiskarte - damit fügst du deinen digitalen Ausweis d-you hinzu."
           }
         }
       }
@@ -18725,7 +19150,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID"
+            "value": "Add Digital ID"
           }
         },
         "de": {
@@ -18742,7 +19167,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This may take a moment …"
+            "value": "This may take a moment…"
           }
         },
         "de": {
@@ -18810,13 +19235,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setting your Digital ID code and adding your digital ID…"
+            "value": "Setting your Digital ID code and adding your Digital ID."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digitaler-Ausweis-Code wird festgelegt und Ausweis hinzugefügt"
+            "value": "Digitaler-Ausweis-Code wird festgelegt und Digitalen Ausweis hinzugefügt."
           }
         }
       }
@@ -18946,13 +19371,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Important: d-you uses the eID function of your ID card. You can use your German ID card or your residence permit to add your digital ID."
+            "value": "d-you uses the eID function of your ID card. You can use your German ID card or your residence permit to add your digital ID."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wichtig: d-you nutzt die Online-Ausweisfunktion deiner Ausweiskarte. Du kannst entweder den Personalausweis oder Aufenthaltstitel verwenden, um den digitalen Ausweis hinzuzufügen. "
+            "value": "d-you nutzt die Online-Ausweisfunktion deiner Ausweiskarte. Du kannst entweder den Personalausweis oder Aufenthaltstitel verwenden, um den digitalen Ausweis hinzuzufügen. "
           }
         }
       }
@@ -19037,7 +19462,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um die Online-Ausweisfunktion deiner Ausweiskarte nutzen zu können, musst du deine persönliche 6-stellige Karten-PIN festgelegt haben. Dies kannst du mit Hilfe der 5-stelligen Transport-PIN aus dem PIN-Brief oder vor Ort im Bürgeramt tun."
+            "value": "Um die Online-Ausweisfunktion zu nutzen, brauchst du eine 6-stellige Karten-PIN. Diese legst du mit der 5-stelligen Einmal-PIN (früher: Transport-PIN) aus deinem PIN-Brief fest oder im Bürgeramt."
           }
         }
       }
@@ -19099,7 +19524,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No, but I will my card PIN now using my **PIN letter**"
+            "value": "No, I’ll set it now with my **PIN letter**"
           }
         },
         "de": {
@@ -19156,7 +19581,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was ist die Karten-PIN oder PIN-Brief"
+            "value": "Was ist die Karten-PIN oder PIN-Brief?"
           }
         }
       }
@@ -19286,13 +19711,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read the digital ID privacy notice"
+            "value": "Read the Digital ID privacy notice"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datenschutzhinweise zum digitalen Ausweis lesen"
+            "value": "Datenschutzhinweise zum Digitalen Ausweis lesen"
           }
         }
       }
@@ -19303,13 +19728,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your digital ID in 4 steps"
+            "value": "Your Digital ID in 4 steps"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein digitaler Ausweis in 4 Schritten"
+            "value": "Dein Digitaler Ausweis in 4 Schritten"
           }
         }
       }
@@ -19320,13 +19745,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your previous PUK entry was incorrect. Try again."
+            "value": "Incorrect PUK. Try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine vorherige PUK-Eingabe war falsch. Versuch es nochmal."
+            "value": "Falsche PUK. Versuch es nochmal."
           }
         }
       }
@@ -19394,7 +19819,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei der nächsten falschen Eingabe der PIN benötigst du die PUK aus dem PIN-Brief."
+            "value": "Bei der nächsten falschen Eingabe benötigst du die PUK aus dem PIN-Brief."
           }
         }
       }
@@ -19524,7 +19949,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID"
+            "value": "Add Digital ID"
           }
         },
         "de": {
@@ -19734,7 +20159,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die CAN"
+            "value": "Wo ist die CAN?"
           }
         }
       }
@@ -19768,7 +20193,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die CAN"
+            "value": "Wo ist die CAN?"
           }
         }
       }
@@ -19915,13 +20340,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The data in your digital ID is different from the data on your ID card. Only part of your ID card data is needed to create your digital ID."
+            "value": "Your Digital ID only contains part of the data on your ID card."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die erfassten Daten aus deinem digitalen Ausweis unterscheiden sich von den Daten aus deiner Ausweiskarte. Es wird nur ein Teil deines Ausweises zur Erstellung des digitalen Ausweises benötigt."
+            "value": "Dein Digitaler Ausweis enthält nur einen Teil der Daten deiner Ausweiskarte."
           }
         }
       }
@@ -19966,13 +20391,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You’ll find the 10-digit PUK in your PIN letter. You got this letter from the citizens’ office when your German ID card was issued."
+            "value": "You’ll find the 10-digit PUK in your PIN letter. You got this letter when your ID card or residence permit was issued."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die 10-stellige PUK findest du in deinem PIN-Brief. Diesen Brief hast du bei der Ausstellung deines Personalausweises vom Bürgeramt erhalten."
+            "value": "Die 10-stellige PUK findest du in deinem PIN-Brief. Diesen Brief hast du bei der Ausstellung deines Personalausweises oder Aufenthaltstitels bekommen."
           }
         }
       }
@@ -20023,7 +20448,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wo ist die PUK"
+            "value": "Wo ist die PUK?"
           }
         }
       }
@@ -20051,13 +20476,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How to use your digital ID"
+            "value": "How to use your Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "So nutzt du den digitalen Ausweis"
+            "value": "So nutzt du den Digitalen Ausweis"
           }
         }
       }
@@ -20085,13 +20510,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your digital ID is ready!"
+            "value": "Your Digital ID is ready!"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein digitaler Ausweis ist bereit!"
+            "value": "Dein Digitaler Ausweis ist bereit!"
           }
         }
       }
@@ -20102,13 +20527,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID added successfully"
+            "value": "Digital ID added"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausweis erfolgreich hinzugefügt"
+            "value": "Digitaler Ausweis hinzugefügt"
           }
         }
       }
@@ -20119,13 +20544,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you continue, your oldest digital ID will be deleted from the phone it’s on. That’s the one you added first."
+            "value": "If you continue, your oldest Digital ID will be deleted from the phone it’s on. That’s the one you added first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn du fortfährst, wird dein ältester digitaler Ausweis von seinem Handy gelöscht. Das ist der Ausweis, den du zuerst hinzugefügt hast."
+            "value": "Wenn du fortfährst, wird dein ältester Digitaler Ausweis von seinem Handy gelöscht. Das ist der Ausweis, den du zuerst hinzugefügt hast."
           }
         }
       }
@@ -20136,7 +20561,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete oldest digital ID"
+            "value": "Delete oldest Digital ID"
           }
         },
         "de": {
@@ -20170,7 +20595,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can only have 2 digital IDs at a time"
+            "value": "You can only have 2 Digital IDs at a time"
           }
         },
         "de": {
@@ -20187,13 +20612,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please add your digital ID again."
+            "value": "Please add your Digital ID again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte füge deinen digitalen Ausweis erneut hinzu."
+            "value": "Bitte füge deinen Digitalen Ausweis erneut hinzu."
           }
         }
       }
@@ -20414,7 +20839,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ups – die beiden Codes waren nicht gleich. Versuch es nochmal."
+            "value": "Die Codes stimmen nicht überein. Versuche es erneut."
           }
         }
       }
@@ -20788,7 +21213,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alter über 18"
+            "value": "Älter als 18"
           }
         }
       }
@@ -21088,13 +21513,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All your entries will be lost and you’ll go back to the overview."
+            "value": "No data will be shared with the service. You'll go back to the overview."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dabei gehen alle deine Eingaben verloren und du kommst zur Übersicht."
+            "value": "Es werden keine Daten mit dem Dienst geteilt. Du kommst zurück zur Übersicht."
           }
         }
       }
@@ -21156,13 +21581,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can add your digital ID again and set a new Digital ID code."
+            "value": "You can add your Digital ID again and set a new Digital ID code."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst deinen digitalen Ausweis neu hinzufügen. Dabei legst du einen neuen Digitaler-Ausweis-Code fest."
+            "value": "Du kannst deinen Digitalen Ausweis neu hinzufügen. Dabei legst du einen neuen Digitaler-Ausweis-Code fest."
           }
         }
       }
@@ -21224,13 +21649,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete your locked digital ID to continue"
+            "value": "Delete your locked Digital ID to continue"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lösche deinen gesperrten digitalen Ausweis, um fortzufahren"
+            "value": "Lösche deinen gesperrten Digitalen Ausweis, um fortzufahren"
           }
         }
       }
@@ -21275,13 +21700,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Back to service"
+            "value": "Go to overview"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurück zum Dienst"
+            "value": "Zur Übersicht"
           }
         }
       }
@@ -21309,13 +21734,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you reject d-you won’t share any data with the service. To use a different verification method go back to the service."
+            "value": "No data will be shared with the service. To use a different method, go back to the service."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In diesem Fall teilt d-you keine Daten mit dem Dienst. Gehe zurück zum Dienst, wenn du eine andere Verifizierungsmethode verwenden möchtest."
+            "value": "Es werden keine Daten mit dem Dienst geteilt. Gehe zurück zum Dienst, wenn du eine andere Methode verwenden möchtest."
           }
         }
       }
@@ -21394,13 +21819,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This service isn’t allowed to request your data. For security reasons, the request was rejected automatically. Contact the service or report it."
+            "value": "This service isn’t registered to request your data. The request was rejected to protect you. If this seems suspicious, report it."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Dienst besitzt keine Berechtigung, deine Daten anzufragen. Aus Sicherheitsgründen wurde die Anfrage automatisch abgelehnt. Kontaktiere den Dienst oder melde ihn."
+            "value": "Dieser Dienst ist nicht registriert, um deine Daten anzufragen. Die Anfrage wurde zu deiner Sicherheit abgelehnt. Wenn dir das verdächtig vorkommt, melde es."
           }
         }
       }
@@ -21496,13 +21921,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close message"
+            "value": "Close"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitteilung schließen"
+            "value": "Schließen"
           }
         }
       }
@@ -21581,7 +22006,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your data is being shared …"
+            "value": "Your data is being shared…"
           }
         },
         "de": {
@@ -21615,13 +22040,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stay near the receiving device …"
+            "value": "Stay near the receiving device…"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bleibe in der Nähe des Empfängergerät ..."
+            "value": "Bleibe in der Nähe des Empfängergeräts ..."
           }
         }
       }
@@ -21632,7 +22057,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparing request …"
+            "value": "Preparing request…"
           }
         },
         "de": {
@@ -21649,13 +22074,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please go back to where you started and verify your credential again. If this keeps happening, report it to the service."
+            "value": "Go back to where you started and try again. If this keeps happening, report it to the service."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte starte die Verifizierung deines Nachweises erneut an der Stelle, an der du sie begonnen hast. Falls es öfters vorkommt, melde es dem Dienst."
+            "value": "Geh zurück zu der Stelle, an der du begonnen hast, und versuche es erneut. Wenn das öfter passiert, melde es dem Dienst."
           }
         }
       }
@@ -21700,13 +22125,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please add a valid digital ID. Then go back to where you started and verify again."
+            "value": "Please add a valid Digital ID. Then go back to where you started and verify again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte füge einen gültigen digitalen Ausweis hinzu und starte die Verifizierung an der Stelle erneut, an der du sie begonnen hast."
+            "value": "Bitte füge einen gültigen Digitalen Ausweis hinzu und starte die Verifizierung an der Stelle erneut, an der du sie begonnen hast."
           }
         }
       }
@@ -21717,13 +22142,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a valid digital ID"
+            "value": "Add a valid Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gültigen digitalen Ausweis hinzufügen"
+            "value": "Gültigen Digitalen Ausweis hinzufügen"
           }
         }
       }
@@ -21751,13 +22176,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You need a valid digital ID to continue"
+            "value": "You need a valid Digital ID to continue"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du benötigst einen gültigen digitalen Ausweis, um fortzufahren"
+            "value": "Du benötigst einen gültigen Digitalen Ausweis, um fortzufahren"
           }
         }
       }
@@ -21768,13 +22193,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your entered your Digital ID code incorrectly too many times. To set a new Digital ID code, add your digital ID again."
+            "value": "You entered your Digital ID code incorrectly too many times. To set a new Digital ID code, add your Digital ID again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast deinen Digitaler-Ausweis-Code zu oft falsch eingegeben. Du kannst einen neuen Digitaler-Ausweis-Code festlegen, indem du deinen digitalen Ausweis neu hinzufügst."
+            "value": "Du hast deinen Digitaler-Ausweis-Code zu oft falsch eingegeben. Füge deinen Digitalen Ausweis neu hinzu, um einen neuen Digitaler-Ausweis-Code festzulegen."
           }
         }
       }
@@ -21785,13 +22210,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "First, check if your Digital ID code is saved in a password manager. If you don’t remember it, you can delete your digital ID and add it again. You’ll then set a new Digital ID code. Your activity data stays saved until you add the new digital ID."
+            "value": "First, check if your Digital ID code is saved in a password manager. If you don’t remember it, you can delete your digital ID and add it again. You’ll then set a new Digital ID code. Your activity data stays saved."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitte prüfe zuerst, ob dein Digitaler-Ausweis-Code in einem Passwort-Manager gespeichert ist. Falls du ihn nicht mehr weißt, kannst du deinen digitalen Ausweis löschen und neu hinzufügen. Dabei legst du eine neue Digitaler-Ausweis-Code fest. Deine Aktivitätsdaten bleiben erhalten, bis du den neuen digitalen Ausweis hinzugefügt hast."
+            "value": "Prüfe zuerst, ob dein Digitaler-Ausweis-Code in einem Passwort-Manager gespeichert ist. Falls du ihn nicht mehr weißt, lösche deinen digitalen Ausweis und füge ihn neu hinzu. Dabei legst du einen neuen Digitaler-Ausweis-Code fest. Deine Aktivitäten bleiben erhalten."
           }
         }
       }
@@ -21802,13 +22227,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete digital ID now"
+            "value": "Delete Digital ID now"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetzt digitalen Ausweis löschen"
+            "value": "Jetzt Digitalen Ausweis löschen"
           }
         }
       }
@@ -21887,7 +22312,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID again"
+            "value": "Add Digital ID again"
           }
         },
         "de": {
@@ -21921,13 +22346,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your digital ID is locked"
+            "value": "Your Digital ID is locked"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": " Dein digitaler Ausweis ist gesperrt"
+            "value": " Dein Digitaler Ausweis ist gesperrt"
           }
         }
       }
@@ -21972,7 +22397,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete digital ID?"
+            "value": "Delete Digital ID?"
           }
         },
         "de": {
@@ -22131,7 +22556,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du wirst zur Webseite des Dienstes weitergeleitet."
+            "value": "Du wirst zur Website des Dienstes weitergeleitet."
           }
         }
       }
@@ -22148,7 +22573,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adresse"
+            "value": "Anschrift"
           }
         }
       }
@@ -22267,7 +22692,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es kann verschiedene Gründe dafür geben. Die einzige Möglichkeit ist, deinen digitalen Ausweis erneut hinzuzufügen."
+            "value": "Es kann verschiedene Gründe dafür geben. Füge deinen digitalen Ausweis erneut hinzu."
           }
         }
       }
@@ -22278,13 +22703,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID again"
+            "value": "Add Digital ID again"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digitaler Ausweis neu hinzufügen"
+            "value": "Digitalen Ausweis neu hinzufügen"
           }
         }
       }
@@ -22403,7 +22828,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst Unterstützung bei dem Dienst anfragen."
+            "value": "Frag den Dienst um Hilfe."
           }
         }
       }
@@ -22465,13 +22890,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "d-you only sends the part of your data that the service really needs. This way, no more of your data is shared than necessary."
+            "value": "The service only gets the data it registered for. For example, it gets \"Over 18: yes\" instead of your date of birth."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "d-you sendet immer nur den Teil deiner Daten, der wirklich für den Dienst benötigt wird. So verhindert d-you, dass unnötig viele Daten von dir preisgegeben werden."
+            "value": "Der Dienst bekommt nur die Daten, die er registriert hat. Zum Beispiel „über 18: ja“ statt deines Geburtsdatums."
           }
         }
       }
@@ -22482,13 +22907,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Why isn’t all your data needed?"
+            "value": "Why is only some of your data shared?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": " Warum werden nicht alle Daten benötigt?"
+            "value": "Warum werden nur einzelne Angaben geteilt?"
           }
         }
       }
@@ -22573,7 +22998,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verstanden"
+            "value": "Alles klar"
           }
         }
       }
@@ -22584,7 +23009,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID again"
+            "value": "Add Digital ID again"
           }
         },
         "de": {
@@ -22737,13 +23162,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your code entry was incorrect. Try again."
+            "value": "Incorrect code. You have 2 more tries."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Code-Eingabe war falsch. Versuch es nochmal."
+            "value": "Falscher Code. Du hast noch 2 Versuche."
           }
         }
       }
@@ -22754,13 +23179,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your code was incorrect. If you enter it incorrectly again, your digital ID will be locked and you’ll need to add it again."
+            "value": "Incorrect code. You have 1 more try. After that, your digital ID will be locked and you'll need to add it again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine PIN-Eingabe war falsch. Bei der nächsten falschen Eingabe wird dein Ausweis gesperrt und du musst deinen Ausweis neu hinzufügen."
+            "value": "Falscher Code. Du hast noch 1 Versuch. Danach wird dein digitaler Ausweis gesperrt und du musst ihn erneut hinzufügen."
           }
         }
       }
@@ -23253,7 +23678,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprich mit einem Mitarbeiter."
+            "value": "Sprich mit unserem Support-Team."
           }
         }
       }
@@ -23468,13 +23893,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add digital ID now"
+            "value": "Add Digital ID now"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetzt Ausweis hinzufügen"
+            "value": "Jetzt Digitalen Ausweis hinzufügen"
           }
         }
       }
@@ -23502,13 +23927,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accessibility statement"
+            "value": "https://d-you.gov.de/en/app-accessibility-statement-ios"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erklärung zur Barrierefreiheit"
+            "value": "https://d-you.gov.de/app-erklaerung-zur barrierefreiheit-ios"
+          }
+        }
+      }
+    },
+    "settings.overview.link_list_accessibility_android": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://d-you.gov.de/en/app-accessibility-statement-android"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://d-you.gov.de/app-erklaerung-zur barrierefreiheit-android"
           }
         }
       }
@@ -23536,13 +23978,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/privacy-notice/en/index.html"
+            "value": "https://d-you.gov.de/en/app-privacy-notice"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/privacy-notice/de/index.html"
+            "value": "https://d-you.gov.de/app-datenschutzhinweise"
+          }
+        }
+      }
+    },
+    "settings.overview.link_list_report_a11y_barrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://2eut7s.share-eu1.hsforms.com/2B5BVcWcsTm-_WTiaMvQDFA"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://2eut7s.share-eu1.hsforms.com/2S15EbE9eTS-4AiAxcKWX0w"
           }
         }
       }
@@ -23570,13 +24029,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/terms-of-use/en/index.html"
+            "value": "https://d-you.gov.de/en/app-terms-of-use"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "https://bmi.usercontent.opencode.de/eudi-wallet/wallet-development-documentation-public/terms-of-use/en/index.html"
+            "value": "https://d-you.gov.de/app-nutzungsbedingungen"
           }
         }
       }
@@ -23723,7 +24182,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Legal notice"
+            "value": "Imprint"
           }
         },
         "de": {
@@ -23764,6 +24223,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datenschutzhinweise"
+          }
+        }
+      }
+    },
+    "settings.overview.list_report_a11y_barrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a barrier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barriere melden"
           }
         }
       }
@@ -23859,13 +24335,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap here to add your digital ID"
+            "value": "Add your Digital ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier drücken, um Ausweis hinzuzufügen"
+            "value": "Digitalen Ausweis hinzuzufügen"
           }
         }
       }
@@ -23995,13 +24471,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Share as text"
+            "value": "Save key as text"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als Text teilen"
+            "value": "Schlüssel als Text speichern"
           }
         }
       }
@@ -24035,7 +24511,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei Verlust oder Diebstahl deines Handys kannst du hiermit d-you löschen."
+            "value": "Wenn dein Handy verloren geht oder gestohlen wird, kannst du damit deine d-you-Daten löschen."
           }
         }
       }
@@ -24046,13 +24522,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up locking method"
+            "value": "Set up loss protection"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sperrmethode einrichten"
+            "value": "Verlustschutz einrichten"
           }
         }
       }
@@ -24063,13 +24539,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up locking method now"
+            "value": "Set up loss protection now"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetzt Sperrmethode einrichten"
+            "value": "Jetzt Verlustschutz einrichten"
           }
         }
       }
@@ -24080,13 +24556,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locking method"
+            "value": "d-you loss protection"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sperrmethode"
+            "value": "d-you-Verlustschutz"
           }
         }
       }
@@ -24172,312 +24648,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "QR-Code-Scanner öffnen"
-          }
-        }
-      }
-    },
-    "activities.log.credential_created": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ added"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ erstellt"
-          }
-        }
-      }
-    },
-    "activities.log.credential_deleted": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ deleted"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ gelöscht"
-          }
-        }
-      }
-    },
-    "activities.log.delete_all_confirm": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes, delete"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ja, löschen"
-          }
-        }
-      }
-    },
-    "activities.log.delete_all_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Are you sure you want to delete all activities?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Möchtest du wirklich alle Aktivitäten löschen?"
-          }
-        }
-      }
-    },
-    "activities.log.detail_completed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Completed"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abgeschlossen"
-          }
-        }
-      }
-    },
-    "activities.log.detail_credential": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Credential"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nachweis"
-          }
-        }
-      }
-    },
-    "activities.log.detail_date": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Date"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datum"
-          }
-        }
-      }
-    },
-    "activities.log.detail_issuer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Issued by"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgestellt von"
-          }
-        }
-      }
-    },
-    "activities.log.detail_purpose": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Purpose"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zweck"
-          }
-        }
-      }
-    },
-    "activities.log.detail_status": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Status"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Status"
-          }
-        }
-      }
-    },
-    "activities.log.multiple_credentials": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple credentials"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mehrere Nachweise"
-          }
-        }
-      }
-    },
-    "activities.log.status_not_completed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not completed"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht abgeschlossen"
-          }
-        }
-      }
-    },
-    "activities.log.time": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ Uhr"
-          }
-        }
-      }
-    },
-    "activities.log.type_deletion": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Credential deleted"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nachweis gelöscht"
-          }
-        }
-      }
-    },
-    "activities.log.type_issuance": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Credential added"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nachweis hinzugefügt"
-          }
-        }
-      }
-    },
-    "activities.log.type_presentation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data shared"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daten geteilt"
-          }
-        }
-      }
-    },
-    "activities.log.unknown_party": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown service"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unbekannter Dienst"
-          }
-        }
-      }
-    },
-    "eaa.offer.tx_code.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter %@-digit transaction code"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%@-stelligen Transaktionscode eingeben"
           }
         }
       }

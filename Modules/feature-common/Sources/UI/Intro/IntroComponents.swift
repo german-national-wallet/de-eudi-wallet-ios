@@ -47,7 +47,7 @@ struct IntroBottomActions: View {
             }
         }
         if let secondary {
-          DSSecondaryButton(title: secondary.title, action: secondary.handler)
+          DSSecondaryButton(title: secondary.title, icon: secondary.icon, action: secondary.handler)
             .if(secondary.accessibilityId != nil) { view in
               view.accessibilityIdentifier(secondary.accessibilityId!)
             }
@@ -108,16 +108,29 @@ struct IntroPrimaryArrowButton: View {
 /// Work-in-progress illustration frame (Figma node 62342:23171).
 struct IntroIllustrationWIP: View {
   var image: Image?
+  var accessibilityLabel: String?
+  var layout: IntroConfig.IllustrationLayout = .padded
 
   var body: some View {
-    (image ?? Theme.shared.image.workInProgessLockIcon)
-      .resizable()
-      .scaledToFit()
-      .padding(DSStyle.Spacers.SPACING_LARGE)
+    sizedImage
       .frame(maxWidth: .infinity)
       .frame(height: 184)
       .background(DSColor.surfaceContainer)
       .clipShape(RoundedRectangle(cornerRadius: DSStyle.Sizes.CornerRadius.xLarge1))
+      .accessibilityHidden(accessibilityLabel == nil)
+      .accessibilityLabel(Text(accessibilityLabel ?? ""))
+  }
+
+  @ViewBuilder private var sizedImage: some View {
+    let resizable = (image ?? Theme.shared.image.workInProgessLockIcon).resizable()
+    switch layout {
+    case .padded:
+      resizable.scaledToFit().padding(DSStyle.Spacers.SPACING_LARGE)
+    case .fill:
+      resizable.scaledToFit()
+    case .fixed(let width, let height):
+      resizable.scaledToFit().frame(width: width, height: height)
+    }
   }
 }
 

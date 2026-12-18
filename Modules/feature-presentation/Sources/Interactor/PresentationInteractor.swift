@@ -25,7 +25,8 @@ public struct PresentationCredentialSummary: Sendable {
   public let issuerName: String
   public let display: [DisplayMetadata]?
   public let isPID: Bool
-  public let claimCount: Int
+  public let claimCount: Int?
+  public var claimLabels: ClaimDisplayNames = .empty
 }
 
 public struct OnlineAuthenticationRequestSuccessModel: Sendable {
@@ -37,6 +38,7 @@ public struct OnlineAuthenticationRequestSuccessModel: Sendable {
   var supervisoryAuthorityURI: URL?
   var hasUnreadableRegistration: Bool = false
   var purpose: String?
+  var registration: RelyingPartyRegistration?
 }
 
 extension BaseRequestViewModel {
@@ -91,7 +93,7 @@ public protocol PresentationInteractor: Sendable {
     func declinePresentation() async
     func stopPresentation()
     func isPIDPresentation(documentIDs: [String]) -> Bool
-    func getCredentialSummary(documentID: String) -> PresentationCredentialSummary?
+    func getCredentialSummary(documentID: String) async -> PresentationCredentialSummary?
 }
 
 final class PresentationInteractorImpl: PresentationInteractor {
@@ -136,7 +138,7 @@ final class PresentationInteractorImpl: PresentationInteractor {
       }
     }
   
-    public func getCredentialSummary(documentID: String) -> PresentationCredentialSummary? {
+    public func getCredentialSummary(documentID: String) async -> PresentationCredentialSummary? {
       guard let document = walletKitController.fetchDocument(with: documentID) else {
         return nil
       }
@@ -144,7 +146,8 @@ final class PresentationInteractorImpl: PresentationInteractor {
         issuerName: document.issuerName,
         display: document.display,
         isPID: Self.pidDocTypes.contains(document.docType),
-        claimCount: document.docClaims.leafCount
+        claimCount: await walletKitController.selectivelyDisclosableClaimCount(for: document),
+        claimLabels: await walletKitController.claimDisplayNames(documentId: documentID)
       )
     }
 
@@ -180,7 +183,8 @@ final class PresentationInteractorImpl: PresentationInteractor {
         return .success(
           .init(
             requestDataCells: (response.itemSets.first ?? []).toUiModels(
-              with: self.walletKitController
+              with: self.walletKitController,
+              allowsClaimlessQueries: true
             ),
             relyingParty: response.relyingParty,
             dataRequestInfo: response.dataRequestInfo,
@@ -188,7 +192,8 @@ final class PresentationInteractorImpl: PresentationInteractor {
             isOverAsking: response.isOverAsking,
             supervisoryAuthorityURI: response.supervisoryAuthorityURI,
             hasUnreadableRegistration: response.hasUnreadableRegistration,
-            purpose: response.purpose
+            purpose: response.purpose,
+            registration: response.registration
           )
         )
       } catch {

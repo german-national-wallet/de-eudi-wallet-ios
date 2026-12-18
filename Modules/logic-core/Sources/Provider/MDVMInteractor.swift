@@ -17,8 +17,8 @@ public protocol MDVMInteractor {
 
 public final class MDVMInteractorImpl: MDVMInteractor {
 
-  /// The stored token is renewed once it is 10 minutes close to expiring
-  private static let tokenRenewalBufferMinutes = 10
+  /// The stored token is renewed once it is 2.5 minutes close to expiring
+  private static let tokenRenewalBufferMinutes = 2.5
 
   private var isSkipIntegrityChecksEnabled: Bool {
 #if targetEnvironment(simulator)
@@ -60,9 +60,10 @@ public final class MDVMInteractorImpl: MDVMInteractor {
       guard shouldRenewToken(storedRegistration) else {
         return storedRegistration
       }
-      try await renew(using: storedRegistration)
+      try await handleBlockingErrors { try await renew(using: storedRegistration) }
     } else {
-      try await register()
+      // Register responses aren't signed, so their ACCOUNT_REVOKED must not lock the wallet.
+      try await handleBlockingErrors(isRevokedTrusted: false) { try await register() }
     }
     return try mdvmRepository.getStoredRegistration()
   }
@@ -99,14 +100,12 @@ public final class MDVMInteractorImpl: MDVMInteractor {
       wiRASPResponse: rasp?.response
     )
 
-    try await handleBlockingErrors {
-      try await mdvmRepository.register(
-        payload: payload,
-        challenge: mdvmChallenge,
-        skipIntegrityChecks: isSkipIntegrityChecksEnabled,
-        privateKey: mdvmPrivateKey
-      )
-    }
+    try await mdvmRepository.register(
+      payload: payload,
+      challenge: mdvmChallenge,
+      skipIntegrityChecks: isSkipIntegrityChecksEnabled,
+      privateKey: mdvmPrivateKey
+    )
   }
 
   private func renew(using storedRegistration: MDVMStoredRegistration) async throws {
@@ -134,33 +133,43 @@ public final class MDVMInteractorImpl: MDVMInteractor {
       wiRASPResponse: rasp?.response
     )
 
-    try await handleBlockingErrors {
-      try await mdvmRepository.renew(
-        payload: payload,
-        mdvmWIID: storedRegistration.mdvmWIID,
-        challenge: mdvmChallenge,
-        skipIntegrityChecks: isSkipIntegrityChecksEnabled,
-        privateKey: mdvmPrivateKey
-      )
-    }
+    try await mdvmRepository.renew(
+      payload: payload,
+      mdvmWIID: storedRegistration.mdvmWIID,
+      challenge: mdvmChallenge,
+      skipIntegrityChecks: isSkipIntegrityChecksEnabled,
+      privateKey: mdvmPrivateKey
+    )
   }
 
   private func createChallengePayload() -> MDVMChallengePayload {
     MDVMChallengePayload(wiRASPSymkKid: configLogic.raspKeyID)
   }
 
-  private func handleBlockingErrors(_ operation: () async throws -> Void) async throws {
+  private func handleBlockingErrors(
+    isRevokedTrusted: Bool = true,
+    _ operation: () async throws -> Void
+  ) async throws {
     do {
       try await operation()
-    } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.revoked {
+    } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.revoked && isRevokedTrusted {
+      // NOTE: ACCOUNT_REVOKED stay plain `BackendError`, to dedicated flow match on them.
       walletRevocationStore.markRevoked()
       throw error
-    } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.outdatedAppVersion {
-      /// AppState drives SwiftUI, so it is updated on the main actor
-      await MainActor.run {
-        AppState.shared.isAppVersionOutdated = true
-      }
+    } catch let error as BackendError where error.errorCode == MDVMServerErrorCode.accountNotFound {
+      // NOTE: ACCOUNT_NOT_FOUND stay plain `BackendError`, to dedicated flow match on them.
       throw error
+    } catch let error as BackendError where !error.errorCode.isEmpty {
+      let mdvmError = MDVMError(backendError: error)
+      switch mdvmError.kind {
+      case .deviceBlocked:
+        await MainActor.run { AppState.shared.deviceBlockedError = mdvmError }
+      case .updateRequired:
+        await MainActor.run { AppState.shared.updateRequiredError = mdvmError }
+      case .server:
+        break
+      }
+      throw mdvmError
     }
   }
 
@@ -184,15 +193,14 @@ public final class MDVMInteractorImpl: MDVMInteractor {
     return Data(clientDataJSON.utf8)
   }
 
-  private func createRASPFields(keyID: String?, challenge: MDVMChallenge) -> (keyID: String, response: String)? {
-    guard
-      let keyID,
-      let raspChallenge = challenge.mdvmRaspChallenge
-    else { return nil }
+  private func createRASPFields(keyID: String?, challenge: MDVMChallenge) -> (keyID: String?, response: String)? {
+    guard let keyID, let raspChallenge = challenge.mdvmRaspChallenge else {
+      return (keyID, "")
+    }
 
     guard let response = raspManager.challenge(raspChallenge), response != raspChallenge else {
       logger?.d("MDVM RASP response unavailable, request is sent without RASP fields")
-      return nil
+      return (keyID, "")
     }
     return (keyID, response)
   }
@@ -226,6 +234,6 @@ extension MDVMInteractorImpl: MDVMTokenRenewalService {
     guard let storedRegistration = try mdvmRepository.getStoredRegistration() else {
       throw MDVMRepositoryError.notRegistered
     }
-    try await renew(using: storedRegistration)
+    try await handleBlockingErrors { try await renew(using: storedRegistration) }
   }
 }

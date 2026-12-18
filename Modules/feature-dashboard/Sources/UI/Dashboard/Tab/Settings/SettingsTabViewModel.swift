@@ -111,6 +111,12 @@ final class SettingsTabViewModel<Router: RouterHost>: ViewModel<Router, Settings
             action: { [weak self] in self?.openWebLink(AppEnvironment.accessibilityStatementLink) }
           ),
           .init(
+            id: "settingsReportBarrierItem",
+            title: .settingsOverviewListReportA11yBarrier,
+            showDivider: false,
+            action: { [weak self] in self?.openWebLink(AppEnvironment.reportBarrierFormLink) }
+          ),
+          .init(
             id: "settingsPrivacyPolicyItem",
             title: .settingsOverviewListPrivacyPolicy,
             showDivider: false,

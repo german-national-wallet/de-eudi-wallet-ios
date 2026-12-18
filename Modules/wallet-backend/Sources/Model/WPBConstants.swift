@@ -11,6 +11,10 @@ enum WPBConstants {
     static let deleteAccount = "v1/wpb/deleteAccount"
   }
 
+  enum JWEType {
+    static let revocationCode = "wpb-wi-revocation-code+jwe"
+  }
+
   enum Header {
     static let contentType = "Content-Type"
     static let authChallenge = "auth-challenge"
@@ -31,6 +35,7 @@ enum WPBConstants {
   enum Signature {
     static let nameAuthSig = "wpb-auth-sig"
     static let nameWIASig = "wpb-wia-sig"
+    static let nameResponseSig = "wpb-resp-sig"
     static let keyID = "wi-mdvm-auth-key"
     static let keyIDWIA = "wi-wia-key"
     static let algorithm = "ecdsa-p256-sha256"
@@ -39,7 +44,8 @@ enum WPBConstants {
       "@method",
       "@path",
       "auth-challenge",
-      "mdvm-token"
+      "mdvm-token",
+      "content-digest"
     ]
 
     static let attestationFields = [

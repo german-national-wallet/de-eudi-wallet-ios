@@ -198,6 +198,37 @@ struct ActivityUIModelTests {
     #expect(detail.services == [.init(kind: .dataPolicy, value: "https://verifier.example/privacy")])
   }
 
+  // OpenID4VP 1.0 section 6.4.1: wallet-kit logs a credential presented without claims with an empty claim list.
+  @Test
+  func toDetail_WhenACredentialWasSharedWithoutClaims_ThenListsItWithNoValues() throws {
+    let entry = TransactionEntry.presentation(
+      .init(
+        transactionIdentifier: "p",
+        time: now,
+        transactionResult: .completed,
+        listOfClaimsRequested: [],
+        listOfClaimsPresented: [
+          ClaimInfo(
+            credentialIdentifier: "eu.europa.ec.eudi.pid.1",
+            claims: [ClaimPath([.claim(name: "eu.europa.ec.eudi.pid.1"), .claim(name: "family_name")])]
+          ),
+          ClaimInfo(credentialIdentifier: "urn:eudi:pid:1", claims: [])
+        ]
+      )
+    )
+
+    let detail = try #require(
+      entry.toDetail(totalClaimCounts: ["eu.europa.ec.eudi.pid.1": 14, "urn:eudi:pid:1": 12]).presentation
+    )
+    let claimless = try #require(detail.credentials.first { $0.id == "urn:eudi:pid:1" })
+
+    #expect(detail.credentials.map(\.id) == ["eu.europa.ec.eudi.pid.1", "urn:eudi:pid:1"])
+    #expect(detail.credentialsLabel == .activitiesDetailCredentialAndDataShared)
+    #expect(claimless.isShared)
+    #expect(claimless.sharedClaims.isEmpty)
+    #expect(claimless.valuesSummary == .activitiesDetailValuesOf(["0", "12"]))
+  }
+
   @Test
   func toDetail_WhenPresentationHasContacts_ThenMapsSupportAndWebsite() throws {
     let entry = TransactionEntry.presentation(

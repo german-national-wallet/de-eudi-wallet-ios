@@ -25,7 +25,7 @@ final class PinnedCertificateNetworking: NSObject, @unchecked Sendable, Networki
     self.connectivityMonitor = connectivityMonitor
     networkLogger = NetworkLogger(logger: logger)
     super.init()
-    session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+    session = URLSession(configuration: .wallet, delegate: self, delegateQueue: nil)
   }
 
   func data(from url: URL) async throws -> (Data, URLResponse) {

@@ -14,7 +14,7 @@ public extension ErrorDialogIcon {
   var image: Image? {
     switch self {
     case .error: Theme.shared.image.errorIndicator
-    case .info: Theme.shared.image.infoCircleImage
+    case .info: Theme.shared.image.infoCircleImage.renderingMode(.template)
     case .warning: Theme.shared.image.warning
     case .none: nil
     }
@@ -27,12 +27,17 @@ public extension ConfirmationPopupViewModel {
     transportFailure: TransportFailure,
     retry: (() -> Void)? = nil,
     dismiss: @escaping () -> Void,
-    close: (() -> Void)? = nil
+    close: (() -> Void)? = nil,
+    retryAfterCountdown: Bool = false,
+    now: Date = Date()
   ) {
     let content = content(for: transportFailure)
     let isRateLimited = transportFailure.kind == .rateLimited
-    let canRetry = retry != nil && !isRateLimited
+    let retriesAfterWait = isRateLimited && retryAfterCountdown
+    let canRetry = retry != nil && (!isRateLimited || retriesAfterWait)
     let acknowledge = isRateLimited ? (close ?? dismiss) : dismiss
+    let availableAt = canRetry && retriesAfterWait ? transportFailure.retryAfter.map(now.addingTimeInterval) : nil
+    let offersExit = canRetry && retriesAfterWait
     configure(
       title: content.title.toString,
       detail: content.paragraph.toString,
@@ -40,8 +45,10 @@ public extension ConfirmationPopupViewModel {
       primaryButtontitle: canRetry
         ? content.primaryButtonTitle?.toString
         : LocalizableStringKey.globalNoInternetErrorPrimButton.toString,
+      secondaryButtontitle: offersExit ? LocalizableStringKey.globalCloseButton.toString : nil,
+      primaryButtonAvailableAt: availableAt,
       primaryAction: canRetry ? retry : acknowledge,
-      secondaryAction: nil
+      secondaryAction: offersExit ? acknowledge : nil
     )
   }
 
@@ -50,9 +57,9 @@ public extension ConfirmationPopupViewModel {
     case .rateLimited:
       return RemoteErrorResponseStruct(
         title: .globalTimeoutTooManyRequestsTitle,
-        paragraph: rateLimitParagraph(retryAfter: failure.retryAfter),
-        primaryButtonTitle: .globalNoInternetErrorPrimButton,
-        icon: .warning
+        paragraph: Self.rateLimitParagraph(retryAfter: failure.retryAfter),
+        primaryButtonTitle: .globalTryAgainButton,
+        icon: .info
       )
     case .timeout, .unreachable:
       return RemoteErrorResponseStruct(
@@ -64,30 +71,13 @@ public extension ConfirmationPopupViewModel {
     }
   }
 
-  func rateLimitParagraph(retryAfter: TimeInterval?) -> LocalizableStringKey {
-    guard let retryAfter, let duration = Self.retryDuration(retryAfter) else {
-      return .globalErrorParagraph
-    }
-    return .globalTimeoutTooManyRequestsParagraph([duration])
+  static func rateLimitParagraph(retryAfter: TimeInterval?) -> LocalizableStringKey {
+    guard let retryAfter, retryAfter > 0 else { return .globalTimeoutTooManyRequestsParagraphFallback }
+    return .globalTimeoutTooManyRequestsParagraph([retryClock(retryAfter)])
   }
 
-  static var retryDurationLocale: Locale {
-    let languageCode = Locale.current.systemLanguageCode
-      .flatMap { Bundle.assetsBundle.localizations.contains($0) ? $0 : nil } ?? "en"
-    return Locale(identifier: languageCode)
-  }
-
-  static func retryDuration(
-    _ retryAfter: TimeInterval,
-    locale: Locale = ConfirmationPopupViewModel.retryDurationLocale
-  ) -> String? {
-    var calendar = Calendar.current
-    calendar.locale = locale
-    let formatter = DateComponentsFormatter()
-    formatter.calendar = calendar
-    formatter.unitsStyle = .full
-    formatter.allowedUnits = [.hour, .minute]
-    let minutes = max(1, Int((retryAfter / 60).rounded(.up)))
-    return formatter.string(from: TimeInterval(minutes * 60))
+  static func retryClock(_ remaining: TimeInterval) -> String {
+    let seconds = max(0, Int(remaining.rounded(.up)))
+    return String(format: "%d:%02d", seconds / 60, seconds % 60)
   }
 }

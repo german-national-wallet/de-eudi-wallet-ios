@@ -18,6 +18,7 @@ public final class WalletBackendAssembly: Assembly {
         networkManager: r.force(NetworkManager.self),
         httpSignatureService: r.force(HTTPSignatureService.self),
         secureEnclaveController: r.force(SecureEnclaveController.self),
+        responseSignatureVerifier: r.force(HTTPResponseSignatureVerifier.self),
         logger: r.force(Logging.self)
       )
     }

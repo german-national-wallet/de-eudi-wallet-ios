@@ -337,6 +337,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case setupPinSheetButtonText
   case transportPinViewTitle
   case transportPinWrongEntry
+  case eidSetupPukEntryWarningWrongPuk1
   case setupNewPinInstructionViewTitle
   case eidSetupCardPinIntroParagraph
   case setupNewPinInstructionViewPrimaryButtonTilte
@@ -407,8 +408,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case pidIDPreviewIssuerName
   case walletPinSetupBanner
   case pidIssuanceLoadingTitle
-  case nfcSystemSheetTitleStart
-  case nfcSystemSheetParagraphStart
+  case nfcSystemSheetParagraphStartTop
   case nfcSystemSheetTitleProgress
   case nfcSystemSheetParagraphProgress
   case nfcSystemSheetTitleSuccess
@@ -424,6 +424,27 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case pidEidFunctionInfoParagraph1
   case pidEidFunctionInfoHeading2
   case pidEidFunctionInfoParagraph2
+  case pidCardPinLastRetryIntroTitle
+  case pidCardPinLastRetryIntroParagraph
+  case pidCardPinLastRetryIntroPrimButton
+  case pidCardPinLastRetryIntroSecButton
+  case pidPukRedirectToAusweisAppTitle
+  case pidPukRedirectToAusweisAppParagraph
+  case pidPukRedirectToAusweisAppBanner
+  case pidPukRedirectToAusweisAppPrimButton
+  case pidPukRedirectToAusweisAppSecButton
+  case eidSetupPukRedirectToAusweisAppTitle
+  case eidSetupPukRedirectToAusweisAppParagraph
+  case eidSetupPukRedirectToAusweisAppBanner
+  case eidSetupPukRedirectToAusweisAppPrimButton
+  case eidSetupPukRedirectToAusweisAppSecButton
+  case eidSetupOneTimeLastRetryIntroTitle
+  case eidSetupOneTimeLastRetryIntroParagraph
+  case eidSetupOneTimeLastRetryIntroPrimButton
+  case eidSetupOneTimeLastRetryIntroSecButton
+  case eidSetupOneTimeLastRetryIntroImageA11y
+  case eidSetupSheetOneTimePinTitle
+  case eidSetupSheetOneTimePinParagraph
   case globalCloseHintButton
   case globalCloseButton
   case noCameraAccessParagraph
@@ -443,6 +464,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case walletPinBlockedMessage
   case walletPinRetryInfoDetail
   case walletPinWrongEntry
+  case walletPinWrongEntryLastTry
   case walletPinForgotPopupDesc
   case walletResetNow
   case deleteEidConfirmationTitle
@@ -568,6 +590,27 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case appOnboardingAccountRevokedTitle
   case appOnboardingWalletRevokedParagraph
   case appOnboardingWalletRevokedPrimButton
+  case appOnboardingRevocationCheckTitle
+  case appOnboardingRevocationCheckParagraph
+  case appOnboardingRevocationCheckPrimButton
+  case appOnboardingOutdatedAppVersionTitle
+  case appOnboardingOutdatedAppVersionParagraph
+  case appOnboardingOutdatedAppVersionPrimButton
+  case appOnboardingOutdatedOsVersionTitle
+  case appOnboardingOutdatedOsVersionParagraph
+  case appOnboardingOutdatedOsVersionPrimButton
+  case appOnboardingOutdatedPatchLevelTitle
+  case appOnboardingOutdatedPatchLevelParagraph
+  case appOnboardingOutdatedPatchLevelPrimButton
+  case appOnboardingDeviceVulnerableFixableTitle
+  case appOnboardingDeviceVulnerableFixableParagraph
+  case appOnboardingDeviceVulnerableFixablePrimButton
+  case appOnboardingDeviceVulnerableUnfixableTitle
+  case appOnboardingDeviceVulnerableUnfixableParagraph
+  case appOnboardingInvalidBootloaderStateTitle
+  case appOnboardingInvalidBootloaderStateParagraph
+  case appOnboardingSecurityViolationTitle
+  case appOnboardingSecurityViolationParagraph
 
   case pidPresentationRetryCounterResetOverlayTitle
   case pidPresentationRetryCounterResetOverlayParagraph
@@ -583,6 +626,8 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case transactionCodeViewDescription
   case logsDownloadDisclaimer
   case globalTryAgainButton
+  case globalTryAgainLaterButton
+  case globalGotItButton
 
   case eaaOfferViewTitle
   case eaaOfferViewSubTitle
@@ -637,6 +682,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
 
   case globalTraceIdTitle
   case globalErrorCodeTitle
+  case globalInfoButton
   case globalToOverviewButton
   case pidPresentationDialogRpUnkownTitle
   case pidPresentationDialogRpUnkownParagraphCertFailed
@@ -681,6 +727,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case globalTimeoutSlowInternetErrorPrimButton
   case globalTimeoutTooManyRequestsTitle
   case globalTimeoutTooManyRequestsParagraph([String])
+  case globalTimeoutTooManyRequestsParagraphFallback
   case globalTimeoutTooManyRequestsPrimButton
   case pidIssuanceTimeoutParRequestExpiredTitle
   case pidIssuanceTimeoutParRequestExpiredParagraph
@@ -787,6 +834,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case settingsOverviewHeadlineLegal
   case settingsOverviewListAboutEudi
   case settingsOverviewListAccessibility
+  case settingsOverviewListReportA11yBarrier
   case settingsOverviewListPrivacyPolicy
   case settingsOverviewListTermsAndConditions
   case settingsOverviewListImpress
@@ -828,6 +876,10 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case activitiesDetailValuesOf([String])
   case activitiesDetailValues([String])
   case activitiesDetailReportSuspicion
+  case pidPresentationRpServiceDetailsLabelName
+  case pidPresentationRpServiceDetailsLabelCountry
+  case pidPresentationRpServiceDetailsLabelId
+  case pidPresentationRpServiceDetailsSecButton
   case activitiesDetailDeleteActivity
   case activitiesDetailDeleteTitle
   case activitiesDetailIssuedOn

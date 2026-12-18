@@ -149,6 +149,49 @@ struct RWSCAInteractorTests {
     verify(prefsController).setValue(any(), forKey: equal(to: Prefs.Key.isPinInitialized))
   }
 
+  @Test func startPinSession_WhenEncryptionKidIsUnknown_RetriesOnceWithNewKeyAndChallenge() async throws {
+    let unknownKidError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.unknownEncryptionKid, description: "", traceID: ""
+    )
+    stubResumePinSession()
+    stub(rwscaRepository) { mock in
+      when(mock.startPinSession(
+        mdvmToken: any(), challenge: any(), privateKey: any(),
+        pinPrivateKey: any(), rwscaID: any(), pinEncryptionKey: any()
+      ))
+      .thenThrow(unknownKidError)
+      .thenReturn(RWSCAPinSessionResponse(rwscaPinSessionToken: "mock_pin_session_token"))
+    }
+
+    let response = try await sut.startPinSession(pin: "123456")
+
+    #expect(response.rwscaPinSessionToken == "mock_pin_session_token")
+    verify(rwscaRepository, times(2)).fetchPinEncryptionKey()
+    verify(rwscaRepository, times(2)).fetchChallenge()
+  }
+
+  @Test func startPinSession_WhenEncryptionKidIsStillUnknown_Throws() async throws {
+    let unknownKidError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.unknownEncryptionKid, description: "", traceID: ""
+    )
+    stubResumePinSession()
+    stub(rwscaRepository) { mock in
+      when(mock.startPinSession(
+        mdvmToken: any(), challenge: any(), privateKey: any(),
+        pinPrivateKey: any(), rwscaID: any(), pinEncryptionKey: any()
+      )).thenThrow(unknownKidError)
+    }
+
+    await #expect(throws: unknownKidError) {
+      try await sut.startPinSession(pin: "123456")
+    }
+
+    verify(rwscaRepository, times(2)).startPinSession(
+      mdvmToken: any(), challenge: any(), privateKey: any(),
+      pinPrivateKey: any(), rwscaID: any(), pinEncryptionKey: any()
+    )
+  }
+
   @Test func register_WhenStoredIDIsUnreadable_ThrowsWithoutRegisteringAgain() async throws {
     stub(rwscaRepository) { mock in
       when(mock.getRWSCAID()).thenThrow(SecureEnclaveControllerError.encryptedValueAuthenticationFailed)
@@ -801,6 +844,50 @@ struct RWSCAInteractorTests {
     #expect(walletRevocationInteractor.confirmRevocationCallCount == 0)
   }
 
+  @Test func signData_WhenEncryptionKidIsUnknown_RetriesOnceWithNewChallenge() async throws {
+    let unknownKidError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.unknownEncryptionKid, description: "", traceID: ""
+    )
+    stubSignData(throwing: unknownKidError)
+    stub(rwscaRepository) { mock in
+      when(mock.signData(
+        mdvmToken: any(), challenge: any(), rwscaID: any(),
+        pinSessionToken: any(), mdvmPrivateKey: any(), payload: any()
+      ))
+      .thenThrow(unknownKidError)
+      .thenReturn(RWSCASignDataResponse(rwscdKeyBindingSignature: "binding-signature"))
+    }
+
+    let response = try await sut.signData(
+      wrappedPrivateKey: "wrapped-prvk",
+      keyBindingData: Data("binding-data".utf8),
+      pinSessionToken: "pin-session-token"
+    )
+
+    #expect(response.rwscdKeyBindingSignature == "binding-signature")
+    verify(rwscaRepository, times(2)).fetchChallenge()
+  }
+
+  @Test func signData_WhenEncryptionKidIsStillUnknown_Throws() async throws {
+    let unknownKidError = RWSCARepositoryError.serverError(
+      code: RWSCAServerErrorCode.unknownEncryptionKid, description: "", traceID: ""
+    )
+    stubSignData(throwing: unknownKidError)
+
+    await #expect(throws: unknownKidError) {
+      try await sut.signData(
+        wrappedPrivateKey: "wrapped-prvk",
+        keyBindingData: Data("binding-data".utf8),
+        pinSessionToken: "pin-session-token"
+      )
+    }
+
+    verify(rwscaRepository, times(2)).signData(
+      mdvmToken: any(), challenge: any(), rwscaID: any(),
+      pinSessionToken: any(), mdvmPrivateKey: any(), payload: any()
+    )
+  }
+
   @Test func createKeys_WhenAccountRevoked_ConfirmsRevocationAndRethrows() async throws {
     let revokedError = RWSCARepositoryError.serverError(
       code: RWSCAServerErrorCode.accountRevoked, description: "", traceID: ""
@@ -940,6 +1027,27 @@ struct RWSCAInteractorTests {
     )
   }
 
+  private func stubResumePinSession() {
+    stub(mdvmInteractor) { mock in
+      when(mock.ensureFreshMDVMToken())
+        .thenReturn(MDVMStoredRegistration(mdvmWIID: "mock_wiid", mdvmToken: "mock_token"))
+    }
+    stub(rwscaRepository) { mock in
+      when(mock.getRWSCAID()).thenReturn("mock_rwscaID")
+      when(mock.fetchPinEncryptionKey()).thenReturn(makePinEncryptionKey())
+      when(mock.fetchChallenge()).thenReturn("mock_challenge")
+    }
+    stub(secureEnclaveController) { mock in
+      when(mock.getOrCreatePrivateKey(with: any())).thenReturn(makePrivateKey())
+    }
+    stub(walletPinRepository) { mock in
+      when(mock.getPinPrivateKey(pin: any())).thenReturn(makePrivateKey())
+    }
+    stub(prefsController) { mock in
+      when(mock.getBool(forKey: equal(to: Prefs.Key.isPinInitialized))).thenReturn(true)
+    }
+  }
+
   private func stubSignData(throwing error: Error) {
     stub(mdvmInteractor) { mock in
       when(mock.ensureFreshMDVMToken())
@@ -977,11 +1085,14 @@ struct RWSCAInteractorTests {
 
 private final class WalletRevocationInteractorSpy: WalletRevocationInteractor, @unchecked Sendable {
   var isWalletRevoked = false
+  var isRevocationRecheckPending = false
   private(set) var confirmRevocationCallCount = 0
 
   func confirmRevocation() async {
     confirmRevocationCallCount += 1
   }
+
+  func runPendingRecheck() async {}
 
   func resetAfterRevocation() {}
 }

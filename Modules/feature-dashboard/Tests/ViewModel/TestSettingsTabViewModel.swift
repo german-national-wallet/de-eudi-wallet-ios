@@ -97,6 +97,25 @@ final class TestSettingsTabViewModel: XCTestCase {
     XCTAssertEqual(sut.viewState.presentedWebLink?.url, AppEnvironment.accessibilityStatementLink)
   }
 
+  func testLegalSection_WhenBuilt_ThenReportBarrierIsAbovePrivacyNotice() throws {
+    let sut = makeSUT()
+
+    let legal = try XCTUnwrap(sut.viewState.sections.first { $0.id == "settingsLegalSection" })
+    let ids = legal.items.map(\.id)
+    let privacyIndex = try XCTUnwrap(ids.firstIndex(of: "settingsPrivacyPolicyItem"))
+
+    XCTAssertEqual(ids[privacyIndex - 1], "settingsReportBarrierItem")
+    XCTAssertEqual(try item("settingsReportBarrierItem", in: sut).title, .settingsOverviewListReportA11yBarrier)
+  }
+
+  func testReportBarrierItem_WhenTapped_ThenPresentsReportBarrierFormLink() throws {
+    let sut = makeSUT()
+
+    try item("settingsReportBarrierItem", in: sut).action()
+
+    XCTAssertEqual(sut.viewState.presentedWebLink?.url, AppEnvironment.reportBarrierFormLink)
+  }
+
   private func makeSUT() -> SettingsTabViewModel<MockRouterHost> {
     SettingsTabViewModel(router: router, interactor: interactor, configLogic: configLogic)
   }

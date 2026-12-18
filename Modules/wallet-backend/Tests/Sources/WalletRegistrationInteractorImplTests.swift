@@ -263,6 +263,68 @@ struct WalletRegistrationInteractorImplTests {
     #expect(mdvmInteractor.ensureFreshMDVMTokenCallCount == 1)
   }
 
+  // MARK: - WPB key already registered
+
+  private static let keyAlreadyRegistered = BackendError.serverError(
+    code: "KEY_ALREADY_REGISTERED",
+    description: "An account already exists for this MDVM account",
+    traceID: "t-5"
+  )
+
+  @Test
+  func registerWalletInstance_WhenWPBKeyAlreadyRegistered_DropsMDVMRegistrationAndRegistersAgain() async throws {
+    let mdvmInteractor = FakeMDVMInteractor(results: [
+      .success(MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: "mdvm-token")),
+      .success(MDVMStoredRegistration(mdvmWIID: "new-mdvm-id", mdvmToken: "new-mdvm-token"))
+    ])
+    let secureEnclaveController = FakeSecureEnclaveController()
+    let wpbInteractor = MockWPBInteractor()
+
+    stub(wpbInteractor) { mock in
+      when(mock.walletInstanceID()).thenReturn(nil)
+      when(mock.register(mdvmStoredRegistration: any()))
+        .thenThrow(Self.keyAlreadyRegistered)
+        .thenReturn("wb-wi-id-123")
+    }
+
+    let sut = WalletRegistrationInteractorImpl(
+      mdvmInteractor: mdvmInteractor,
+      wpbInteractor: wpbInteractor,
+      walletRevocationInteractor: FakeWalletRevocationInteractor(isWalletRevoked: false),
+      secureEnclaveController: secureEnclaveController
+    )
+    let result = try await sut.registerWalletInstance()
+
+    #expect(result == "wb-wi-id-123")
+    #expect(secureEnclaveController.deletedKeyTags == [.mdvmWIID, .mdvmToken])
+    #expect(mdvmInteractor.ensureFreshMDVMTokenCallCount == 2)
+    verify(wpbInteractor, times(2)).register(mdvmStoredRegistration: any())
+  }
+
+  @Test
+  func registerWalletInstance_WhenWPBKeyStillAlreadyRegistered_ThrowsInsteadOfRetryingAgain() async {
+    let mdvmInteractor = FakeMDVMInteractor(token: MDVMStoredRegistration(mdvmWIID: "mdvm-id", mdvmToken: "mdvm-token"))
+    let wpbInteractor = MockWPBInteractor()
+
+    stub(wpbInteractor) { mock in
+      when(mock.walletInstanceID()).thenReturn(nil)
+      when(mock.register(mdvmStoredRegistration: any())).thenThrow(Self.keyAlreadyRegistered)
+    }
+
+    let sut = WalletRegistrationInteractorImpl(
+      mdvmInteractor: mdvmInteractor,
+      wpbInteractor: wpbInteractor,
+      walletRevocationInteractor: FakeWalletRevocationInteractor(isWalletRevoked: false),
+      secureEnclaveController: FakeSecureEnclaveController()
+    )
+
+    await #expect(throws: Self.keyAlreadyRegistered) {
+      _ = try await sut.registerWalletInstance()
+    }
+    #expect(mdvmInteractor.ensureFreshMDVMTokenCallCount == 2)
+    verify(wpbInteractor, times(2)).register(mdvmStoredRegistration: any())
+  }
+
   // MARK: - Store Error
 
   @Test
@@ -321,7 +383,9 @@ private final class FakeSecureEnclaveController: SecureEnclaveController {
 
 private struct FakeWalletRevocationInteractor: WalletRevocationInteractor {
   let isWalletRevoked: Bool
+  var isRevocationRecheckPending: Bool { false }
 
   func confirmRevocation() async {}
+  func runPendingRecheck() async {}
   func resetAfterRevocation() {}
 }

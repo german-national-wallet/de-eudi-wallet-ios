@@ -219,4 +219,63 @@ final class DocumentOfferInteractorTests: XCTestCase {
     verify(walletController).deleteDocument(with: equal(to: "old-B"), status: any())
     verify(walletController, times(0)).deleteDocument(with: equal(to: "old-C"), status: any())
   }
+
+  // MARK: - Missing PID check on offers
+
+  private func makeOfferedDoc(docType: String? = nil, vct: String? = nil) -> OfferedDocModel {
+    OfferedDocModel(
+      credentialConfigurationIdentifier: "test_configuration",
+      docType: docType,
+      vct: vct,
+      scope: nil,
+      identifier: nil,
+      displayName: "Test document",
+      algValuesSupported: [],
+      claims: [],
+      credentialOptions: CredentialOptions(credentialPolicy: .rotateUse, batchSize: 1),
+      keyOptions: nil
+    )
+  }
+
+  private func processOffer(_ doc: OfferedDocModel, pidStored: Bool) async -> OfferRequestPartialState {
+    let storedPid = makeClaims(id: "pid-id", docType: DocumentTypeIdentifier.mDocPid.rawValue, issuer: issuerA)
+    stub(walletController) { mock in
+      when(mock.resolveOfferUrlDocTypes(offerUri: any()))
+        .thenReturn(OfferedIssuanceModel(issuerName: "Issuer", docModels: [doc]))
+      when(mock.fetchIssuedDocuments(with: any())).thenReturn(pidStored ? [storedPid] : [])
+    }
+    return await sut.processOfferRequest(with: "openid-credential-offer://credential-offer")
+  }
+
+  private func assertMissingPid(_ result: OfferRequestPartialState, file: StaticString = #filePath, line: UInt = #line) {
+    guard case .failure(let error) = result, error as? WalletCoreError == .missingPid else {
+      return XCTFail("Expected missing PID failure", file: file, line: line)
+    }
+  }
+
+  private func assertSuccess(_ result: OfferRequestPartialState, file: StaticString = #filePath, line: UInt = #line) {
+    guard case .success = result else {
+      return XCTFail("Expected success", file: file, line: line)
+    }
+  }
+
+  func testProcessOffer_WhenSdJwtPidOfferedWithoutStoredPid_ThenReturnsMissingPid() async {
+    let result = await processOffer(makeOfferedDoc(vct: DocumentTypeIdentifier.sdJwtPid.rawValue), pidStored: false)
+    assertMissingPid(result)
+  }
+
+  func testProcessOffer_WhenMdocPidOfferedWithoutStoredPid_ThenReturnsMissingPid() async {
+    let result = await processOffer(makeOfferedDoc(docType: DocumentTypeIdentifier.mDocPid.rawValue), pidStored: false)
+    assertMissingPid(result)
+  }
+
+  func testProcessOffer_WhenPidOfferedWithStoredPid_ThenSucceeds() async {
+    let result = await processOffer(makeOfferedDoc(vct: DocumentTypeIdentifier.sdJwtPid.rawValue), pidStored: true)
+    assertSuccess(result)
+  }
+
+  func testProcessOffer_WhenNonPidOfferedWithoutStoredPid_ThenSucceeds() async {
+    let result = await processOffer(makeOfferedDoc(docType: "org.iso.18013.5.1.mDL"), pidStored: false)
+    assertSuccess(result)
+  }
 }

@@ -37,17 +37,20 @@ public final class WPBRepositoryImpl: WPBRepository {
   private let networkManager: NetworkManager
   private let httpSignatureService: HTTPSignatureService
   private let secureEnclaveController: SecureEnclaveController
+  private let responseSignatureVerifier: HTTPResponseSignatureVerifier
   private let logger: Logging?
 
   init(
     networkManager: NetworkManager,
     httpSignatureService: HTTPSignatureService,
     secureEnclaveController: SecureEnclaveController,
+    responseSignatureVerifier: HTTPResponseSignatureVerifier,
     logger: Logging? = nil
   ) {
     self.networkManager = networkManager
     self.httpSignatureService = httpSignatureService
     self.secureEnclaveController = secureEnclaveController
+    self.responseSignatureVerifier = responseSignatureVerifier
     self.logger = logger
   }
 
@@ -85,15 +88,22 @@ public final class WPBRepositoryImpl: WPBRepository {
     authChallenge: String
   ) async throws -> WPBRegisterResponse {
     let mdvmPrivateKey = try secureEnclaveController.getOrCreatePrivateKey(with: .wiMdvmAuthPrivateKey)
+    let decrypter = EphemeralJWEDecrypter()
+    let body = try JSONEncoder().encode(WPBRegisterPayload(wiWPBEncPublicKey: decrypter.publicKeyDERBase64))
+    let contentDigest = httpSignatureService.createContentDigest(for: body)
     let headers = try makeSignatureHeaders(
       context: HTTPMessageSigningContext(
         method: WPBConstants.Header.Method.post,
         path: WPBConstants.Path.register,
         headers: [
           WPBConstants.Header.authChallenge: authChallenge,
-          WPBConstants.Header.mdvmToken: mdvmToken
+          WPBConstants.Header.mdvmToken: mdvmToken,
+          WPBConstants.Header.contentDigest: contentDigest
         ],
-        contentTypeHeader: nil
+        contentTypeHeader: HTTPHeader(
+          name: WPBConstants.Header.contentType,
+          value: WPBConstants.Header.ContentType.json
+        )
       ),
       signatures: [
         HTTPMessageSignature(
@@ -107,10 +117,20 @@ public final class WPBRepositoryImpl: WPBRepository {
     )
 
     let result = try await networkManager.execute(
-      with: WPBRegisterRequest(additionalHeaders: headers),
+      with: WPBRegisterRequest(body: body, additionalHeaders: headers),
       parameters: nil
     )
-    return try decodeResponse(from: result.data)
+    try verifyResponseSignature(of: result, path: WPBConstants.Path.register, authChallenge: authChallenge)
+    let response: WPBRegisterResponse = try decodeResponse(from: result.data)
+    do {
+      return WPBRegisterResponse(
+        wbWIID: response.wbWIID,
+        wpbWiRevocationCode: try decrypter.decrypt(response.wpbWiRevocationCode, type: WPBConstants.JWEType.revocationCode)
+      )
+    } catch {
+      logger?.e("WPB revocation code decryption failed")
+      throw error
+    }
   }
 
   public func issueAttestation(
@@ -161,6 +181,7 @@ public final class WPBRepositoryImpl: WPBRepository {
       with: WPBAttestationRequest(body: body, additionalHeaders: headers),
       parameters: nil
     )
+    // Not signed by the backend: the WIA in the body is already a signed JWT.
     return try decodeResponse(from: result.data)
   }
 
@@ -197,6 +218,16 @@ public final class WPBRepositoryImpl: WPBRepository {
       parameters: nil
     )
     try validateEmptyResponse(result.data)
+  }
+
+  private func verifyResponseSignature(of response: NetworkResponse, path: String, authChallenge: String) throws {
+    try responseSignatureVerifier.verify(
+      response,
+      label: WPBConstants.Signature.nameResponseSig,
+      method: WPBConstants.Header.Method.post,
+      path: "/\(path)",
+      authChallenge: authChallenge
+    )
   }
 
   private func decodeResponse<T: Decodable>(from data: Data?) throws -> T {

@@ -3,6 +3,7 @@
 //  wallet-backend
 //
 
+import Foundation
 import logic_api
 
 struct WPBRegisterRequest: NetworkRequest {
@@ -12,8 +13,10 @@ struct WPBRegisterRequest: NetworkRequest {
   var method: NetworkMethod { .POST }
   var additionalHeaders: [String: String]
   var path: String = WPBConstants.Path.register
+  var body: Data?
 
-  init(additionalHeaders: [String: String]) {
+  init(body: Data?, additionalHeaders: [String: String]) {
+    self.body = body
     self.additionalHeaders = additionalHeaders
   }
 }

@@ -51,7 +51,7 @@ struct IssuerDetailsView<Router: RouterHost>: View {
           }
           .padding()
           
-          if viewModel.viewState.config.certificate == nil {
+          if viewModel.viewState.config.issuerDetails.reportURL != nil {
             DSSecondaryButton(
               title: LocalizableStringKey.reportProblem.toString,
               trailingIcon: Theme.shared.image.externalLink,

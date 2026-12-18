@@ -72,21 +72,20 @@ final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewMod
     switch result {
     case .success(let authenticationRequest):
       reportURL = authenticationRequest.supervisoryAuthorityURI
-      consentItemGroups = authenticationRequest.requestDataCells.map { requestDataCell in
-        let summary = interactor.getCredentialSummary(documentID: requestDataCell.section.id)
-        return ConsentItemGroup(
+      var groups: [ConsentItemGroup] = []
+      for requestDataCell in authenticationRequest.requestDataCells {
+        let summary = await interactor.getCredentialSummary(documentID: requestDataCell.section.id)
+        groups.append(ConsentItemGroup(
           credentialTitle: requestDataCell.section.title,
           credentialID: requestDataCell.section.id,
-          items: flattenConsentItems(
-            requestDataCell.section.listItems,
-            sectionId: requestDataCell.section.id
-          ),
+          items: makeConsentItems(for: requestDataCell, claimLabels: summary?.claimLabels ?? .empty),
           issuerName: summary?.isPID == true ? LocalizableStringKey.pidCredentialSubline.toString : summary?.issuerName ?? "",
           display: summary?.display,
           isPID: summary?.isPID ?? false,
           totalClaimCount: summary?.claimCount
-        )
+        ))
       }
+      consentItemGroups = groups
       consentItems = consentItemGroups.flatMap(\.items)
       
       self.onReceivedItems(
@@ -190,7 +189,7 @@ final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewMod
     super.presentError(presentation)
   }
   
-  private func getLocalizedFieldName(_ fieldName: String) -> String {
+  nonisolated private static func getLocalizedFieldName(_ fieldName: String) -> String {
     // Map backend field names to localization keys
     switch fieldName.lowercased() {
     case "birth_date", "birthdate", "date_of_birth":
@@ -237,6 +236,44 @@ final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewMod
     }
   }
 
+  // An mdoc discloses whole top-level data elements, so a nested one (e.g. mDL `driving_privileges`) is one row
+  // with its value laid out as on the credential detail screen, instead of a row per leaf.
+  private func makeConsentItems(for requestDataCell: RequestDataUiModel, claimLabels: ClaimDisplayNames) -> [ConsentItem] {
+    let sectionId = requestDataCell.section.id
+    let formatter = ClaimValueFormatter(
+      claimLabels: claimLabels,
+      dateFormat: "dd MMM yyyy",
+      fallbackLabel: { Self.getLocalizedFieldName($0) }
+    )
+    return requestDataCell.section.listItems.flatMap { item -> [ConsentItem] in
+      guard
+        case .nested = item,
+        let element = mdocElement(for: item, in: requestDataCell.mdocElements)
+      else {
+        return flattenConsentItems([item], sectionId: sectionId)
+      }
+      return [
+        .init(
+          docId: sectionId,
+          title: claimLabels.name(for: element.path) ?? Self.getLocalizedFieldName(item.title),
+          description: formatter.formattedValue(of: element)
+        )
+      ]
+    }
+  }
+
+  private func mdocElement(for item: ExpandableListItem<DocumentElementClaim>, in elements: [DocClaim]) -> DocClaim? {
+    guard let leafPath = firstLeaf(of: item)?.path else { return nil }
+    return elements.first { !$0.path.isEmpty && leafPath.starts(with: $0.path) }
+  }
+
+  private func firstLeaf(of item: ExpandableListItem<DocumentElementClaim>) -> DocumentElementClaim? {
+    switch item {
+    case .single(let data): data.domainModel
+    case .nested(let data): data.expanded.lazy.compactMap(firstLeaf).first
+    }
+  }
+
   private func flattenConsentItems<T: Sendable>(
     _ items: [ExpandableListItem<T>],
     sectionId: String, title: String = ""
@@ -247,12 +284,12 @@ final class ConsentViewModel<Router: RouterHost>: PresentationRequestBaseViewMod
         return [
           .init(
             docId: sectionId,
-            title: getLocalizedFieldName(item.title),
+            title: Self.getLocalizedFieldName(item.title),
             description: item.mainText.toString
           )
         ]
       case .nested(let nested):
-        return flattenConsentItems(nested.expanded, sectionId: sectionId, title: getLocalizedFieldName(item.title))
+        return flattenConsentItems(nested.expanded, sectionId: sectionId, title: Self.getLocalizedFieldName(item.title))
       }
     }
   }

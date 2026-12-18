@@ -75,7 +75,9 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
 
   public func startPinSession(pin: String) async throws -> RWSCAPinSessionResponse {
     try await confirmingRevocation {
-      try await startOrResumePinSession(pin: pin)
+      try await retryingOnUnknownEncryptionKid {
+        try await startOrResumePinSession(pin: pin)
+      }
     }
   }
 
@@ -142,11 +144,13 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
 
   public func signData(wrappedPrivateKey: String, keyBindingData: Data, pinSessionToken: String) async throws -> RWSCASignDataResponse {
     try await confirmingRevocation {
-      try await requestSignature(
-        wrappedPrivateKey: wrappedPrivateKey,
-        keyBindingData: keyBindingData,
-        pinSessionToken: pinSessionToken
-      )
+      try await retryingOnUnknownEncryptionKid {
+        try await requestSignature(
+          wrappedPrivateKey: wrappedPrivateKey,
+          keyBindingData: keyBindingData,
+          pinSessionToken: pinSessionToken
+        )
+      }
     }
   }
 
@@ -172,6 +176,15 @@ public final class RWSCAInteractorImpl: RWSCAInteractor, @unchecked Sendable {
       whenFailingWith: RWSCAServerErrorCode.accountRevoked,
       operation
     )
+  }
+
+  private func retryingOnUnknownEncryptionKid<T>(_ operation: () async throws -> T) async throws -> T {
+    do {
+      return try await operation()
+    } catch RWSCARepositoryError.serverError(let code, _, _) where code == RWSCAServerErrorCode.unknownEncryptionKid {
+      // The repository dropped the cached encryption key, so the retry encrypts to the current one.
+      return try await operation()
+    }
   }
 
   private func preparePinSessionContext(pin: String) async throws -> PinSessionContext {

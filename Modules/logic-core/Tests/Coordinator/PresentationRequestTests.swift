@@ -149,6 +149,43 @@ final class PresentationRequestTests: XCTestCase {
     XCTAssertNil(makePolicy(purpose: [.init(lang: "en", value: "")]).localizedPurpose(languageCode: "en"))
   }
 
+  func testRelyingPartyRegistration_WhenLegalNamePresent_ThenPrefersItOverTradeName() {
+    let policy = WrpRegistrationPolicy(sub: "DE-123", country: "DE", credentials: [], name: "BVG", subLn: "BVG AöR")
+
+    XCTAssertEqual(
+      policy.relyingPartyRegistration,
+      RelyingPartyRegistration(legalName: "BVG AöR", country: "DE", identifier: "DE-123")
+    )
+  }
+
+  func testRelyingPartyRegistration_WhenLegalNameBlank_ThenFallsBackToTradeName() {
+    let policy = WrpRegistrationPolicy(sub: "DE-123", credentials: [], name: "BVG", subLn: "  ")
+
+    XCTAssertEqual(policy.relyingPartyRegistration?.legalName, "BVG")
+  }
+
+  func testRelyingPartyRegistration_WhenNoNames_ThenLegalNameIsNil() {
+    let policy = WrpRegistrationPolicy(sub: "DE-123", credentials: [])
+
+    XCTAssertNil(policy.relyingPartyRegistration?.legalName)
+    XCTAssertEqual(policy.relyingPartyRegistration?.identifier, "DE-123")
+  }
+
+  func testRelyingPartyRegistration_WhenFieldsArePadded_ThenTrimsThem() {
+    let policy = WrpRegistrationPolicy(sub: " DE-123 ", country: " DE ", credentials: [], subLn: " BVG AöR ")
+
+    XCTAssertEqual(
+      policy.relyingPartyRegistration,
+      RelyingPartyRegistration(legalName: "BVG AöR", country: "DE", identifier: "DE-123")
+    )
+  }
+
+  func testRelyingPartyRegistration_WhenEveryFieldIsBlank_ThenReturnsNil() {
+    let policy = WrpRegistrationPolicy(sub: "  ", country: "", credentials: [], name: " ", subLn: "")
+
+    XCTAssertNil(policy.relyingPartyRegistration)
+  }
+
   private func makePolicy(purpose: [PolicyPurpose]?, srvDescriptions: [[PolicyPurpose]]? = nil) -> WrpRegistrationPolicy {
     WrpRegistrationPolicy(sub: "verifier", credentials: [], purpose: purpose, srvDescriptions: srvDescriptions)
   }

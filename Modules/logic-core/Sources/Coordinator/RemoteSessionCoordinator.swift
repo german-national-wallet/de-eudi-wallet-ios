@@ -44,6 +44,8 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
 
   private let requestFetched: SendableCurrentValueSubject<Bool> = .init(false)
 
+  private let claimlessCredentialIdentifiers: SendableCurrentValueSubject<Set<String>> = .init([])
+
   private let session: PresentationSession
 
   init(session: PresentationSession) {
@@ -74,9 +76,24 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
   public func initialize() async {
     guard requestFetched.getValue() == false else { return }
     let request = await session.receiveRequest()
+    if request != nil {
+      claimlessCredentialIdentifiers.setValue(session.disclosedDocumentSets.map(\.docElements).claimlessCredentialIdentifiers)
+      await correctClaimlessLog()
+    }
     if request != nil || session.uiError?.code == .noDocumentsAvailable {
       requestFetched.setValue(true)
     }
+  }
+
+  // Rewrites the entry wallet-kit has just stored. After the request its later updates keep the corrected
+  // requested claims; after the response the presented claims are corrected the same way.
+  private func correctClaimlessLog() async {
+    let identifiers = claimlessCredentialIdentifiers.getValue()
+    guard let corrected = session.presentationService.transactionLog.withNoClaims(for: identifiers) else {
+      return
+    }
+    session.presentationService.transactionLog = corrected
+    try? await session.presentationService.transactionLogger?.log(transaction: corrected)
   }
 
   public func requestReceived() async throws -> PresentationRequest {
@@ -87,9 +104,15 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
   }
 
   public func sendResponse(response: RequestItemConvertible) async throws {
-    try await session.sendResponse(userAccepted: true, itemsToSend: response.asRequestItems(), onCancel: nil) { url in
-      self.sendableCurrentValueSubject.setValue(.responseSent(url))
+    do {
+      try await session.sendResponse(userAccepted: true, itemsToSend: response.asRequestItems(), onCancel: nil) { url in
+        self.sendableCurrentValueSubject.setValue(.responseSent(url))
+      }
+    } catch {
+      await correctClaimlessLog()
+      throw error
     }
+    await correctClaimlessLog()
   }
     
   public func declineResponse() async throws -> URL? {
